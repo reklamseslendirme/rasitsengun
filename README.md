@@ -1,0 +1,180 @@
+# Av. Raşit ŞENGÜN Hukuk Platformu
+
+SEO odaklı, KVKK ve avukatlık reklam yasağı hassasiyetleri gözetilerek hazırlanmış Next.js tabanlı hukuk platformu başlangıç projesidir. İlk sürüm placeholder içeriklerle çalışır; biyografi, iletişim, hizmet alanları ve metinler panelden güncellenmek üzere modellenmiştir.
+
+## Kurulum
+
+```bash
+npm install
+cp .env.example .env
+npm run db:generate
+npm run db:migrate
+npm run db:seed
+npm run dev
+```
+
+Uygulama varsayılan olarak `http://localhost:3000` adresinde çalışır. Production canonical/domain değeri `NEXT_PUBLIC_SITE_URL=https://rasitsengun.av.tr` üzerinden verilir.
+
+## Environment Variables
+
+- `DATABASE_URL`: PostgreSQL bağlantı adresi.
+- `DIRECT_URL`: Prisma migration için doğrudan PostgreSQL adresi.
+- `AUTH_SECRET`: JWT oturum imzalama anahtarı. Production ortamında uzun ve rastgele olmalıdır.
+- `NEXT_PUBLIC_SITE_URL`: Canonical, sitemap, OpenGraph ve schema URL’leri için site URL’si. Production: `https://rasitsengun.av.tr`.
+- `MAX_UPLOAD_SIZE_MB`: Dosya yükleme üst limiti.
+- `AI_PROVIDER`: Şimdilik `mock`.
+
+## Database
+
+Prisma modelleri `prisma/schema.prisma` içindedir. Başlıca modeller: `User`, `LawyerProfile`, `ServiceArea`, `Article`, `FAQ`, `GlossaryTerm`, `Lead`, `Appointment`, `ClientCase`, `Document`, `AIConversation`, `AIMessage`, `ContentDraft`, `SiteSetting`, `SeoMeta`, `ConsentLog`, `AuditLog`, `Notification`, `ContactMessage`.
+
+```bash
+npm run db:migrate
+npm run db:seed
+```
+
+Seed script başlangıç hizmet alanlarını, örnek makaleleri, SSS kayıtlarını, sözlük terimlerini, site ayarlarını ve admin kullanıcısını oluşturur.
+
+## Admin Kullanıcısı
+
+Seed sonrası giriş:
+
+- E-posta: `admin@example.com`
+- Şifre: `ChangeMe!2026`
+
+Production öncesinde bu kullanıcı ve şifre değiştirilmelidir.
+
+## Proje Mimarisi
+
+- `app/(public)`: Public web sitesi, SEO sayfaları, formlar ve AI asistan.
+- `app/admin`: RBAC korumalı admin panel.
+- `app/(client)/panel`: Müvekkil paneli başlangıç iskeleti.
+- `components`: Public, admin, form, SEO ve UI bileşenleri.
+- `lib/auth`: JWT cookie session, RBAC ve giriş aksiyonları.
+- `lib/ai`: Mock provider, guardrails, system prompt ve disclaimer middleware.
+- `lib/storage`: Local storage provider ve S3/R2/MinIO için adapter arayüzü.
+- `lib/validations`: Zod form doğrulamaları.
+- `lib/security`: Rate limit, audit log, consent log ve sanitization yardımcıları.
+- `config`: Site, i18n, navigation, hizmet alanları ve seed içerikleri.
+
+## Hukuki ve Etik Notlar
+
+Platform bilgilendirme amaçlıdır. Metinlerde sonuç garantisi, üstünlük iddiası veya agresif pazarlama dili kullanılmamalıdır. Gerçek yayın öncesinde KVKK, çerez, kullanım şartları ve tüm hizmet metinleri hukukçu tarafından onaylanmalıdır.
+
+## AI Asistan Güvenlik Notları
+
+AI asistan hukuki tavsiye vermez; sadece ön bilgilendirme, dosya özeti ve randevu hazırlığı yapar. Mock cevaplar dahil her yanıtta şu uyarı bulunur:
+
+> Bu içerik hukuki tavsiye değildir, avukat incelemesi gerekir.
+
+Production ortamında gerçek provider bağlanmadan önce prompt injection, veri minimizasyonu, log saklama, rate limit ve açık rıza akışları ayrıca test edilmelidir.
+
+## Vercel Staging Deploy
+
+Local geliştirme SQLite ile devam eder. Vercel staging/production ortamında PostgreSQL için ayrı Prisma schema ve ayrı migration dizini kullanılır:
+
+- Local schema: `prisma/schema.prisma`
+- PostgreSQL schema: `prisma/postgresql/schema.prisma`
+- PostgreSQL migrations: `prisma/postgresql/migrations`
+
+SQLite migration geçmişi production veritabanına uygulanmaz. PostgreSQL için temiz başlangıç migration dosyası `prisma/postgresql/migrations/20260621100000_init/migration.sql` altındadır.
+
+### Supabase PostgreSQL
+
+1. Supabase üzerinde yeni bir proje oluşturun.
+2. Connection string değerlerini alın:
+   - pooled/app URL: `DATABASE_URL`
+   - direct/session URL: `DIRECT_URL`
+3. URL sonuna gerekiyorsa `?schema=public` ekleyin.
+4. İlk staging migration için yerelden ya da CI job üzerinden çalıştırın:
+
+```bash
+npm run db:generate:postgres
+npm run db:migrate:postgres
+npm run db:seed:postgres
+```
+
+### Vercel Environment Variables
+
+Staging için önerilen minimum env listesi:
+
+```bash
+DATABASE_URL="postgresql://..."
+DIRECT_URL="postgresql://..."
+AUTH_SECRET="long-random-secret"
+NEXT_PUBLIC_SITE_URL="https://rasitsengun.av.tr"
+AI_PROVIDER="mock"
+MAX_UPLOAD_SIZE_MB="10"
+ADMIN_EMAIL="staging-admin@example.com"
+ADMIN_PASSWORD="replace-with-long-staging-password"
+SEED_DEMO_DATA="true"
+ALLOW_LOCAL_UPLOADS_IN_PRODUCTION="false"
+OPENAI_API_KEY=""
+```
+
+Opsiyonel storage env'leri:
+
+```bash
+STORAGE_PROVIDER="s3"
+S3_ENDPOINT=""
+S3_BUCKET=""
+S3_ACCESS_KEY_ID=""
+S3_SECRET_ACCESS_KEY=""
+S3_PUBLIC_BASE_URL=""
+```
+
+`NEXT_PUBLIC_SITE_URL` production canonical domain için `https://rasitsengun.av.tr` olmalıdır. Preview deploylarda bu değişken verilmezse uygulama `VERCEL_URL` üzerinden preview URL ile çalışabilir.
+
+### Vercel Build Command
+
+Vercel build command:
+
+```bash
+npm run vercel-build
+```
+
+Bu komut PostgreSQL Prisma Client üretir ve `next build` çalıştırır. Migration ve seed build aşamasında otomatik çalıştırılmaz; staging DB için ayrı deploy job ya da manuel komut kullanılmalıdır.
+
+### Seed Güvenliği
+
+Staging seed, `ADMIN_EMAIL` ve `ADMIN_PASSWORD` ile admin oluşturur. Production ortamında bu env'ler yoksa veya `admin@example.com / ChangeMe!2026` defaultları bırakılırsa seed hata verir. Production'da demo CRM verileri varsayılan olarak basılmaz; gerekiyorsa bilinçli şekilde `SEED_DEMO_DATA=true` verilir.
+
+### Upload Durumu
+
+Vercel local filesystem kalıcı olmadığı için belge yükleme production modunda local storage ile kapalıdır. S3/R2/MinIO adapter bağlanana kadar public site, admin panel, hesaplama araçları, CRM listeleri ve SEO modülleri çalışır; belge upload denemeleri güvenli hata/uyarı verir.
+
+### Preview Test URL Listesi
+
+Staging deploy sonrası şu URL'leri kontrol edin:
+
+- `/`
+- `/hizmet-alanlari`
+- `/makaleler`
+- `/sss`
+- `/hukuk-sozlugu`
+- `/hesaplama-araclari`
+- `/hesaplama-araclari/kidem-tazminati-hesaplama`
+- `/on-gorusme`
+- `/randevu`
+- `/admin`
+- `/admin/hesaplama-araclari`
+- `/admin/programatik-seo`
+- `/sitemap.xml`
+- `/robots.txt`
+
+### Production Öncesi
+
+- Production `AUTH_SECRET`, `ADMIN_EMAIL`, `ADMIN_PASSWORD` değerlerini staging'den farklı ve güçlü yapın.
+- PostgreSQL migration deploy çıktısını saklayın.
+- S3/R2/MinIO storage provider bağlanmadan belge upload özelliğini açmayın.
+- OpenAI gerçek provider bağlanmadan `AI_PROVIDER=mock` durumunu kullanıcıya ve admin ekibine açık tutun.
+- Sitemap/canonical çıktılarının `https://rasitsengun.av.tr` döndüğünü kontrol edin.
+
+## Sonraki Geliştirme Adımları
+
+- Admin CRUD ekranlarını hizmet alanı, makale, SSS, sözlük ve SEO ayarları için tamamlamak.
+- NextAuth/Auth.js veya kurumsal SSO gereksinimi varsa mevcut session katmanını genişletmek.
+- S3/R2/MinIO storage provider eklemek.
+- Pgvector tabanlı arama ve hukuki içerik retrieval katmanı hazırlamak.
+- Randevu bildirimleri için e-posta/SMS entegrasyonu eklemek.
+- Gerçek biyografi, baro sicil/TBB numarası, iletişim bilgileri ve ofis görsellerini doğrulamak.

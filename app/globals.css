@@ -1,0 +1,66 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --background: 42 25% 98%;
+  --foreground: 218 36% 14%;
+  --card: 0 0% 100%;
+  --card-foreground: 218 36% 14%;
+  --popover: 0 0% 100%;
+  --popover-foreground: 218 36% 14%;
+  --primary: 218 51% 18%;
+  --primary-foreground: 42 30% 98%;
+  --secondary: 190 20% 91%;
+  --secondary-foreground: 218 32% 18%;
+  --muted: 210 24% 94%;
+  --muted-foreground: 218 13% 42%;
+  --accent: 37 46% 50%;
+  --accent-foreground: 218 36% 14%;
+  --destructive: 0 72% 51%;
+  --destructive-foreground: 42 30% 98%;
+  --border: 213 20% 86%;
+  --input: 213 20% 86%;
+  --ring: 37 46% 50%;
+  --radius: 0.5rem;
+  --font-geist-sans: Arial, Helvetica, sans-serif;
+  --font-geist-serif: Georgia, "Times New Roman", serif;
+}
+
+* {
+  border-color: hsl(var(--border));
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  min-height: 100vh;
+  background: hsl(var(--background));
+  color: hsl(var(--foreground));
+  font-family: var(--font-geist-sans);
+}
+
+a {
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+}
+
+::selection {
+  background: rgba(184, 138, 68, 0.25);
+}
+
+.container-page {
+  margin-inline: auto;
+  width: min(100% - 2rem, 1180px);
+}
+
+.focus-ring {
+  outline: 2px solid transparent;
+  outline-offset: 2px;
+}
+
+.focus-ring:focus-visible {
+  outline-color: hsl(var(--ring));
+}

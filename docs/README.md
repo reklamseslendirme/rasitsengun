@@ -1,0 +1,38 @@
+# LegalOS Master Blueprint v1.0
+
+## 1. Amaç
+Bu indeks, Av. Raşit ŞENGÜN Hukuk Platformu'nun uzun vadeli LegalOS mimarisine dönüşümü için hazırlanan tüm blueprint dokümanlarını tek yerden erişilebilir hale getirir.
+
+## 2. Mevcut Durum
+Mevcut proje; public site, admin panel, CRM, SEO motoru, programmatic SEO, AI mock katmanı, içerik taslak sistemi, bilgi tabanı, hesaplama araçları ve production hazırlıkları içeren geniş bir MVP/Beta adayıdır. Bu klasördeki belgeler uygulama kodunu değiştirmeden mevcut durumu, eksikleri ve hedef yapıyı açıklar.
+
+## 3. Hedef Mimari
+Hedef mimari; SEO, AI, CRM, knowledge graph, müvekkil paneli, içerik fabrikası, entegrasyonlar ve güvenlik katmanlarını tek LegalOS çekirdeğinde birleştiren modüler bir hukuk platformudur. Dokümanlar, tek avukat markasından başlayıp ileride çoklu ofis/SaaS potansiyeline uzanabilecek bir yol haritası sunar.
+
+## 4. Ana Modüller
+- [00 - Vizyon](./00-vizyon.md): ürün vizyonu ve LegalOS hedefi.
+- [01 - Sistem Mimarisi](./01-sistem-mimarisi.md): katmanlar ve modüller.
+- [02 - Veritabanı Mimarisi](./02-veritabani-mimarisi.md): Prisma modelleri ve veri sahipliği.
+- [03 - Admin Paneli](./03-admin-paneli.md): admin modülleri ve RBAC yaklaşımı.
+- [04 - Müvekkil Paneli](./04-muvekkil-paneli.md): client panel hedefi.
+- [05 - CRM Akışları](./05-crm-akislari.md): visitor-to-case pipeline.
+- [06 - SEO Motoru](./06-seo-motoru.md): metadata, schema, sitemap ve noindex.
+- [07 - Programmatic SEO](./07-programmatic-seo.md): şehir+hizmet landing sistemi.
+- [08 - Knowledge Graph](./08-knowledge-graph.md): hedef bilgi grafı tasarımı.
+- [09 - AI Motoru](./09-ai-motoru.md): public AI ve admin AI ayrımı.
+- [10 - Content Factory](./10-content-factory.md): AI taslak ve onaylı yayın akışı.
+- [11 - Hesaplama Araçları](./11-hesaplama-araclari.md): araçlar, SEO ve CRM bağlantısı.
+- [12 - Entegrasyonlar](./12-entegrasyonlar.md): OpenAI, mail, WhatsApp, storage, analytics.
+- [13 - Güvenlik ve KVKK](./13-guvenlik-kvkk.md): RBAC, audit, consent ve veri riski.
+- [14 - Production Vercel PostgreSQL](./14-production-vercel-postgresql.md): staging/production stratejisi.
+- [15 - Roadmap](./15-roadmap.md): fazlı ilerleme planı.
+- [16 - Teknik Borç ve Riskler](./16-teknik-borc-ve-riskler.md): açık teknik borçlar ve öncelikler.
+
+## 5. Veri Akışı
+Okuma akışı önce vizyon ve sistem mimarisiyle başlar, ardından veritabanı, CRM, SEO, programmatic SEO, AI ve production belgeleriyle derinleşir. Roadmap ve teknik borç belgeleri, uygulama planı ve önceliklendirme için son referans katmanı olarak kullanılmalıdır.
+
+## 6. Riskler
+Belgeler hedef mimariyi tarif ederken mevcut eksikleri saklamaz. OpenAI, RAG, OCR, R2/S3 storage, mail, WhatsApp, monitoring, gerçek KVKK metinleri ve production PostgreSQL doğrulaması henüz tamamlanmış kabul edilmemelidir.
+
+## 7. Sonraki Adımlar
+Blueprint dokümanları ekip ve avukat tarafından okunup onaylanmalıdır. Ardından içerik ve gerçek avukat bilgileri tamamlanmalı, staging PostgreSQL kurulmalı, production blocker entegrasyonları planlanmalı ve her faz için kabul kriterleri yazılmalıdır.

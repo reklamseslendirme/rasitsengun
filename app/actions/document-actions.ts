@@ -1,0 +1,64 @@
+"use server";
+
+import { ConsentType } from "@prisma/client";
+import { redirect } from "next/navigation";
+import { documentUploadSchema } from "@/lib/validations/document";
+import { trackConversionEvent } from "@/lib/analytics/conversion";
+import { createMockDocumentAnalysis } from "@/lib/documents/mock-analysis";
+import { db } from "@/lib/db/prisma";
+import { queueEmailEvent } from "@/lib/integrations/email-adapter";
+import { storageProvider } from "@/lib/storage/provider";
+import { recordConsent } from "@/lib/security/consent";
+import { writeAuditLog } from "@/lib/security/audit";
+import { sanitizePlainText } from "@/lib/security/sanitize";
+
+export async function uploadDocumentAction(formData: FormData) {
+  const parsed = documentUploadSchema.safeParse(Object.fromEntries(formData.entries()));
+  const file = formData.get("file");
+
+  if (!parsed.success || !(file instanceof File) || file.size === 0) {
+    redirect("/belge-yukle?error=validation");
+  }
+
+  try {
+    const stored = await storageProvider.upload(file);
+    const document = await db.document.create({
+      data: {
+        fileName: stored.fileName,
+        fileUrl: stored.fileUrl,
+        mimeType: stored.mimeType,
+        size: stored.size,
+        documentType: sanitizePlainText(parsed.data.documentType, 100)
+      }
+    });
+    await createMockDocumentAnalysis(document);
+
+    await Promise.all([
+      recordConsent({ type: ConsentType.KVKK, accepted: true }),
+      recordConsent({ type: ConsentType.SPECIAL_CATEGORY_DATA, accepted: true }),
+      writeAuditLog({
+        action: "document.upload",
+        entityType: "Document",
+        entityId: document.id,
+        metadata: { mimeType: document.mimeType, size: document.size }
+      }),
+      trackConversionEvent({
+        stage: "document_upload",
+        entityType: "Document",
+        entityId: document.id,
+        metadata: { documentType: document.documentType, mimeType: document.mimeType }
+      }),
+      queueEmailEvent({
+        eventType: "document_uploaded",
+        entityType: "Document",
+        entityId: document.id,
+        subject: "Yeni belge yüklendi",
+        payload: { fileName: document.fileName, documentType: document.documentType }
+      })
+    ]);
+  } catch {
+    redirect("/belge-yukle?error=upload");
+  }
+
+  redirect("/belge-yukle?success=1");
+}

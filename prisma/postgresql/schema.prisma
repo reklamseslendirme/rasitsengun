@@ -1,0 +1,816 @@
+// Production PostgreSQL schema. Local development uses ../schema.prisma with SQLite.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+enum Role {
+  SUPER_ADMIN
+  ADMIN
+  LAWYER
+  ASSISTANT
+  EDITOR
+  CLIENT
+}
+
+enum AppointmentType {
+  ONLINE
+  PHONE
+  OFFICE
+}
+
+enum AppointmentStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  COMPLETED
+  CANCELLED
+}
+
+enum CaseStatus {
+  INTAKE
+  EVALUATION
+  ACTIVE
+  WAITING_DOCUMENTS
+  COURT_PROCESS
+  CLOSED
+}
+
+enum UrgencyLevel {
+  LOW
+  MEDIUM
+  HIGH
+  CRITICAL
+}
+
+enum ConsentType {
+  KVKK
+  EXPLICIT_CONSENT
+  CONTACT_PERMISSION
+  LEGAL_DISCLAIMER
+  SPECIAL_CATEGORY_DATA
+}
+
+enum IndexMode {
+  INDEX
+  NOINDEX
+}
+
+enum CanonicalMode {
+  SELF
+  PARENT_SERVICE
+  CUSTOM
+}
+
+enum SeoBlockType {
+  SUMMARY
+  PROCESS
+  DOCUMENTS
+  FAQ
+  COSTS
+  DEADLINES
+  EXAMPLES
+  LAW_REFERENCES
+  AI_ANSWER
+  CTA
+}
+
+enum SeoIssueSeverity {
+  CRITICAL
+  HIGH
+  MEDIUM
+  LOW
+}
+
+enum SeoIssueStatus {
+  OPEN
+  IN_PROGRESS
+  RESOLVED
+  IGNORED
+}
+
+enum ContentDraftTargetType {
+  SERVICE @map("service")
+  CITY_SERVICE_LANDING @map("city_service_landing")
+  ARTICLE @map("article")
+  FAQ @map("faq")
+  GLOSSARY @map("glossary")
+  CALCULATOR @map("calculator")
+}
+
+enum ContentDraftStatus {
+  AI_DRAFT @map("ai_draft")
+  EDITOR_REVIEW @map("editor_review")
+  LAWYER_REVIEW @map("lawyer_review")
+  APPROVED @map("approved")
+  PUBLISHED @map("published")
+  REJECTED @map("rejected")
+  ARCHIVED @map("archived")
+}
+
+model User {
+  id               String          @id @default(cuid())
+  name             String?
+  email            String          @unique
+  phone            String?
+  city             String?
+  district         String?
+  address          String?
+  identityMasked   String?
+  notes            String?
+  clientStatus     String          @default("active")
+  passwordHash     String?
+  role             Role            @default(CLIENT)
+  isActive         Boolean         @default(true)
+  createdAt        DateTime        @default(now())
+  updatedAt        DateTime        @updatedAt
+  lawyerProfile    LawyerProfile?
+  clientCases      ClientCase[]    @relation("ClientCases")
+  assignedCases    ClientCase[]    @relation("AssignedLawyerCases")
+  appointments     Appointment[]   @relation("ClientAppointments")
+  assignedMeetings Appointment[]   @relation("AssignedLawyerAppointments")
+  documents        Document[]      @relation("ClientDocuments")
+  notifications    Notification[]
+  articles         Article[]
+  auditLogs        AuditLog[]
+  assignedTasks    Task[]          @relation("AssignedTasks")
+  createdTasks     Task[]          @relation("CreatedTasks")
+  internalNotes    InternalNote[]  @relation("AuthoredInternalNotes")
+  clientInternalNotes InternalNote[] @relation("ClientInternalNotes")
+  knowledgeSources KnowledgeSource[]
+  timelineEvents   CaseTimelineEvent[]
+  createdContentDrafts ContentDraft[] @relation("CreatedContentDrafts")
+  reviewedContentDrafts ContentDraft[] @relation("ReviewedContentDrafts")
+  approvedContentDrafts ContentDraft[] @relation("ApprovedContentDrafts")
+  calculationResults CalculationResult[]
+}
+
+model LawyerProfile {
+  id             String   @id @default(cuid())
+  userId         String   @unique
+  title          String
+  bio            String
+  barAssociation String
+  barNumber      String?
+  tbbNumber      String?
+  specialties    Json
+  languages      Json?
+  education      Json?
+  consultationTypes Json?
+  experienceYears Int?
+  licenseVerified Boolean  @default(false)
+  seoSlug        String?
+  photoUrl       String?
+  isPublished    Boolean  @default(false)
+  order          Int      @default(0)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model ServiceArea {
+  id                   String   @id @default(cuid())
+  title                String
+  slug                 String   @unique
+  shortDescription     String
+  longDescription      String
+  seoTitle             String
+  seoDescription       String
+  faq                  Json
+  requiredDocuments    Json
+  processSteps         Json
+  relatedServices      Json
+  cityTargetingEnabled Boolean  @default(false)
+  isPublished          Boolean  @default(true)
+  order                Int      @default(0)
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
+  faqs                 FAQ[]
+  seoProfile           ServiceSeoProfile?
+  cityLandings         CityServiceLanding[]
+  seoContentBlocks     SeoContentBlock[]
+  contentDrafts        ContentDraft[]
+}
+
+model City {
+  id                     String               @id @default(cuid())
+  name                   String
+  slug                   String               @unique
+  region                 String?
+  plateCode              String?
+  isActive               Boolean              @default(true)
+  seoTitleTemplate       String?
+  seoDescriptionTemplate String?
+  introTemplate          String?
+  localContext           String?
+  createdAt              DateTime             @default(now())
+  updatedAt              DateTime             @updatedAt
+  landings               CityServiceLanding[]
+  seoContentBlocks       SeoContentBlock[]
+  contentDrafts          ContentDraft[]
+}
+
+model ServiceSeoProfile {
+  id                String        @id @default(cuid())
+  serviceAreaId     String        @unique
+  searchIntent      String
+  primaryKeyword    String
+  secondaryKeywords Json
+  contentDepth      Int           @default(70)
+  canonicalMode     CanonicalMode @default(SELF)
+  indexMode         IndexMode     @default(INDEX)
+  aiSummary         String?
+  requiredSections  Json
+  schemaTypes       Json
+  createdAt         DateTime      @default(now())
+  updatedAt         DateTime      @updatedAt
+  serviceArea       ServiceArea   @relation(fields: [serviceAreaId], references: [id], onDelete: Cascade)
+}
+
+model CityServiceLanding {
+  id                 String            @id @default(cuid())
+  cityId             String
+  serviceAreaId      String
+  slug               String
+  isActive           Boolean           @default(true)
+  indexMode          IndexMode         @default(INDEX)
+  canonicalUrl       String?
+  customTitle        String?
+  customDescription  String?
+  customIntro        String?
+  localExamples      Json?
+  localFaq           Json?
+  localProcessNotes  String?
+  localDocumentNotes String?
+  aiAnswerBlock      String?
+  contentScore       Int               @default(0)
+  uniquenessScore    Int               @default(0)
+  lastGeneratedAt    DateTime?
+  createdAt          DateTime          @default(now())
+  updatedAt          DateTime          @updatedAt
+  city               City              @relation(fields: [cityId], references: [id], onDelete: Cascade)
+  serviceArea        ServiceArea       @relation(fields: [serviceAreaId], references: [id], onDelete: Cascade)
+  seoContentBlocks   SeoContentBlock[]
+
+  @@unique([cityId, serviceAreaId])
+  @@unique([cityId, slug])
+  @@index([slug])
+  @@index([indexMode, isActive])
+}
+
+model SeoContentBlock {
+  id            String              @id @default(cuid())
+  serviceAreaId String?
+  cityId        String?
+  landingId     String?
+  type          SeoBlockType
+  title         String
+  content       String
+  order         Int                 @default(0)
+  isActive      Boolean             @default(true)
+  createdAt     DateTime            @default(now())
+  updatedAt     DateTime            @updatedAt
+  serviceArea   ServiceArea?        @relation(fields: [serviceAreaId], references: [id], onDelete: Cascade)
+  city          City?               @relation(fields: [cityId], references: [id], onDelete: Cascade)
+  landing       CityServiceLanding? @relation(fields: [landingId], references: [id], onDelete: Cascade)
+
+  @@index([serviceAreaId, type])
+  @@index([cityId, type])
+  @@index([landingId, type])
+}
+
+model SeoAuditIssue {
+  id        String           @id @default(cuid())
+  path      String
+  severity  SeoIssueSeverity
+  issueType String
+  message   String
+  status    SeoIssueStatus   @default(OPEN)
+  createdAt DateTime         @default(now())
+  updatedAt DateTime         @updatedAt
+
+  @@unique([path, issueType])
+  @@index([severity, status])
+}
+
+model ContentDraft {
+  id                       String                 @id @default(cuid())
+  targetType               ContentDraftTargetType
+  targetId                 String?
+  cityId                   String?
+  serviceAreaId            String?
+  prompt                   String
+  generatedTitle           String?
+  generatedMetaDescription String?
+  generatedSummary         String?
+  generatedContent         String?
+  generatedFaq             Json?
+  generatedSchemaPreview   Json?
+  generatedInternalLinks   Json?
+  seoRiskNotes             Json?
+  legalRiskNotes           Json?
+  status                   ContentDraftStatus     @default(AI_DRAFT)
+  reviewedById             String?
+  approvedById             String?
+  publishedAt              DateTime?
+  createdById              String?
+  createdAt                DateTime               @default(now())
+  updatedAt                DateTime               @updatedAt
+  city                     City?                  @relation(fields: [cityId], references: [id], onDelete: SetNull)
+  serviceArea              ServiceArea?           @relation(fields: [serviceAreaId], references: [id], onDelete: SetNull)
+  createdBy                User?                  @relation("CreatedContentDrafts", fields: [createdById], references: [id], onDelete: SetNull)
+  reviewedBy               User?                  @relation("ReviewedContentDrafts", fields: [reviewedById], references: [id], onDelete: SetNull)
+  approvedBy               User?                  @relation("ApprovedContentDrafts", fields: [approvedById], references: [id], onDelete: SetNull)
+
+  @@index([targetType, status])
+  @@index([cityId, serviceAreaId])
+  @@index([createdAt])
+}
+
+model Article {
+  id             String    @id @default(cuid())
+  title          String
+  slug           String    @unique
+  excerpt        String
+  content        String
+  category       String
+  coverImageUrl  String?
+  seoTitle       String?
+  seoDescription String?
+  isPublished    Boolean   @default(false)
+  publishedAt    DateTime?
+  authorId       String?
+  author         User?     @relation(fields: [authorId], references: [id], onDelete: SetNull)
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+}
+
+model FAQ {
+  id            String       @id @default(cuid())
+  question      String
+  answer        String
+  category      String
+  order         Int          @default(0)
+  isPublished   Boolean      @default(true)
+  serviceAreaId String?
+  serviceArea   ServiceArea? @relation(fields: [serviceAreaId], references: [id], onDelete: SetNull)
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+
+  @@unique([question])
+}
+
+model GlossaryTerm {
+  id             String   @id @default(cuid())
+  term           String
+  slug           String   @unique
+  definition     String
+  content        String?
+  seoTitle       String?
+  seoDescription String?
+  isPublished    Boolean  @default(true)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+}
+
+model Lead {
+  id                     String       @id @default(cuid())
+  fullName               String
+  phone                  String
+  email                  String?
+  city                   String
+  district               String?
+  category               String
+  summary                String
+  eventDate              DateTime?
+  hasCaseOrEnforcement   Boolean      @default(false)
+  opposingPartyType      String?
+  wantsDocumentUpload    Boolean      @default(false)
+  urgency                UrgencyLevel @default(MEDIUM)
+  kvkkConsent            Boolean      @default(false)
+  contactConsent         Boolean      @default(false)
+  legalDisclaimerConsent Boolean      @default(false)
+  status                 String       @default("new")
+  internalNote           String?
+  assignedUserId         String?
+  convertedClientId      String?
+  convertedAppointmentId String?
+  convertedCaseId        String?
+  leadScore              String?
+  qualification          Json?
+  sourcePath             String?
+  citySlug               String?
+  serviceSlug            String?
+  aiConversationId       String?
+  calculatorSlug         String?
+  createdAt              DateTime     @default(now())
+  updatedAt              DateTime     @updatedAt
+  documents              Document[]
+  consentLogs            ConsentLog[]
+  tasks                  Task[]
+  internalNotes          InternalNote[]
+  calculationResults     CalculationResult[]
+}
+
+model Appointment {
+  id               String            @id @default(cuid())
+  fullName         String
+  phone            String
+  email            String?
+  appointmentType  AppointmentType
+  preferredDate    DateTime
+  preferredTime    String
+  legalCategory    String
+  note             String?
+  status           AppointmentStatus @default(PENDING)
+  assignedLawyerId String?
+  clientId         String?
+  leadId           String?
+  adminNote        String?
+  createdAt        DateTime          @default(now())
+  updatedAt        DateTime          @updatedAt
+  assignedLawyer   User?             @relation("AssignedLawyerAppointments", fields: [assignedLawyerId], references: [id], onDelete: SetNull)
+  client           User?             @relation("ClientAppointments", fields: [clientId], references: [id], onDelete: SetNull)
+  tasks            Task[]
+  internalNotes    InternalNote[]
+}
+
+model ClientCase {
+  id               String     @id @default(cuid())
+  clientId         String
+  title            String
+  category         String
+  status           CaseStatus @default(INTAKE)
+  assignedLawyerId String?
+  leadId           String?
+  description      String
+  courtName        String?
+  caseNumber       String?
+  opposingParty    String?
+  notes            String?
+  isActive         Boolean    @default(true)
+  nextHearingDate  DateTime?
+  createdAt        DateTime   @default(now())
+  updatedAt        DateTime   @updatedAt
+  client           User       @relation("ClientCases", fields: [clientId], references: [id], onDelete: Cascade)
+  assignedLawyer   User?      @relation("AssignedLawyerCases", fields: [assignedLawyerId], references: [id], onDelete: SetNull)
+  documents        Document[]
+  tasks            Task[]
+  internalNotes    InternalNote[]
+  hearings         Hearing[]
+  timelineEvents   CaseTimelineEvent[]
+}
+
+model Document {
+  id                 String      @id @default(cuid())
+  leadId             String?
+  clientId           String?
+  caseId             String?
+  fileName           String
+  fileUrl            String
+  mimeType           String
+  size               Int
+  documentType       String
+  aiExtractedSummary String?
+  notes              String?
+  isActive           Boolean     @default(true)
+  uploadedAt         DateTime    @default(now())
+  analyses           DocumentAnalysis[]
+  lead               Lead?       @relation(fields: [leadId], references: [id], onDelete: SetNull)
+  client             User?       @relation("ClientDocuments", fields: [clientId], references: [id], onDelete: SetNull)
+  clientCase         ClientCase? @relation(fields: [caseId], references: [id], onDelete: SetNull)
+}
+
+model AIConversation {
+  id              String       @id @default(cuid())
+  userId          String?
+  visitorId       String
+  category        String
+  summary         String?
+  urgencyLevel    UrgencyLevel @default(MEDIUM)
+  hasDeadlineRisk Boolean      @default(false)
+  consentAccepted Boolean      @default(false)
+  status          String       @default("open")
+  internalNote    String?
+  leadId          String?
+  appointmentId   String?
+  leadScore       String?       @default("low")
+  qualificationScore Int        @default(0)
+  qualification   Json?
+  documentStatus  String?
+  caseType        String?
+  nextQuestions   Json?
+  sourcePath      String?
+  createdAt       DateTime     @default(now())
+  updatedAt       DateTime     @updatedAt
+  messages        AIMessage[]
+}
+
+model AIMessage {
+  id             String         @id @default(cuid())
+  conversationId String
+  role           String
+  content        String
+  createdAt      DateTime       @default(now())
+  conversation   AIConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+}
+
+model SiteSetting {
+  id        String   @id @default(cuid())
+  key       String   @unique
+  value     Json
+  group     String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model SeoMeta {
+  id          String   @id @default(cuid())
+  path        String   @unique
+  title       String
+  description String
+  canonical   String?
+  noIndex     Boolean  @default(false)
+  ogTitle     String?
+  ogDescription String?
+  jsonLd      Json?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model ConsentLog {
+  id        String      @id @default(cuid())
+  leadId    String?
+  type      ConsentType
+  version   String
+  ipAddress String?
+  userAgent String?
+  accepted  Boolean
+  metadata  Json?
+  createdAt DateTime    @default(now())
+  lead      Lead?       @relation(fields: [leadId], references: [id], onDelete: SetNull)
+}
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  actorId    String?
+  action     String
+  entityType String
+  entityId   String?
+  metadata   Json?
+  ipAddress  String?
+  createdAt  DateTime @default(now())
+  actor       User?    @relation(fields: [actorId], references: [id], onDelete: SetNull)
+}
+
+model Notification {
+  id        String    @id @default(cuid())
+  userId    String
+  title     String
+  body      String
+  type      String    @default("info")
+  priority  String    @default("normal")
+  channel   String    @default("in_app")
+  entityType String?
+  entityId  String?
+  actionUrl String?
+  isArchived Boolean  @default(false)
+  readAt    DateTime?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Task {
+  id             String       @id @default(cuid())
+  title          String
+  description    String?
+  status         String       @default("open")
+  priority       String       @default("normal")
+  dueDate        DateTime?
+  entityType     String?
+  entityId       String?
+  caseId         String?
+  leadId         String?
+  appointmentId  String?
+  assignedUserId String?
+  createdById    String?
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+  clientCase     ClientCase?  @relation(fields: [caseId], references: [id], onDelete: SetNull)
+  lead           Lead?        @relation(fields: [leadId], references: [id], onDelete: SetNull)
+  appointment    Appointment? @relation(fields: [appointmentId], references: [id], onDelete: SetNull)
+  assignedUser   User?        @relation("AssignedTasks", fields: [assignedUserId], references: [id], onDelete: SetNull)
+  createdBy      User?        @relation("CreatedTasks", fields: [createdById], references: [id], onDelete: SetNull)
+}
+
+model InternalNote {
+  id            String       @id @default(cuid())
+  content       String
+  entityType    String
+  entityId      String
+  caseId        String?
+  leadId        String?
+  appointmentId String?
+  clientId      String?
+  authorId      String?
+  isPinned      Boolean      @default(false)
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+  clientCase    ClientCase?  @relation(fields: [caseId], references: [id], onDelete: SetNull)
+  lead          Lead?        @relation(fields: [leadId], references: [id], onDelete: SetNull)
+  appointment   Appointment? @relation(fields: [appointmentId], references: [id], onDelete: SetNull)
+  client        User?        @relation("ClientInternalNotes", fields: [clientId], references: [id], onDelete: SetNull)
+  author        User?        @relation("AuthoredInternalNotes", fields: [authorId], references: [id], onDelete: SetNull)
+}
+
+model Hearing {
+  id          String      @id @default(cuid())
+  caseId      String?
+  title       String
+  courtName   String?
+  hearingDate DateTime
+  hearingTime String?
+  status      String      @default("scheduled")
+  notes       String?
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+  clientCase  ClientCase? @relation(fields: [caseId], references: [id], onDelete: SetNull)
+}
+
+model CaseTimelineEvent {
+  id          String      @id @default(cuid())
+  caseId      String
+  eventType   String
+  title       String
+  description String?
+  actorId     String?
+  occurredAt  DateTime    @default(now())
+  createdAt   DateTime    @default(now())
+  clientCase  ClientCase  @relation(fields: [caseId], references: [id], onDelete: Cascade)
+  actor       User?       @relation(fields: [actorId], references: [id], onDelete: SetNull)
+}
+
+model KnowledgeSource {
+  id          String           @id @default(cuid())
+  title       String
+  slug        String           @unique
+  sourceType  String           @default("manual")
+  category    String?
+  url         String?
+  status      String           @default("draft")
+  summary     String?
+  metadata    Json?
+  indexedAt   DateTime?
+  chunkCount  Int              @default(0)
+  createdById String?
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+  createdBy   User?            @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  chunks      KnowledgeChunk[]
+}
+
+model KnowledgeChunk {
+  id          String          @id @default(cuid())
+  sourceId    String
+  title       String?
+  content     String
+  order       Int             @default(0)
+  tokenCount  Int?
+  embeddingMock Json?
+  metadata    Json?
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
+  source      KnowledgeSource @relation(fields: [sourceId], references: [id], onDelete: Cascade)
+}
+
+model AISetting {
+  id        String   @id @default(cuid())
+  key       String   @unique
+  value     Json
+  group     String   @default("ai")
+  isSecret  Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model SystemHealthCheck {
+  id        String   @id @default(cuid())
+  service   String
+  status    String
+  message   String?
+  latencyMs Int?
+  metadata  Json?
+  checkedAt DateTime @default(now())
+}
+
+model CalculatorTool {
+  id             String              @id @default(cuid())
+  title          String
+  slug           String              @unique
+  category       String
+  description    String
+  seoTitle       String
+  seoDescription String
+  disclaimer     String
+  isPublished    Boolean             @default(true)
+  formulaVersion String              @default("v1")
+  createdAt      DateTime            @default(now())
+  updatedAt      DateTime            @updatedAt
+  results        CalculationResult[]
+
+  @@index([category, isPublished])
+}
+
+model CalculationResult {
+  id             String         @id @default(cuid())
+  calculatorSlug String
+  inputData      Json
+  resultData     Json
+  visitorId      String?
+  userId         String?
+  leadId         String?
+  sourcePath     String
+  ipHash         String?
+  userAgent      String?
+  createdAt      DateTime       @default(now())
+  calculator     CalculatorTool @relation(fields: [calculatorSlug], references: [slug], onDelete: Cascade)
+  user           User?          @relation(fields: [userId], references: [id], onDelete: SetNull)
+  lead           Lead?          @relation(fields: [leadId], references: [id], onDelete: SetNull)
+
+  @@index([calculatorSlug, createdAt])
+  @@index([leadId])
+  @@index([visitorId])
+}
+
+model ConversionEvent {
+  id          String   @id @default(cuid())
+  stage       String
+  sourcePath  String?
+  citySlug    String?
+  serviceSlug String?
+  entityType  String?
+  entityId    String?
+  visitorId   String?
+  sessionId   String?
+  metadata    Json?
+  createdAt   DateTime @default(now())
+
+  @@index([stage, createdAt])
+  @@index([sourcePath])
+  @@index([entityType, entityId])
+}
+
+model IntegrationEvent {
+  id           String    @id @default(cuid())
+  channel      String
+  eventType    String
+  recipient    String?
+  entityType   String?
+  entityId     String?
+  status       String    @default("queued")
+  payload      Json
+  errorMessage String?
+  createdAt    DateTime  @default(now())
+  processedAt  DateTime?
+
+  @@index([channel, status, createdAt])
+  @@index([entityType, entityId])
+}
+
+model DocumentAnalysis {
+  id               String   @id @default(cuid())
+  documentId       String
+  provider         String   @default("mock")
+  documentKind     String?
+  extractedDate    DateTime?
+  parties          Json?
+  possibleCaseType String?
+  confidence       Int      @default(50)
+  rawText          String?
+  metadata         Json?
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+  document         Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
+
+  @@index([documentId])
+  @@index([possibleCaseType])
+}
+
+model ContactMessage {
+  id          String   @id @default(cuid())
+  fullName    String
+  email       String?
+  phone       String?
+  subject     String
+  message     String
+  kvkkConsent Boolean  @default(false)
+  status      String   @default("new")
+  createdAt   DateTime @default(now())
+}

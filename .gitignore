@@ -1,0 +1,15 @@
+.next/
+node_modules/
+dist/
+build/
+coverage/
+.env
+.env*.local
+uploads/
+public/uploads/
+*.log
+tsconfig.tsbuildinfo
+prisma/*.db
+prisma/*.db-journal
+prisma/*.db-shm
+prisma/*.db-wal

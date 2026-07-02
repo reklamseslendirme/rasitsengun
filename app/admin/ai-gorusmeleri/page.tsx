@@ -1,0 +1,169 @@
+import Link from "next/link";
+import { UrgencyLevel } from "@prisma/client";
+import {
+  convertAIConversationToAppointmentAction,
+  convertAIConversationToLeadAction,
+  updateAIConversationAdminAction
+} from "@/app/actions/admin-crm-actions";
+import { requireAdminPermission } from "@/lib/auth/admin-guard";
+import { canManageCases } from "@/lib/auth/roles";
+import { db } from "@/lib/db/prisma";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { CheckboxField, EmptyRow, Feedback, Field, FormCard, PageHeader, ResponsiveTable, SearchQuery, StatusPill, SubmitButton, Td, Th, formatDate, queryValue } from "@/components/admin/crm-ui";
+import { Input } from "@/components/ui/input";
+import { Select } from "@/components/ui/select";
+import { Textarea } from "@/components/ui/textarea";
+
+export const dynamic = "force-dynamic";
+
+type PageProps = { searchParams?: Promise<SearchQuery> };
+
+export default async function AIConversationsAdminPage({ searchParams }: PageProps) {
+  const query = (await searchParams) ?? {};
+  await requireAdminPermission(canManageCases, "/admin/ai-gorusmeleri");
+
+  const category = queryValue(query, "category");
+  const urgency = queryValue(query, "urgency");
+  const risk = queryValue(query, "risk");
+  const conversations = await db.aIConversation.findMany({
+    where: {
+      ...(category ? { category: { contains: category } } : {}),
+      ...(urgency ? { urgencyLevel: urgency as UrgencyLevel } : {}),
+      ...(risk ? { hasDeadlineRisk: risk === "true" } : {})
+    },
+    include: { messages: { orderBy: { createdAt: "asc" } } },
+    orderBy: { createdAt: "desc" },
+    take: 100
+  });
+  const detailId = queryValue(query, "detail");
+  const detail = conversations.find((conversation) => conversation.id === detailId) ?? conversations[0];
+
+  return (
+    <div className="space-y-6">
+      <PageHeader title="AI Görüşmeleri" description="AI asistan görüşmelerini inceleyin, skorlayın ve CRM akışına dönüştürün." />
+      <Feedback query={query} />
+      <FormCard title="Filtreler">
+        <form className="grid gap-4 md:grid-cols-4 md:items-end">
+          <Field label="Kategori"><Input name="category" defaultValue={category} /></Field>
+          <Field label="Aciliyet">
+            <Select name="urgency" defaultValue={urgency}>
+              <option value="">Tümü</option>
+              {Object.values(UrgencyLevel).map((value) => <option key={value} value={value}>{urgencyLabel(value)}</option>)}
+            </Select>
+          </Field>
+          <Field label="Deadline riski">
+            <Select name="risk" defaultValue={risk}>
+              <option value="">Tümü</option>
+              <option value="true">Risk var</option>
+              <option value="false">Risk yok</option>
+            </Select>
+          </Field>
+          <Button type="submit">Filtrele</Button>
+        </form>
+      </FormCard>
+      <div className="grid gap-6 xl:grid-cols-[0.9fr_1.1fr]">
+        <FormCard title="Görüşmeler" description={`${conversations.length} görüşme listeleniyor.`}>
+          <ResponsiveTable>
+            <thead>
+              <tr>
+                <Th>Kategori</Th>
+                <Th>Skor</Th>
+                <Th>Aciliyet</Th>
+                <Th>Risk</Th>
+                <Th>Durum</Th>
+                <Th>Detay</Th>
+              </tr>
+            </thead>
+            <tbody>
+              {conversations.length ? conversations.map((conversation) => (
+                <tr key={conversation.id}>
+                  <Td>{conversation.category}</Td>
+                  <Td>{leadScoreLabel(conversation.leadScore ?? "low")} · {conversation.qualificationScore}/100</Td>
+                  <Td>{urgencyLabel(conversation.urgencyLevel)}</Td>
+                  <Td>{conversation.hasDeadlineRisk ? "Var" : "Yok"}</Td>
+                  <Td><StatusPill tone={conversation.status === "open" ? "warning" : "muted"}>{statusLabel(conversation.status)}</StatusPill></Td>
+                  <Td><Link href={`/admin/ai-gorusmeleri?detail=${conversation.id}`} className={buttonVariants({ variant: "outline", size: "sm" })}>Aç</Link></Td>
+                </tr>
+              )) : <EmptyRow colSpan={6} />}
+            </tbody>
+          </ResponsiveTable>
+        </FormCard>
+        <FormCard title="Görüşme detayı" description={detail ? `${formatDate(detail.createdAt)} tarihli görüşme` : "Detay için görüşme seçin."}>
+          {detail ? (
+            <div className="space-y-5">
+              <form action={updateAIConversationAdminAction} className="grid gap-4">
+                <input type="hidden" name="id" value={detail.id} />
+                <div className="grid gap-4 md:grid-cols-3">
+                  <Field label="Durum">
+                    <Select name="status" defaultValue={detail.status}>
+                      <option value="open">Açık</option>
+                      <option value="closed">Kapalı</option>
+                      <option value="archived">Arşiv</option>
+                    </Select>
+                  </Field>
+                  <Field label="Aciliyet">
+                    <Select name="urgencyLevel" defaultValue={detail.urgencyLevel}>
+                      {Object.values(UrgencyLevel).map((value) => <option key={value} value={value}>{urgencyLabel(value)}</option>)}
+                    </Select>
+                  </Field>
+                  <CheckboxField name="hasDeadlineRisk" label="Deadline riski" defaultChecked={detail.hasDeadlineRisk} />
+                </div>
+                <Field label="İç not">
+                  <Textarea name="internalNote" defaultValue={detail.internalNote ?? ""} />
+                </Field>
+                <SubmitButton>Görüşmeyi güncelle</SubmitButton>
+              </form>
+              <div className="rounded-md border bg-secondary p-4 text-sm">
+                <p className="font-medium">AI lead qualification</p>
+                <div className="mt-3 grid gap-2 text-muted-foreground md:grid-cols-2">
+                  <p><strong>Lead:</strong> {leadScoreLabel(detail.leadScore ?? "low")} · {detail.qualificationScore}/100</p>
+                  <p><strong>Dava türü:</strong> {detail.caseType ?? "-"}</p>
+                  <p><strong>Belge durumu:</strong> {detail.documentStatus ?? "-"}</p>
+                  <p><strong>Kaynak:</strong> {detail.sourcePath ?? "-"}</p>
+                </div>
+              </div>
+              <div className="space-y-3">
+                <p className="font-medium">Mesajlar</p>
+                {detail.messages.map((message) => (
+                  <div key={message.id} className="rounded-md border p-3 text-sm">
+                    <p className="font-medium">{message.role === "user" ? "Kullanıcı" : "Asistan"}</p>
+                    <p className="mt-1 whitespace-pre-line text-muted-foreground">{message.content}</p>
+                  </div>
+                ))}
+              </div>
+              <div className="grid gap-3 md:grid-cols-2">
+                <form action={convertAIConversationToLeadAction} className="rounded-md border p-4">
+                  <input type="hidden" name="id" value={detail.id} />
+                  <p className="font-medium">Lead’e dönüştür</p>
+                  <Button type="submit" className="mt-3 w-full">Lead oluştur</Button>
+                </form>
+                <form action={convertAIConversationToAppointmentAction} className="grid gap-3 rounded-md border p-4">
+                  <input type="hidden" name="id" value={detail.id} />
+                  <p className="font-medium">Randevuya dönüştür</p>
+                  <Input name="preferredDate" type="date" required />
+                  <Input name="preferredTime" type="time" required />
+                  <Button type="submit">Randevu oluştur</Button>
+                </form>
+              </div>
+            </div>
+          ) : <p className="text-sm text-muted-foreground">Görüşme yok.</p>}
+        </FormCard>
+      </div>
+    </div>
+  );
+}
+
+function urgencyLabel(value: string) {
+  const labels: Record<string, string> = { LOW: "Düşük", MEDIUM: "Orta", HIGH: "Yüksek", CRITICAL: "Kritik" };
+  return labels[value] ?? value;
+}
+
+function statusLabel(value: string) {
+  const labels: Record<string, string> = { open: "Açık", closed: "Kapalı", archived: "Arşiv" };
+  return labels[value] ?? value;
+}
+
+function leadScoreLabel(value: string) {
+  const labels: Record<string, string> = { hot: "Sıcak", medium: "Orta", low: "Düşük" };
+  return labels[value] ?? value;
+}
