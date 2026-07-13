@@ -353,7 +353,8 @@ function noSourceRetrieval(): LegalKnowledgeRetrievalResult {
     queryTerms: [],
     sources: [],
     context: "",
-    config: retrievalConfig()
+    config: retrievalConfig(),
+    metadata: retrievalMetadata(0)
   };
 }
 
@@ -363,7 +364,8 @@ function foundRetrieval(): LegalKnowledgeRetrievalResult {
     queryTerms: ["tapu", "tescil"],
     sources: [source()],
     context: "Kaynak bağlamı",
-    config: retrievalConfig()
+    config: retrievalConfig(),
+    metadata: retrievalMetadata(1)
   };
 }
 
@@ -394,6 +396,19 @@ function retrievalConfig() {
     maxContextCharacters: 4500,
     candidateLimit: 180
   } as const;
+}
+
+function retrievalMetadata(lexicalCandidateCount: number) {
+  return {
+    retrievalMode: "lexical" as const,
+    lexicalCandidateCount,
+    semanticCandidateCount: 0,
+    embeddingProviderConfigured: false,
+    embeddingProviderUsed: false,
+    embeddingModel: null,
+    hybridWeights: null,
+    diversityApplied: false
+  };
 }
 
 main().catch((error: unknown) => {

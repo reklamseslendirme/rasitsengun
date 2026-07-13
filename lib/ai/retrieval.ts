@@ -20,6 +20,19 @@ export type LegalRetrievalConfig = {
   candidateLimit: number;
 };
 
+export type LegalRetrievalMode = "lexical" | "hybrid";
+
+export type LegalRetrievalMetadata = {
+  retrievalMode: LegalRetrievalMode;
+  lexicalCandidateCount: number;
+  semanticCandidateCount: number;
+  embeddingProviderConfigured: boolean;
+  embeddingProviderUsed: boolean;
+  embeddingModel: string | null;
+  hybridWeights: { lexical: number; semantic: number } | null;
+  diversityApplied: boolean;
+};
+
 export type LegalKnowledgeSource = {
   documentId: string;
   chunkId: string;
@@ -34,6 +47,11 @@ export type LegalKnowledgeSource = {
   sourceDate: string | null;
   chunkIndex: number;
   score: number;
+  lexicalScore?: number;
+  semanticScore?: number | null;
+  combinedScore?: number;
+  retrievalMode?: LegalRetrievalMode;
+  rankingNote?: string;
   excerpt: string;
 };
 
@@ -43,6 +61,7 @@ export type LegalKnowledgeRetrievalResult = {
   sources: LegalKnowledgeSource[];
   context: string;
   config: LegalRetrievalConfig;
+  metadata: LegalRetrievalMetadata;
 };
 
 export type LegalKnowledgeRetrievalCandidate = {
@@ -70,6 +89,11 @@ export type LegalKnowledgeRetrievalCandidate = {
   ragUsable: boolean;
   indexStatus: string;
   deletedAt: string | null;
+};
+
+export type ScoredLegalKnowledgeCandidate = {
+  candidate: LegalKnowledgeRetrievalCandidate;
+  score: number;
 };
 
 const stopWords = new Set([
@@ -226,6 +250,7 @@ export function retrieveLegalKnowledgeFromCandidates(input: {
       left.candidate.documentId.localeCompare(right.candidate.documentId) ||
       left.candidate.chunkId.localeCompare(right.candidate.chunkId));
 
+  const lexicalCandidateCount = scored.length;
   const perDocument = new Map<string, number>();
   const selected: LegalKnowledgeSource[] = [];
   let contextCharacters = 0;
@@ -238,50 +263,62 @@ export function retrieveLegalKnowledgeFromCandidates(input: {
     const nextContextLength = contextCharacters + excerpt.length;
     if (selected.length && nextContextLength > config.maxContextCharacters) continue;
 
-    selected.push({
-      documentId: item.candidate.documentId,
-      chunkId: item.candidate.chunkId,
-      title: item.candidate.title,
-      slug: item.candidate.slug,
-      heading: item.candidate.heading,
-      category: item.candidate.category,
-      sourceType: item.candidate.sourceType,
-      sourceName: item.candidate.sourceName,
-      sourceUrl: item.candidate.sourceUrl,
-      authority: item.candidate.authority,
-      sourceDate: item.candidate.sourceDate,
-      chunkIndex: item.candidate.chunkIndex,
+    selected.push(sourceFromCandidate(item.candidate, {
+      excerpt,
       score: item.score,
-      excerpt
-    });
+      lexicalScore: item.score,
+      semanticScore: null,
+      combinedScore: item.score,
+      retrievalMode: "lexical",
+      rankingNote: "lexical"
+    }));
     contextCharacters = nextContextLength;
     perDocument.set(item.candidate.documentId, count + 1);
 
     if (selected.length >= config.maxResults) break;
   }
 
-  if (!selected.length) return emptyResult(queryTerms, config);
+  if (!selected.length) return emptyResult(queryTerms, config, lexicalMetadata(lexicalCandidateCount));
 
   return {
     status: "FOUND",
     queryTerms,
     sources: selected,
     context: selected.map(formatSourceContext).join("\n\n"),
-    config
+    config,
+    metadata: lexicalMetadata(lexicalCandidateCount)
   };
 }
 
-function emptyResult(queryTerms: string[], config: LegalRetrievalConfig = LEGAL_RETRIEVAL_CONFIG): LegalKnowledgeRetrievalResult {
+export function emptyResult(
+  queryTerms: string[],
+  config: LegalRetrievalConfig = LEGAL_RETRIEVAL_CONFIG,
+  metadata: LegalRetrievalMetadata = lexicalMetadata(0)
+): LegalKnowledgeRetrievalResult {
   return {
     status: "NO_SOURCES",
     queryTerms,
     sources: [],
     context: "",
-    config
+    config,
+    metadata
   };
 }
 
-function isEligibleCandidate(candidate: LegalKnowledgeRetrievalCandidate) {
+export function lexicalMetadata(lexicalCandidateCount: number): LegalRetrievalMetadata {
+  return {
+    retrievalMode: "lexical",
+    lexicalCandidateCount,
+    semanticCandidateCount: 0,
+    embeddingProviderConfigured: false,
+    embeddingProviderUsed: false,
+    embeddingModel: null,
+    hybridWeights: null,
+    diversityApplied: false
+  };
+}
+
+export function isEligibleCandidate(candidate: LegalKnowledgeRetrievalCandidate) {
   return candidate.isActive &&
     !candidate.deletedAt &&
     candidate.isPublished &&
@@ -289,6 +326,22 @@ function isEligibleCandidate(candidate: LegalKnowledgeRetrievalCandidate) {
     candidate.assistantUsable &&
     candidate.ragUsable &&
     candidate.indexStatus === KNOWLEDGE_INDEX_STATUS.INDEXED;
+}
+
+export function scoreLegalKnowledgeCandidate(input: {
+  queryTerms: string[];
+  candidate: LegalKnowledgeRetrievalCandidate;
+}) {
+  return scoreChunk({
+    queryTerms: input.queryTerms,
+    title: input.candidate.title,
+    summary: input.candidate.summary,
+    category: input.candidate.category,
+    tags: input.candidate.tags,
+    heading: input.candidate.heading,
+    content: input.candidate.content,
+    confidenceScore: Math.min(input.candidate.chunkConfidenceScore, input.candidate.documentConfidenceScore)
+  });
 }
 
 function scoreChunk(input: {
@@ -344,7 +397,7 @@ function scoreChunk(input: {
   return score + Math.round(input.confidenceScore / 25);
 }
 
-function importantTerms(value: string) {
+export function importantTerms(value: string) {
   const terms = normalized(value)
     .split(/\s+/)
     .map((term) => term.trim())
@@ -353,7 +406,7 @@ function importantTerms(value: string) {
   return Array.from(new Set(terms)).slice(0, 14);
 }
 
-function normalized(value: string) {
+export function normalized(value: string) {
   return value
     .toLocaleLowerCase("tr-TR")
     .normalize("NFKD")
@@ -363,7 +416,7 @@ function normalized(value: string) {
     .trim();
 }
 
-function excerptForTerms(content: string, queryTerms: string[]) {
+export function excerptForTerms(content: string, queryTerms: string[]) {
   const clean = content.replace(/\s+/g, " ").trim();
   const normalizedContent = normalized(clean);
   const firstHit = queryTerms
@@ -380,7 +433,42 @@ function clampExcerpt(value: string) {
   return `${value.slice(0, 540).trim()}...`;
 }
 
-function formatSourceContext(source: LegalKnowledgeSource) {
+export function sourceFromCandidate(
+  candidate: LegalKnowledgeRetrievalCandidate,
+  options: {
+    excerpt: string;
+    score: number;
+    lexicalScore?: number;
+    semanticScore?: number | null;
+    combinedScore?: number;
+    retrievalMode?: LegalRetrievalMode;
+    rankingNote?: string;
+  }
+): LegalKnowledgeSource {
+  return {
+    documentId: candidate.documentId,
+    chunkId: candidate.chunkId,
+    title: candidate.title,
+    slug: candidate.slug,
+    heading: candidate.heading,
+    category: candidate.category,
+    sourceType: candidate.sourceType,
+    sourceName: candidate.sourceName,
+    sourceUrl: candidate.sourceUrl,
+    authority: candidate.authority,
+    sourceDate: candidate.sourceDate,
+    chunkIndex: candidate.chunkIndex,
+    score: options.score,
+    lexicalScore: options.lexicalScore,
+    semanticScore: options.semanticScore,
+    combinedScore: options.combinedScore,
+    retrievalMode: options.retrievalMode,
+    rankingNote: options.rankingNote,
+    excerpt: options.excerpt
+  };
+}
+
+export function formatSourceContext(source: LegalKnowledgeSource) {
   return [
     `Kaynak: ${source.title}${source.heading ? ` / ${source.heading}` : ""}`,
     `Tur: ${source.sourceType}${source.authority ? `, Otorite: ${source.authority}` : ""}`,

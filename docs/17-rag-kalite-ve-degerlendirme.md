@@ -8,8 +8,10 @@ Lexical retrieval için deterministik bir kalite baseline'ı oluşturuldu. Testl
 
 `npm run test:rag-quality` komutu 34 Türkçe değerlendirme sorusunu fixture corpus üzerinde çalıştırır. Soru seti doğrudan anahtar kelime, eş anlamlı/gündelik anlatım, yazım hatası, uzun anlatım, çoklu konu, acil süre, belge inceleme, cevapsız konu ve prompt injection sınıflarını kapsar.
 
+Hybrid semantic retrieval foundation için `npm run test:rag-hybrid` komutu eklenmiştir. Bu komut gerçek embedding, pgvector, OpenAI veya DB kullanmaz; yalnızca sentetik semantic test adaptörüyle production hybrid ranker fonksiyonunu ölçer. Sonuçlar production semantic kalite garantisi değildir.
+
 ## 3. Hedef Mimari
-RAG kalite ölçümü, production retrieval davranışını zayıflatmadan aynı algoritmayı fixture adaylarıyla çalıştıran ortak bir test adaptörü kullanır. Gelecekte pgvector/embedding eklendiğinde aynı fixture ve soru seti korunarak lexical baseline ile semantic retrieval karşılaştırılmalıdır.
+RAG kalite ölçümü, production retrieval davranışını zayıflatmadan aynı algoritmayı fixture adaylarıyla çalıştıran ortak bir test adaptörü kullanır. Gelecekte pgvector/embedding eklendiğinde aynı fixture ve soru seti korunarak lexical baseline ile semantic/hybrid retrieval karşılaştırılmalıdır.
 
 ## 4. Metrikler
 - `Recall@1`: Cevaplanabilir soruda beklenen kaynak ilk sırada mı?
@@ -24,7 +26,7 @@ RAG kalite ölçümü, production retrieval davranışını zayıflatmadan aynı
 - Ortalama, maksimum ve toplam süre: Performans gözlemi; milisaniye bazlı kırılgan gate değildir.
 
 ## 5. Kalite Kapıları
-Başlangıç kalite kapıları:
+Lexical kalite kapıları:
 
 - `Recall@5 >= 85%`
 - `Recall@3 >= 75%`
@@ -35,10 +37,21 @@ Başlangıç kalite kapıları:
 - CTA limiti ihlali `0`
 - Beklenen CTA ve risk seviyesi uyumsuzluğu `0`
 
+Hybrid test kapıları:
+
+- Hybrid `Recall@5`, lexical baseline'dan düşük olmamalı.
+- `NO_SOURCES` doğruluğu `100%` kalmalı.
+- Excluded fixture sızıntısı `0` olmalı.
+- İlk kaynak doğruluğu lexical baseline'dan anlamlı şekilde yüksek olmalı.
+- Aynı dokümandan duplicate chunk oranı lexical baseline'dan anlamlı şekilde düşük olmalı.
+- Sonuç deterministik olmalı.
+- Semantic skor yoksa lexical fallback bozulmamalı.
+- Hatalı vector veya semantic skor güvenli şekilde yok sayılmalı.
+
 Kapı başarısız olursa komut non-zero exit code döndürür.
 
-## 6. Baseline
-Son local baseline sonucunda kalite kapıları geçti:
+## 6. Baseline ve Hybrid Sonuçları
+Son lexical baseline sonucunda kalite kapıları geçti:
 
 - `Recall@1`: `96.6%`
 - `Recall@3`: `96.6%`
@@ -48,10 +61,21 @@ Son local baseline sonucunda kalite kapıları geçti:
 - İlk kaynak doğruluğu: `79.3%`
 - Tekrarlanan aynı doküman chunk oranı: yaklaşık `40.9%`
 
-İlk kaynak doğruluğu ve tekrar eden chunk oranı semantic retrieval fazında iyileştirme fırsatı olarak izlenmelidir. Bu değerler production kalitesi garantisi değil, lexical baseline referansıdır.
+Son sentetik hybrid test sonucunda kalite kapıları geçti:
+
+- `Recall@1`: `96.6%`
+- `Recall@3`: `100.0%`
+- `Recall@5`: `100.0%`
+- `MRR`: `0.983`
+- `NO_SOURCES`: `100.0%`
+- İlk kaynak doğruluğu: `86.2%` (`+6.9` puan)
+- Tekrarlanan aynı doküman chunk oranı: `19.8%` (`-21.1` puan)
+- Excluded fixture sızıntısı: `0`
+
+Bu hybrid ölçüm, sentetik semantic sinyal ve fixture setiyle sınırlıdır. Production semantic retrieval için gerçek embedding storage, pgvector index, backfill, shadow evaluation ve maliyet/latency gözlemi gerekir.
 
 ## 7. Kapsam Dışı
-Bu kalite seti gerçek OpenAI çağrısı, production provider doğrulaması, pgvector, embedding, OCR, belge parse veya production DB migration içermez. Provider çağrıları testlerde mock/dependency injection ile değerlendirilir.
+Bu kalite seti gerçek OpenAI çağrısı, production provider doğrulaması, pgvector, kalıcı embedding saklama, OCR, belge parse veya production DB migration içermez. Provider çağrıları testlerde mock/dependency injection ile değerlendirilir.
 
 ## 8. Sonraki Adımlar
-Production OpenAI doğrulaması, pgvector/embedding geçişi ve OCR eklendiğinde aynı test seti genişletilmeli; semantic retrieval sonucu lexical baseline ile yan yana raporlanmalıdır. Top source doğruluğu ve aynı dokümandan tekrar eden chunk oranı için ayrıca ranking iyileştirmeleri planlanabilir.
+Production OpenAI doğrulaması, pgvector/embedding migration ve OCR eklendiğinde aynı test seti genişletilmeli; semantic retrieval sonucu lexical baseline ile yan yana raporlanmalıdır. Top source doğruluğu, duplicate chunk oranı, NO_SOURCES doğruluğu, latency ve maliyet kabul kriterleri migration'dan önce yazılı olarak onaylanmalıdır.

@@ -19,6 +19,8 @@ Uygulama varsayılan olarak `http://localhost:3000` adresinde çalışır. Produ
 
 - `npm run test:rag-quality`: Sentetik fixture corpus ile RAG retrieval kalite metriklerini ve regresyon kapılarını çalıştırır; gerçek DB, OpenAI veya network çağrısı yapmaz.
 - `npm run test:ai-rag`: Grounded AI akışı için provider çağırmadan hedefli güvenlik, kaynak ve CTA testlerini çalıştırır.
+- `npm run test:vector-utils`: Embedding/vector yardımcılarının boyut, finite sayı, sıfır norm ve cosine guard testlerini çalıştırır.
+- `npm run test:rag-hybrid`: Sentetik semantic test sinyaliyle lexical ve hybrid retrieval metriklerini yan yana karşılaştırır; gerçek embedding, DB veya OpenAI çağrısı yapmaz.
 
 ## Environment Variables
 
@@ -28,6 +30,8 @@ Uygulama varsayılan olarak `http://localhost:3000` adresinde çalışır. Produ
 - `NEXT_PUBLIC_SITE_URL`: Canonical, sitemap, OpenGraph ve schema URL’leri için site URL’si. Production: `https://rasitsengun.av.tr`.
 - `MAX_UPLOAD_SIZE_MB`: Dosya yükleme üst limiti.
 - `AI_PROVIDER`: Şimdilik `mock`.
+- `SEMANTIC_RETRIEVAL_ENABLED`: Varsayılan `false`. Production retrieval bu değer açılmadan lexical kalır.
+- `EMBEDDING_PROVIDER`, `EMBEDDING_MODEL`, `EMBEDDING_DIMENSION`, `EMBEDDING_TIMEOUT_MS`, `EMBEDDING_BATCH_SIZE`: Gelecek semantic retrieval/pgvector fazı için placeholder ayarlar. Bu fazda gerçek embedding saklama veya backfill yoktur.
 - `MAIL_PROVIDER`: Varsayılan `MOCK`. SMTP bilgileri eksikse gerçek e-posta gönderimi yapılmaz.
 - `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASSWORD`: SMTP provider için server-side bağlantı alanları.
 - `MAIL_FROM_NAME`, `MAIL_FROM_ADDRESS`, `MAIL_REPLY_TO`: E-posta gönderici ve yanıt adresleri. SMTP şifresi client tarafına çıkarılmaz.
@@ -59,7 +63,7 @@ Production öncesinde bu kullanıcı ve şifre değiştirilmelidir.
 - `app/(client)/panel`: Müvekkil paneli başlangıç iskeleti.
 - `components`: Public, admin, form, SEO ve UI bileşenleri.
 - `lib/auth`: JWT cookie session, RBAC ve giriş aksiyonları.
-- `lib/ai`: Mock provider, guardrails, system prompt ve disclaimer middleware.
+- `lib/ai`: Mock/OpenAI provider hazırlığı, guardrails, grounded RAG, lexical retrieval, hybrid ranking foundation, embedding provider sözleşmesi ve disclaimer middleware.
 - `lib/storage`: Local storage provider ve S3/R2/MinIO için adapter arayüzü.
 - `lib/validations`: Zod form doğrulamaları.
 - `lib/security`: Rate limit, audit log, consent log ve sanitization yardımcıları.
@@ -205,7 +209,9 @@ Staging deploy sonrası şu URL'leri kontrol edin:
 - Kaynak yoksa, provider hazır değilse, presentation mode aktifse veya provider cevabı güvenlik kontrolünden geçmezse genel model bilgisinden kesin hukuki cevap üretilmez; güvenli fallback ve anlamlı CTA gösterilir.
 - RAG kaynak özeti, generation modu, model, provider/fallback nedeni, süre, risk ve insan incelemesi ihtiyacı mevcut `AIConversation.qualification` JSON alanında tutulur ve `Admin > AI Görüşmeleri` ekranında görünür.
 - Lexical retrieval için deterministik kalite baseline'ı vardır: 34 sentetik soru ile Recall@1/3/5, MRR, NO_SOURCES doğruluğu, kaynak sızıntısı ve güvenlik kapıları ölçülür.
-- Bu faz için yeni env değişkeni gerekmez. Production provider doğrulaması, pgvector/embedding, OCR ve production RAG kalite doğrulaması ayrı fazlarda tamamlanmalıdır.
+- Hybrid semantic retrieval foundation hazırdır: embedding provider sözleşmesi, vector guard yardımcıları, hybrid lexical-semantic ranker, diversity katmanı ve `npm run test:rag-hybrid` komutu eklenmiştir.
+- Production retrieval varsayılan olarak hâlâ lexical çalışır. Sentetik semantic test sinyali production embedding kalitesi kanıtı değildir; gerçek embedding saklama, pgvector migration ve backfill yapılmamıştır.
+- Production provider doğrulaması, pgvector/embedding migration, OCR ve production RAG kalite doğrulaması ayrı fazlarda tamamlanmalıdır.
 
 ### E-posta Provider Altyapısı
 
@@ -220,6 +226,6 @@ Staging deploy sonrası şu URL'leri kontrol edin:
 - Admin CRUD ekranlarını hizmet alanı, makale, SSS, sözlük ve SEO ayarları için tamamlamak.
 - NextAuth/Auth.js veya kurumsal SSO gereksinimi varsa mevcut session katmanını genişletmek.
 - S3/R2/MinIO storage provider eklemek.
-- Pgvector tabanlı arama ve hukuki içerik retrieval katmanı hazırlamak.
+- Pgvector migration/backfill fazını ayrı onayla tasarlayıp uygulamak.
 - Randevu bildirimleri için e-posta/SMS entegrasyonu eklemek.
 - Gerçek biyografi, baro sicil/TBB numarası, iletişim bilgileri ve ofis görsellerini doğrulamak.
