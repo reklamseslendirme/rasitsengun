@@ -44,12 +44,7 @@ export class MockAIProvider implements AIProvider {
   }
 }
 
-// TODO: AI provider production ortamında bağlanacak
-export class OpenAIProvider implements AIProvider {
-  async complete(): Promise<AIProviderResponse> {
-    throw new Error("OpenAIProvider henüz yapılandırılmadı.");
-  }
-}
+export { OpenAIProvider } from "@/lib/ai/openai-provider";
 
 export function getAIProvider(): AIProvider {
   return new MockAIProvider();

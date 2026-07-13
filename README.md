@@ -109,7 +109,7 @@ ADMIN_EMAIL="staging-admin@example.com"
 ADMIN_PASSWORD="replace-with-long-staging-password"
 SEED_DEMO_DATA="true"
 ALLOW_LOCAL_UPLOADS_IN_PRODUCTION="false"
-OPENAI_API_KEY=""
+AI_CREDENTIALS_ENCRYPTION_KEY=""
 ```
 
 Opsiyonel storage env'leri:
@@ -169,6 +169,16 @@ Staging deploy sonrası şu URL'leri kontrol edin:
 - S3/R2/MinIO storage provider bağlanmadan belge upload özelliğini açmayın.
 - OpenAI gerçek provider bağlanmadan `AI_PROVIDER=mock` durumunu kullanıcıya ve admin ekibine açık tutun.
 - Sitemap/canonical çıktılarının `https://rasitsengun.av.tr` döndüğünü kontrol edin.
+
+### OpenAI ve AI Credential Yönetimi
+
+- OpenAI API anahtarı `.env` dosyasına yazılmaz; `Admin > AI Ayarları` ekranından girilir.
+- API anahtarı panelden kaydedilmeden önce `AI_CREDENTIALS_ENCRYPTION_KEY` tanımlı olmalıdır.
+- `AI_CREDENTIALS_ENCRYPTION_KEY` en az 32 byte uzunluğunda güçlü ve rastgele bir değer olmalıdır.
+- Bu şifreleme anahtarı değişirse daha önce kaydedilen OpenAI credential kaydı çözülemez; anahtarı yeniden panelden girmek gerekir.
+- Preview ve production ortamlarında aynı credential kaydı kullanılacaksa `AI_CREDENTIALS_ENCRYPTION_KEY` dikkatli ve tutarlı yönetilmelidir.
+- OpenAI kullanımı açılmadan önce `Admin > AI Ayarları` ekranından bağlantı testi yapılmalıdır.
+- Mock provider aktifken OpenAI isteği gönderilmez; içerik üretimi ve public AI asistan varsayılan olarak mock/beta modunda kalır.
 
 ## Sonraki Geliştirme Adımları
 

@@ -68,7 +68,7 @@ export class OpenAIContentProvider extends MockContentAIProvider {
 }
 
 export function getContentAIProvider(): ContentAIProvider {
-  return process.env.OPENAI_API_KEY ? new OpenAIContentProvider() : new MockContentAIProvider();
+  return new MockContentAIProvider();
 }
 
 export async function generateContentDraft(input: GenerateDraftInput) {
