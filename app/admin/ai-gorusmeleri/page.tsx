@@ -37,6 +37,7 @@ export default async function AIConversationsAdminPage({ searchParams }: PagePro
   });
   const detailId = queryValue(query, "detail");
   const detail = conversations.find((conversation) => conversation.id === detailId) ?? conversations[0];
+  const ragDetails = detail ? getRagDetails(detail.qualification) : null;
 
   return (
     <div className="space-y-6">
@@ -122,6 +123,7 @@ export default async function AIConversationsAdminPage({ searchParams }: PagePro
                   <p><strong>Kaynak:</strong> {detail.sourcePath ?? "-"}</p>
                 </div>
               </div>
+              {ragDetails ? <RagDetailsPanel details={ragDetails} /> : null}
               <div className="space-y-3">
                 <p className="font-medium">Mesajlar</p>
                 {detail.messages.map((message) => (
@@ -156,6 +158,137 @@ export default async function AIConversationsAdminPage({ searchParams }: PagePro
 function urgencyLabel(value: string) {
   const labels: Record<string, string> = { LOW: "Düşük", MEDIUM: "Orta", HIGH: "Yüksek", CRITICAL: "Kritik" };
   return labels[value] ?? value;
+}
+
+type RagSource = {
+  title: string;
+  heading: string | null;
+  sourceName: string | null;
+  authority: string | null;
+  score: number;
+  excerpt: string;
+};
+
+type RagDetails = {
+  status: string;
+  sourceCount: number;
+  provider: string;
+  fallbackReason: string | null;
+  sources: RagSource[];
+  ctas: Array<{ label: string; href: string; reason: string }>;
+};
+
+function RagDetailsPanel({ details }: { details: RagDetails }) {
+  return (
+    <div className="rounded-md border bg-white p-4 text-sm">
+      <div className="flex flex-wrap items-center gap-2">
+        <p className="font-medium">Bilgi Merkezi / RAG</p>
+        <StatusPill tone={details.status === "FOUND" ? "default" : "warning"}>
+          {details.status === "FOUND" ? "Kaynaklı" : "Kaynak yok"}
+        </StatusPill>
+        <StatusPill tone="muted">{providerLabel(details.provider)}</StatusPill>
+      </div>
+      <div className="mt-3 grid gap-2 text-muted-foreground md:grid-cols-2">
+        <p><strong>Kaynak sayısı:</strong> {details.sourceCount}</p>
+        <p><strong>Fallback:</strong> {fallbackLabel(details.fallbackReason)}</p>
+      </div>
+      {details.sources.length ? (
+        <div className="mt-4 space-y-2">
+          <p className="font-medium">Kullanılan kaynaklar</p>
+          {details.sources.map((source, index) => (
+            <div key={`${source.title}-${index}`} className="rounded-md border bg-secondary/50 p-3">
+              <div className="font-medium">{source.title}</div>
+              <div className="mt-1 text-xs text-muted-foreground">
+                {[source.heading, source.sourceName, source.authority, `skor ${source.score}`].filter(Boolean).join(" · ")}
+              </div>
+              <p className="mt-2 line-clamp-2 text-muted-foreground">{source.excerpt}</p>
+            </div>
+          ))}
+        </div>
+      ) : null}
+      {details.ctas.length ? (
+        <div className="mt-4 flex flex-wrap gap-2">
+          {details.ctas.map((cta) => (
+            <Link key={cta.href} href={cta.href} className={buttonVariants({ variant: "outline", size: "sm" })}>
+              {cta.label}
+            </Link>
+          ))}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+function getRagDetails(value: unknown): RagDetails | null {
+  const qualification = asRecord(value);
+  const rag = asRecord(qualification?.rag);
+  if (!rag) return null;
+
+  const providerStatus = asRecord(rag.providerStatus);
+  return {
+    status: stringValue(rag.status, "UNKNOWN"),
+    sourceCount: numberValue(rag.sourceCount),
+    provider: stringValue(providerStatus?.effectiveProvider, "unknown"),
+    fallbackReason: stringOrNull(providerStatus?.fallbackReason),
+    sources: Array.isArray(rag.sources) ? rag.sources.map(sourceFromJson).filter((source): source is RagSource => Boolean(source)) : [],
+    ctas: Array.isArray(rag.ctas) ? rag.ctas.map(ctaFromJson).filter((cta): cta is { label: string; href: string; reason: string } => Boolean(cta)) : []
+  };
+}
+
+function sourceFromJson(value: unknown): RagSource | null {
+  const source = asRecord(value);
+  if (!source) return null;
+  const title = stringValue(source.title, "");
+  if (!title) return null;
+  return {
+    title,
+    heading: stringOrNull(source.heading),
+    sourceName: stringOrNull(source.sourceName),
+    authority: stringOrNull(source.authority),
+    score: numberValue(source.score),
+    excerpt: stringValue(source.excerpt, "")
+  };
+}
+
+function ctaFromJson(value: unknown) {
+  const cta = asRecord(value);
+  if (!cta) return null;
+  const label = stringValue(cta.label, "");
+  const href = stringValue(cta.href, "");
+  if (!label || !href) return null;
+  return { label, href, reason: stringValue(cta.reason, "") };
+}
+
+function asRecord(value: unknown): Record<string, unknown> | null {
+  return value && typeof value === "object" && !Array.isArray(value) ? value as Record<string, unknown> : null;
+}
+
+function stringValue(value: unknown, fallback: string) {
+  return typeof value === "string" ? value : fallback;
+}
+
+function stringOrNull(value: unknown) {
+  return typeof value === "string" && value.length ? value : null;
+}
+
+function numberValue(value: unknown) {
+  return typeof value === "number" && Number.isFinite(value) ? value : 0;
+}
+
+function providerLabel(value: string) {
+  if (value === "knowledge_center_grounded") return "Bilgi merkezi";
+  if (value === "safe_no_source_fallback") return "Güvenli fallback";
+  return value;
+}
+
+function fallbackLabel(value: string | null) {
+  const labels: Record<string, string> = {
+    presentation_mode_deterministic_reply: "Sunum modu deterministik cevap",
+    no_eligible_knowledge_sources: "Uygun kaynak bulunamadı",
+    openai_assistant_generation_prepared_but_not_enabled_in_this_phase: "OpenAI çağrısı bu fazda kapalı",
+    openai_credential_missing: "OpenAI credential yok"
+  };
+  return value ? labels[value] ?? value : "-";
 }
 
 function statusLabel(value: string) {

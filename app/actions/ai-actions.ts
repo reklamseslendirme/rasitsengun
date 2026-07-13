@@ -1,11 +1,14 @@
 "use server";
 
 import { randomUUID } from "node:crypto";
+import { headers } from "next/headers";
+import { Prisma } from "@prisma/client";
 import { z } from "zod";
-import { getAIProvider } from "@/lib/ai/provider";
+import { generateGroundedAssistantReply } from "@/lib/ai/grounded-assistant";
 import { qualifyLead } from "@/lib/ai/lead-qualification";
 import { trackConversionEvent } from "@/lib/analytics/conversion";
 import { db } from "@/lib/db/prisma";
+import { isPresentationModeEnabledForHost } from "@/lib/presentation-mode";
 import { sanitizePlainText } from "@/lib/security/sanitize";
 import { checkRateLimit } from "@/lib/security/rate-limit";
 
@@ -38,11 +41,26 @@ export async function submitAIAssistantAction(input: z.infer<typeof aiRequestSch
   const userMessage = sanitizePlainText(parsed.data.message, 3000);
   const sourcePath = parsed.data.sourcePath ? sanitizePlainText(parsed.data.sourcePath, 240) : null;
   const qualification = qualifyLead({ category, message: userMessage });
-  const provider = getAIProvider();
-  const response = await provider.complete({
+  const headerStore = await headers();
+  const response = await generateGroundedAssistantReply({
     category,
-    messages: [{ role: "user", content: userMessage }]
+    message: userMessage,
+    urgencyLevel: qualification.urgencyLevel,
+    hasDeadlineRisk: qualification.hasDeadlineRisk,
+    presentationMode: isPresentationModeEnabledForHost(headerStore.get("host"))
   });
+  const enrichedQualification = {
+    ...qualification,
+    rag: {
+      status: response.retrieval.status,
+      sourceCount: response.sources.length,
+      queryTerms: response.retrieval.queryTerms,
+      sources: response.sources,
+      ctas: response.ctas,
+      providerStatus: response.providerStatus,
+      config: response.retrieval.config
+    }
+  };
 
   const conversation = await db.aIConversation.create({
     data: {
@@ -54,7 +72,7 @@ export async function submitAIAssistantAction(input: z.infer<typeof aiRequestSch
       consentAccepted: true,
       leadScore: qualification.leadScore,
       qualificationScore: qualification.qualificationScore,
-      qualification,
+      qualification: enrichedQualification as Prisma.InputJsonValue,
       documentStatus: qualification.documentStatus,
       caseType: qualification.caseType,
       nextQuestions: qualification.nextQuestions,
@@ -78,7 +96,10 @@ export async function submitAIAssistantAction(input: z.infer<typeof aiRequestSch
     metadata: {
       caseType: qualification.caseType,
       leadScore: qualification.leadScore,
-      qualificationScore: qualification.qualificationScore
+      qualificationScore: qualification.qualificationScore,
+      ragStatus: response.retrieval.status,
+      ragSourceCount: response.sources.length,
+      assistantProvider: response.providerStatus.effectiveProvider
     }
   });
 
@@ -95,7 +116,11 @@ export async function submitAIAssistantAction(input: z.infer<typeof aiRequestSch
     qualificationScore: qualification.qualificationScore,
     caseType: qualification.caseType,
     documentStatus: qualification.documentStatus,
-    nextQuestions: qualification.nextQuestions
+    nextQuestions: qualification.nextQuestions,
+    sources: response.sources,
+    ctas: response.ctas,
+    retrievalStatus: response.retrieval.status,
+    providerStatus: response.providerStatus
   };
 }
 

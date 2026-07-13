@@ -1,32 +1,35 @@
 # Roadmap
 
 ## 1. Amaç
-LegalOS dönüşümünü kontrollü fazlara ayırmak.
+LegalOS dönüşümünü kontrollü fazlara ayırmak ve tamamlanan teknik temeller ile sıradaki production risklerini net tutmak.
 
 ## 2. Mevcut Durum
-Geniş MVP/Beta adayı bir platform vardır. Public site, admin, CRM, SEO, programmatic SEO, AI mock, hesaplama araçları ve production hazırlıklarının önemli kısmı mevcuttur. Canlıya çıkış için içerik, storage, gerçek entegrasyonlar ve production doğrulama gereklidir.
+Geniş MVP/Beta adayı bir platform vardır. Public site, admin paneli, CRM, müvekkil paneli, SEO, programmatic SEO, AI içerik akışı, hesaplama araçları, presentation mode, storage provider abstraction, mail provider abstraction, OpenAI ayar altyapısı, Hukuk Bilgi Merkezi ve deterministik kaynaklı AI asistan RAG akışı mevcuttur.
+
+Canlıya çıkış için gerçek KVKK/metin onayları, production PostgreSQL doğrulaması, gerçek storage bucket konfigürasyonu, SMTP/WhatsApp gibi provider bilgileri, gerçek OpenAI üretim politikası, monitoring ve kapsamlı smoke/E2E kontrolleri gerekir.
 
 ## 3. Hedef Mimari
 Roadmap, önce güvenli ve doğrulanmış tek-avukat production çıkışını, sonra AI/RAG/SEO intelligence ve uzun vadede SaaS/çoklu ofis potansiyelini hedefler.
 
 ## 4. Ana Modüller
-- FAZ 1: Blueprint ve dokümantasyon.
-- FAZ 2: İçerik ve avukat gerçek bilgileri.
-- FAZ 3: Production staging.
-- FAZ 4: Storage + Mail + WhatsApp.
-- FAZ 5: OpenAI + RAG + OCR.
-- FAZ 6: SEO Intelligence + Knowledge Graph.
-- FAZ 7: Production launch.
-- FAZ 8: SaaS/çoklu ofis potansiyeli.
+- FAZ 1: Blueprint ve dokümantasyon. Tamamlandı, belgeler güncellenerek sürdürülür.
+- FAZ 2: İçerik ve avukat gerçek bilgileri. Temel bilgiler işlendi; hukukçu onaylı KVKK ve bazı public içerik kontrolleri gerekir.
+- FAZ 3: Production staging. Vercel/PostgreSQL hazırlığı var; staging migration ve env doğrulaması gerekir.
+- FAZ 4: Storage + Mail + WhatsApp. Storage ve mail provider altyapısı hazır; gerçek bucket/SMTP/WhatsApp bağlantıları ayrı fazdır.
+- FAZ 5: OpenAI + RAG + OCR. OpenAI ayar altyapısı ve deterministik kaynaklı AI RAG akışı hazır; gerçek OpenAI generation, pgvector/embedding ve OCR bekler.
+- FAZ 6: SEO Intelligence + Knowledge Graph. Programmatic SEO ve bilgi merkezi temeli hazır; gerçek graph/semantic search bekler.
+- FAZ 7: Production launch. Production checklist, monitoring ve smoke doğrulaması gerekir.
+- FAZ 8: SaaS/çoklu ofis potansiyeli. Ertelenmiş stratejik fazdır.
 
 ## 5. Veri Akışı
-Fazlar ilerledikçe veri akışı public lead üretiminden CRM operasyonuna, oradan AI destekli bilgi grafı ve otomasyonlara genişler. Her faz, önce staging doğrulaması ve risk azaltımı ile tamamlanmalıdır.
+Fazlar ilerledikçe veri akışı public lead üretiminden CRM operasyonuna, oradan bilgi merkezi ve AI destekli ön değerlendirmeye genişler. Hukuk Bilgi Merkezi onaylı kaynaklar indekslenir; AI asistan yalnızca uygun aktif chunk'lardan kaynaklı cevap üretir veya kaynak yoksa insan yönlendirmesi yapar. Her faz, önce local/staging doğrulaması ve risk azaltımı ile tamamlanmalıdır.
 
 ## 6. Riskler
-- Fazlar karışırsa mock özellikler production gibi algılanabilir.
-- İçerik tamamlanmadan SEO ölçeklemek domain kalitesini zedeler.
-- AI/RAG ve OCR güvenlik altyapısı olmadan açılmamalıdır.
+- Fazlar karışırsa mock/deterministik özellikler production provider gibi algılanabilir.
+- İçerik ve KVKK metinleri tamamlanmadan SEO ölçeklemek domain kalitesini zedeler.
+- Gerçek OpenAI, OCR ve üçüncü taraf provider kullanımı KVKK ve secret yönetimi gerektirir.
+- Production PostgreSQL migration ve storage bucket doğrulanmadan dosya/CRM operasyonu açılmamalıdır.
 - Çoklu ofis/SaaS hedefi erken refactor baskısı yaratabilir.
 
 ## 7. Sonraki Adımlar
-FAZ 1 dokümanları onaylanmalı, FAZ 2 için avukattan bilgi listesi tamamlanmalı, FAZ 3 staging checklist çıkarılmalı ve her faz için kabul kriterleri yazılmalıdır.
+Production staging için PostgreSQL migration ve env seti doğrulanmalı, gerçek storage bucket ve SMTP bilgileri güvenli biçimde bağlanmalı, WhatsApp provider seçimi yapılmalı, AI RAG kalite testleri hazırlanmalı, gerçek OpenAI generation ayrı güvenlik fazında açılmalı ve KVKK/çerez/kullanım metinleri avukat onayından geçirilmelidir.
