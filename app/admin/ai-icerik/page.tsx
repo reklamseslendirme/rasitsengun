@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { ContentDraftStatus, ContentDraftTargetType, type Prisma, type Role } from "@prisma/client";
+import { ContentDraftStatus, ContentDraftTargetType, IndexMode, type Prisma, type Role } from "@prisma/client";
 import {
   generateAiContentDraftAction,
   transitionAiContentDraftAction,
@@ -29,6 +29,16 @@ type DraftRow = Prisma.ContentDraftGetPayload<{
 }>;
 type CityOption = { id: string; name: string; slug: string };
 type ServiceOption = { id: string; title: string; slug: string };
+type WorkflowMetadata = {
+  slug?: string;
+  seoTitle?: string;
+  canonical?: string;
+  indexMode?: IndexMode;
+  processSteps?: string[];
+  requiredDocuments?: string[];
+  localIntro?: string;
+  localExamples?: string[];
+};
 
 export default async function AiContentAdminPage({ searchParams }: PageProps) {
   const query = (await searchParams) ?? {};
@@ -53,9 +63,14 @@ export default async function AiContentAdminPage({ searchParams }: PageProps) {
         description="AI içerik üretir, fakat yayın için editör incelemesi, avukat onayı ve admin yayını zorunludur."
       />
       <Feedback query={query} />
+      {queryValue(query, "quality") ? (
+        <div className="rounded-md border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-950">
+          Yayın kalite kapısı: {queryValue(query, "quality")}
+        </div>
+      ) : null}
 
       <div className="grid gap-6 xl:grid-cols-[0.78fr_1.22fr]">
-        <CreateDraftCard cities={cities} services={services} />
+        <CreateDraftCard cities={cities} services={services} role={session.role} />
         <DraftList drafts={drafts} selectedId={selectedDraft?.id} />
       </div>
 
@@ -64,7 +79,15 @@ export default async function AiContentAdminPage({ searchParams }: PageProps) {
   );
 }
 
-function CreateDraftCard({ cities, services }: { cities: CityOption[]; services: ServiceOption[] }) {
+function CreateDraftCard({ cities, services, role }: { cities: CityOption[]; services: ServiceOption[]; role: Role }) {
+  if (!canCreateDraft(role)) {
+    return (
+      <FormCard title="Yeni taslak oluştur" description="Bu rol yeni AI taslak oluşturamaz; editör incelemesi veya onay adımlarında görev alır.">
+        <p className="text-sm text-muted-foreground">ASSISTANT taslak oluşturabilir, EDITOR düzenleyip avukat incelemesine gönderebilir.</p>
+      </FormCard>
+    );
+  }
+
   return (
     <FormCard title="Yeni taslak oluştur" description="OPENAI_API_KEY yoksa güvenli mock provider çalışır. Taslak doğrudan yayınlanmaz.">
       <form action={generateAiContentDraftAction} className="grid gap-4">
@@ -136,10 +159,13 @@ function DraftList({ drafts, selectedId }: { drafts: DraftRow[]; selectedId?: st
 }
 
 function DraftDetail({ draft, role }: { draft: DraftRow; role: Role }) {
+  const metadata = readWorkflowMetadata(draft.generatedSchemaPreview);
   const faq = asFaqArray(draft.generatedFaq);
   const internalLinks = asLinkArray(draft.generatedInternalLinks);
   const seoRiskNotes = asStringArray(draft.seoRiskNotes);
   const legalRiskNotes = asStringArray(draft.legalRiskNotes);
+  const qualityIssues = publishGatePreview(draft, metadata);
+  const canEdit = canEditDraft(role, draft.status);
 
   return (
     <div className="grid gap-6 xl:grid-cols-[1fr_0.72fr]">
@@ -147,7 +173,9 @@ function DraftDetail({ draft, role }: { draft: DraftRow; role: Role }) {
         <form action={updateAiContentDraftAction} className="grid gap-4">
           <input type="hidden" name="id" value={draft.id} />
           <div className="grid gap-4 md:grid-cols-2">
-            <Field label="SEO title"><Input name="generatedTitle" defaultValue={draft.generatedTitle ?? ""} /></Field>
+            <Field label="Başlık"><Input name="generatedTitle" defaultValue={draft.generatedTitle ?? ""} /></Field>
+            <Field label="Slug"><Input name="slug" defaultValue={metadata.slug ?? ""} /></Field>
+            <Field label="SEO title"><Input name="seoTitle" defaultValue={metadata.seoTitle ?? draft.generatedTitle ?? ""} /></Field>
             <Field label="Meta description"><Input name="generatedMetaDescription" defaultValue={draft.generatedMetaDescription ?? ""} /></Field>
           </div>
           <Field label="Kısa Cevap">
@@ -156,17 +184,42 @@ function DraftDetail({ draft, role }: { draft: DraftRow; role: Role }) {
           <Field label="Ana içerik">
             <Textarea name="generatedContent" defaultValue={draft.generatedContent ?? ""} rows={12} />
           </Field>
-          <Field label="FAQ">
+          <div className="grid gap-4 md:grid-cols-2">
+            <Field label="Süreç adımları">
+              <Textarea name="processStepsText" defaultValue={(metadata.processSteps ?? []).join("\n")} placeholder="Her satıra bir süreç adımı" />
+            </Field>
+            <Field label="Gerekli belgeler">
+              <Textarea name="requiredDocumentsText" defaultValue={(metadata.requiredDocuments ?? []).join("\n")} placeholder="Her satıra bir belge" />
+            </Field>
+          </div>
+          <Field label="SSS">
             <Textarea name="generatedFaqText" defaultValue={faq.map((item) => `${item.question} | ${item.answer}`).join("\n")} placeholder="Soru | Cevap" />
           </Field>
-          <Field label="Internal links">
+          <div className="grid gap-4 md:grid-cols-2">
+            <Field label="Yerel giriş">
+              <Textarea name="localIntro" defaultValue={metadata.localIntro ?? ""} placeholder="Şehir/hizmet landing için yerel bağlam" />
+            </Field>
+            <Field label="Örnek senaryolar">
+              <Textarea name="localExamplesText" defaultValue={(metadata.localExamples ?? []).join("\n")} placeholder="Her satıra ölçülü örnek senaryo" />
+            </Field>
+          </div>
+          <Field label="İç link önerileri">
             <Textarea name="generatedInternalLinksText" defaultValue={internalLinks.map((item) => `${item.title} | ${item.href} | ${item.description ?? ""}`).join("\n")} placeholder="Başlık | /url | Açıklama" />
           </Field>
+          <div className="grid gap-4 md:grid-cols-2">
+            <Field label="Canonical"><Input name="canonical" defaultValue={metadata.canonical ?? ""} /></Field>
+            <Field label="Index/noindex önerisi">
+              <Select name="indexMode" defaultValue={metadata.indexMode ?? IndexMode.INDEX}>
+                <option value={IndexMode.INDEX}>Index</option>
+                <option value={IndexMode.NOINDEX}>Noindex</option>
+              </Select>
+            </Field>
+          </div>
           <div className="grid gap-4 md:grid-cols-2">
             <Field label="SEO risk notları"><Textarea name="seoRiskNotesText" defaultValue={seoRiskNotes.join("\n")} /></Field>
             <Field label="Hukuki risk notları"><Textarea name="legalRiskNotesText" defaultValue={legalRiskNotes.join("\n")} /></Field>
           </div>
-          {canEditDraft(role) ? <SubmitButton>Taslağı güncelle</SubmitButton> : <p className="text-sm text-muted-foreground">Bu rol taslak içeriğini düzenleyemez.</p>}
+          {canEdit ? <SubmitButton>Taslağı güncelle</SubmitButton> : <p className="text-sm text-muted-foreground">Bu rol veya mevcut durum taslak içeriğini düzenleyemez.</p>}
         </form>
       </FormCard>
 
@@ -183,17 +236,29 @@ function DraftDetail({ draft, role }: { draft: DraftRow; role: Role }) {
             <TransitionButton id={draft.id} action="approve" label="Onayla" disabled={!canApprove(draft.status, role)} />
             <TransitionButton id={draft.id} action="publish" label="Yayına aktar" disabled={!canPublish(draft.status, role)} />
             <div className="grid grid-cols-2 gap-2">
-              <TransitionButton id={draft.id} action="reject" label="Reddet" disabled={!canReject(role)} />
+              <TransitionButton id={draft.id} action="reject" label="Reddet" disabled={!canReject(draft.status, role)} />
               <TransitionButton id={draft.id} action="archive" label="Arşivle" disabled={!canArchive(role)} />
             </div>
           </div>
         </FormCard>
 
+        <FormCard title="Yayın kalite kapısı" description="Publish öncesi server action aynı kontrolleri zorunlu olarak uygular.">
+          {qualityIssues.length ? (
+            <ul className="grid gap-2 text-sm text-amber-900">
+              {qualityIssues.map((issue) => <li key={issue} className="rounded-md border border-amber-200 bg-amber-50 px-3 py-2">{issue}</li>)}
+            </ul>
+          ) : (
+            <p className="rounded-md border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-900">Zorunlu alanlar tamamlanmış görünüyor. Avukat onayı sonrası admin publish edebilir.</p>
+          )}
+        </FormCard>
         <PreviewCard title="Schema / Metadata Önizleme" value={draft.generatedSchemaPreview} />
         <PreviewCard title="Internal Links" value={draft.generatedInternalLinks} />
-        <FormCard title="Programmatic SEO aktarımı" description="Yayına aktar aksiyonu yalnızca şehir + hizmet landing hedefinde gerçek DB aktarımı yapar.">
+        <FormCard title="Yayın hedefi" description="Yayına aktar aksiyonu hedef türe göre mevcut tabloya veri aktarır; aynı slug veya kayıt tekrar duplicate üretmez.">
           <dl className="grid gap-3 text-sm">
             <div><dt className="font-medium">Hedef</dt><dd className="text-muted-foreground">{targetTypeLabel(draft.targetType)}</dd></div>
+            <div><dt className="font-medium">Hedef kayıt</dt><dd className="text-muted-foreground">{draft.targetId ?? "-"}</dd></div>
+            <div><dt className="font-medium">Slug</dt><dd className="text-muted-foreground">{metadata.slug ?? "-"}</dd></div>
+            <div><dt className="font-medium">Index önerisi</dt><dd className="text-muted-foreground">{metadata.indexMode ?? "-"}</dd></div>
             <div><dt className="font-medium">Şehir</dt><dd className="text-muted-foreground">{draft.city?.name ?? "-"}</dd></div>
             <div><dt className="font-medium">Hizmet</dt><dd className="text-muted-foreground">{draft.serviceArea?.title ?? "-"}</dd></div>
             <div><dt className="font-medium">Yayın tarihi</dt><dd className="text-muted-foreground">{formatDateTime(draft.publishedAt)}</dd></div>
@@ -248,7 +313,7 @@ function statusLabel(status: ContentDraftStatus) {
     AI_DRAFT: "AI Taslak",
     EDITOR_REVIEW: "Editör İncelemesi",
     LAWYER_REVIEW: "Avukat Onayı",
-    APPROVED: "Onaylandı",
+    APPROVED: "Yayına Hazır",
     PUBLISHED: "Yayında",
     REJECTED: "Reddedildi",
     ARCHIVED: "Arşiv"
@@ -256,12 +321,18 @@ function statusLabel(status: ContentDraftStatus) {
   return labels[status];
 }
 
-function canEditDraft(role: Role) {
-  return ["SUPER_ADMIN", "ADMIN", "EDITOR"].includes(role);
+function canCreateDraft(role: Role) {
+  return ["SUPER_ADMIN", "ADMIN", "ASSISTANT"].includes(role);
+}
+
+function canEditDraft(role: Role, status?: ContentDraftStatus) {
+  const roleAllowed = ["SUPER_ADMIN", "ADMIN", "EDITOR"].includes(role);
+  const statusAllowed = !status || (status !== ContentDraftStatus.PUBLISHED && status !== ContentDraftStatus.ARCHIVED);
+  return roleAllowed && statusAllowed;
 }
 
 function canSendEditor(status: ContentDraftStatus, role: Role) {
-  return status === "AI_DRAFT" && ["SUPER_ADMIN", "ADMIN", "EDITOR"].includes(role);
+  return ["AI_DRAFT", "REJECTED"].includes(status) && ["SUPER_ADMIN", "ADMIN", "EDITOR"].includes(role);
 }
 
 function canSendLawyer(status: ContentDraftStatus, role: Role) {
@@ -276,12 +347,79 @@ function canPublish(status: ContentDraftStatus, role: Role) {
   return status === "APPROVED" && ["SUPER_ADMIN", "ADMIN"].includes(role);
 }
 
-function canReject(role: Role) {
-  return ["SUPER_ADMIN", "ADMIN", "LAWYER", "EDITOR"].includes(role);
+function canReject(status: ContentDraftStatus, role: Role) {
+  return ["LAWYER_REVIEW", "APPROVED"].includes(status) && ["SUPER_ADMIN", "ADMIN", "LAWYER"].includes(role);
 }
 
 function canArchive(role: Role) {
   return ["SUPER_ADMIN", "ADMIN", "EDITOR"].includes(role);
+}
+
+function readWorkflowMetadata(value: Prisma.JsonValue | null): WorkflowMetadata {
+  if (!isRecord(value) || !isRecord(value.contentWorkflow)) return {};
+  const workflow = value.contentWorkflow;
+  const indexMode = workflow.indexMode === IndexMode.INDEX || workflow.indexMode === IndexMode.NOINDEX ? workflow.indexMode : undefined;
+  return {
+    slug: typeof workflow.slug === "string" ? workflow.slug : undefined,
+    seoTitle: typeof workflow.seoTitle === "string" ? workflow.seoTitle : undefined,
+    canonical: typeof workflow.canonical === "string" ? workflow.canonical : undefined,
+    indexMode,
+    processSteps: asUnknownStringArray(workflow.processSteps),
+    requiredDocuments: asUnknownStringArray(workflow.requiredDocuments),
+    localIntro: typeof workflow.localIntro === "string" ? workflow.localIntro : undefined,
+    localExamples: asUnknownStringArray(workflow.localExamples)
+  };
+}
+
+function publishGatePreview(draft: DraftRow, metadata: WorkflowMetadata) {
+  const issues: string[] = [];
+  const text = [
+    draft.generatedTitle,
+    metadata.seoTitle,
+    draft.generatedMetaDescription,
+    draft.generatedSummary,
+    draft.generatedContent,
+    metadata.localIntro,
+    ...(metadata.localExamples ?? [])
+  ].filter(Boolean).join(" ");
+
+  if (draft.status !== ContentDraftStatus.APPROVED) issues.push("Avukat onayı tamamlanmadan yayınlanamaz.");
+  if (!draft.generatedTitle?.trim()) issues.push("Başlık zorunlu.");
+  if (!draft.generatedContent?.trim() || countWords(draft.generatedContent) < 70) issues.push("Ana içerik çok kısa.");
+  if (!(metadata.seoTitle || draft.generatedTitle)?.trim()) issues.push("SEO title zorunlu.");
+  if (!draft.generatedMetaDescription?.trim()) issues.push("Meta description zorunlu.");
+  if (draft.targetType === ContentDraftTargetType.CITY_SERVICE_LANDING) {
+    const hasLocalSignal = Boolean(
+      metadata.localIntro?.trim() ||
+      metadata.localExamples?.length ||
+      (draft.city?.name && text.toLocaleLowerCase("tr-TR").includes(draft.city.name.toLocaleLowerCase("tr-TR")))
+    );
+    if (!draft.city || !draft.serviceArea) issues.push("Şehir + hizmet landing için şehir ve hizmet seçilmeli.");
+    if (!hasLocalSignal) issues.push("Şehir landing için yerel giriş veya yerel örnek gerekli.");
+  }
+  if (hasDisallowedLegalClaim(text)) issues.push("Reklam yasağı, üstünlük veya sonuç garantisi riski taşıyan ifade var.");
+
+  return issues;
+}
+
+function hasDisallowedLegalClaim(text: string) {
+  const normalized = text.toLocaleLowerCase("tr-TR");
+  if (/en iyi|rakipsiz|%100|yüzde yüz|kesin kazan|mutlaka kazan|sonu[cç] garantisi|en h[ıi]zl[ıi]|en etkili/.test(normalized)) return true;
+  const hasGuarantee = /garanti|garantili/.test(normalized);
+  const safeGuaranteeContext = /garanti (vermez|edilmez|yoktur)|garantisi vermez|garanti niteli[ğg]inde de[ğg]ildir/.test(normalized);
+  return hasGuarantee && !safeGuaranteeContext;
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return Boolean(value && typeof value === "object" && !Array.isArray(value));
+}
+
+function asUnknownStringArray(value: unknown) {
+  return Array.isArray(value) ? value.filter((item): item is string => typeof item === "string" && item.trim().length > 0) : [];
+}
+
+function countWords(value: string) {
+  return value.trim().split(/\s+/).filter(Boolean).length;
 }
 
 function asStringArray(value: Prisma.JsonValue | null) {
