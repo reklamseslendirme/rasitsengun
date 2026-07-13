@@ -114,6 +114,23 @@ enum ContentDraftStatus {
   ARCHIVED @map("archived")
 }
 
+enum KnowledgeSourceType {
+  LAW
+  REGULATION
+  SUPREME_COURT
+  COUNCIL_OF_STATE
+  CONSTITUTIONAL_COURT
+  ECHR
+  ARTICLE
+  SERVICE
+  FAQ
+  CALCULATOR
+  PETITION
+  TEMPLATE
+  NOTE
+  OTHER
+}
+
 model User {
   id               String          @id @default(cuid())
   name             String?
@@ -144,6 +161,9 @@ model User {
   internalNotes    InternalNote[]  @relation("AuthoredInternalNotes")
   clientInternalNotes InternalNote[] @relation("ClientInternalNotes")
   knowledgeSources KnowledgeSource[]
+  createdKnowledgeDocuments KnowledgeDocument[] @relation("CreatedKnowledgeDocuments")
+  approvedKnowledgeDocuments KnowledgeDocument[] @relation("ApprovedKnowledgeDocuments")
+  knowledgeRevisions KnowledgeRevision[] @relation("ChangedKnowledgeRevisions")
   timelineEvents   CaseTimelineEvent[]
   createdContentDrafts ContentDraft[] @relation("CreatedContentDrafts")
   reviewedContentDrafts ContentDraft[] @relation("ReviewedContentDrafts")
@@ -688,6 +708,122 @@ model KnowledgeChunk {
   createdAt   DateTime        @default(now())
   updatedAt   DateTime        @updatedAt
   source      KnowledgeSource @relation(fields: [sourceId], references: [id], onDelete: Cascade)
+}
+
+model KnowledgeCategory {
+  id          String              @id @default(cuid())
+  name        String
+  slug        String              @unique
+  description String?
+  parentId    String?
+  sortOrder   Int                 @default(0)
+  isPublished Boolean             @default(true)
+  deletedAt   DateTime?
+  createdAt   DateTime            @default(now())
+  updatedAt   DateTime            @updatedAt
+  parent      KnowledgeCategory?  @relation("KnowledgeCategoryTree", fields: [parentId], references: [id], onDelete: SetNull)
+  children    KnowledgeCategory[] @relation("KnowledgeCategoryTree")
+  documents   KnowledgeDocument[]
+
+  @@index([parentId])
+  @@index([isPublished, deletedAt])
+}
+
+model KnowledgeDocument {
+  id              String                 @id @default(cuid())
+  categoryId      String?
+  title           String
+  slug            String                 @unique
+  summary         String?
+  content         String
+  sourceType      KnowledgeSourceType    @default(OTHER)
+  sourceName      String?
+  sourceUrl       String?
+  sourceDate      DateTime?
+  authority       String?
+  language        String                 @default("tr")
+  version         String                 @default("v1")
+  confidenceScore Int                    @default(70)
+  aiUsable        Boolean                @default(false)
+  seoUsable       Boolean                @default(false)
+  assistantUsable Boolean                @default(false)
+  ragUsable       Boolean                @default(false)
+  isPublished     Boolean                @default(false)
+  embeddingStatus String                 @default("pending")
+  indexStatus     String                 @default("pending")
+  tokenCount      Int                    @default(0)
+  chunkCount      Int                    @default(0)
+  lastIndexedAt   DateTime?
+  createdById     String?
+  approvedById    String?
+  approvedAt      DateTime?
+  deletedAt       DateTime?
+  createdAt       DateTime               @default(now())
+  updatedAt       DateTime               @updatedAt
+  category        KnowledgeCategory?     @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  createdBy       User?                  @relation("CreatedKnowledgeDocuments", fields: [createdById], references: [id], onDelete: SetNull)
+  approvedBy      User?                  @relation("ApprovedKnowledgeDocuments", fields: [approvedById], references: [id], onDelete: SetNull)
+  revisions       KnowledgeRevision[]
+  tags            KnowledgeDocumentTag[]
+
+  @@index([categoryId])
+  @@index([sourceType, isPublished])
+  @@index([aiUsable, ragUsable])
+  @@index([deletedAt])
+}
+
+model KnowledgeRevision {
+  id              String              @id @default(cuid())
+  documentId      String
+  revisionNumber  Int                 @default(1)
+  title           String
+  slug            String
+  summary         String?
+  content         String
+  sourceType      KnowledgeSourceType
+  sourceName      String?
+  sourceUrl       String?
+  sourceDate      DateTime?
+  authority       String?
+  language        String
+  version         String
+  confidenceScore Int
+  aiUsable        Boolean
+  seoUsable       Boolean
+  assistantUsable Boolean
+  ragUsable       Boolean
+  isPublished     Boolean
+  changedById     String?
+  createdAt       DateTime            @default(now())
+  document        KnowledgeDocument   @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  changedBy       User?               @relation("ChangedKnowledgeRevisions", fields: [changedById], references: [id], onDelete: SetNull)
+
+  @@index([documentId, createdAt])
+}
+
+model KnowledgeTag {
+  id          String                 @id @default(cuid())
+  name        String
+  slug        String                 @unique
+  description String?
+  isPublished Boolean                @default(true)
+  deletedAt   DateTime?
+  createdAt   DateTime               @default(now())
+  updatedAt   DateTime               @updatedAt
+  documents   KnowledgeDocumentTag[]
+
+  @@index([isPublished, deletedAt])
+}
+
+model KnowledgeDocumentTag {
+  documentId String
+  tagId      String
+  createdAt  DateTime          @default(now())
+  document   KnowledgeDocument @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  tag        KnowledgeTag      @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@id([documentId, tagId])
+  @@index([tagId])
 }
 
 model AISetting {

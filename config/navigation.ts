@@ -89,6 +89,7 @@ export const adminNavigationGroups: NavGroup[] = [
     items: [
       { title: "AI İçerik Taslakları", href: "/admin/ai-icerik", icon: Sparkles },
       { title: "Bilgi Tabanı", href: "/admin/bilgi-tabani", icon: Database },
+      { title: "Hukuk Bilgi Merkezi", href: "/admin/hukuk-bilgi-merkezi", icon: BookOpenText },
       { title: "AI Ayarları", href: "/admin/ai-ayarlari", icon: SlidersHorizontal }
     ]
   },

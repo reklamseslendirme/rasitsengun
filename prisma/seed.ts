@@ -460,6 +460,43 @@ async function main() {
     });
   }
 
+  const knowledgeCategories = [
+    { name: "Kanunlar", slug: "kanunlar", description: "Kanun metinleri ve kanuni dayanaklar." },
+    { name: "Yönetmelikler", slug: "yonetmelikler", description: "Yönetmelik, tebliğ ve ikincil mevzuat kaynakları." },
+    { name: "Yargıtay", slug: "yargitay", description: "Yargıtay kararları ve içtihat notları." },
+    { name: "Danıştay", slug: "danistay", description: "Danıştay kararları ve idari yargı kaynakları." },
+    { name: "Anayasa Mahkemesi", slug: "anayasa-mahkemesi", description: "AYM kararları ve bireysel başvuru notları." },
+    { name: "AİHM", slug: "aihm", description: "AİHM kararları ve insan hakları kaynakları." },
+    { name: "Makaleler", slug: "makaleler", description: "Hukuki bilgilendirme makaleleri." },
+    { name: "Hizmet Alanları", slug: "hizmet-alanlari", description: "Public hizmet alanı içerikleriyle ilişkili kaynaklar." },
+    { name: "SSS", slug: "sss", description: "Sık sorulan sorular ve kısa cevap kaynakları." },
+    { name: "Hesaplama Araçları", slug: "hesaplama-araclari", description: "Hesaplama araçlarının açıklama ve metodoloji kaynakları." },
+    { name: "Dilekçeler", slug: "dilekceler", description: "Dilekçe içerikleri ve başvuru notları." },
+    { name: "Şablonlar", slug: "sablonlar", description: "İç kullanım ve belge hazırlığı şablonları." },
+    { name: "İç Notlar", slug: "ic-notlar", description: "Yalnızca ofis içi değerlendirme ve çalışma notları." }
+  ];
+
+  for (const [index, category] of knowledgeCategories.entries()) {
+    await prisma.knowledgeCategory.upsert({
+      where: { slug: category.slug },
+      update: {
+        name: category.name,
+        description: category.description,
+        parentId: null,
+        sortOrder: index + 1,
+        isPublished: true,
+        deletedAt: null
+      },
+      create: {
+        name: category.name,
+        slug: category.slug,
+        description: category.description,
+        sortOrder: index + 1,
+        isPublished: true
+      }
+    });
+  }
+
   if (shouldSeedDemoData) {
   const sampleClient = await prisma.user.upsert({
     where: { email: "client@example.com" },
