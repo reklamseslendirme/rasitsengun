@@ -12,6 +12,8 @@
     "db:migrate": "node --no-warnings scripts/sqlite-migrate.cjs",
     "db:seed": "tsx prisma/seed.ts",
     "db:studio": "prisma studio",
+    "demo:seed": "tsx scripts/seed-presentation-demo.ts seed",
+    "demo:clear": "tsx scripts/seed-presentation-demo.ts clear",
     "db:generate:postgres": "prisma generate --schema prisma/postgresql/schema.prisma",
     "db:migrate:postgres": "node scripts/postgres-migrate.cjs",
     "db:seed:postgres": "node scripts/postgres-seed.cjs",
