@@ -7,7 +7,7 @@ export type IntegrationChannel = "whatsapp" | "email";
 
 export async function queueIntegrationEvent(input: {
   channel: IntegrationChannel;
-  eventType: "lead_created" | "appointment_approved" | "document_uploaded";
+  eventType: string;
   recipient?: string | null;
   entityType?: string | null;
   entityId?: string | null;

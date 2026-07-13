@@ -1,0 +1,38 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { auth } from "@/lib/auth/session";
+import { createMailProvider, getMailProviderStatus } from "@/lib/mail/provider";
+import { checkRateLimit } from "@/lib/security/rate-limit";
+import { writeAuditLog } from "@/lib/security/audit";
+
+export async function testMailProviderConnectionAction() {
+  const session = await auth();
+  if (!session) redirect("/giris");
+  if (session.role !== "SUPER_ADMIN") redirect("/admin/sistem-sagligi?error=forbidden");
+
+  const rate = checkRateLimit(`mail-provider-test:${session.sub}`, 2, 60_000);
+  if (!rate.allowed) redirect("/admin/sistem-sagligi?error=rate-limit");
+
+  const status = getMailProviderStatus();
+  const result = await createMailProvider().testConnection();
+
+  await writeAuditLog({
+    actorId: session.sub,
+    action: "mailProvider.test",
+    entityType: "MailProvider",
+    metadata: {
+      requestedProvider: status.requestedProvider,
+      effectiveProvider: status.effectiveProvider,
+      smtpConfigured: status.smtpConfigured,
+      ok: result.ok,
+      code: result.code,
+      latencyMs: result.latencyMs ?? 0
+    }
+  });
+
+  revalidatePath("/admin/sistem-sagligi");
+  if (result.provider === "MOCK") redirect("/admin/sistem-sagligi?success=mail_mock");
+  redirect(`/admin/sistem-sagligi?${result.ok ? "success=mail_ok" : "error=mail_failed"}`);
+}

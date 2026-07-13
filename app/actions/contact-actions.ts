@@ -3,6 +3,7 @@
 import { redirect } from "next/navigation";
 import { contactSchema } from "@/lib/validations/contact";
 import { db } from "@/lib/db/prisma";
+import { queueEmailEvent } from "@/lib/integrations/email-adapter";
 import { sanitizePlainText } from "@/lib/security/sanitize";
 import { writeAuditLog } from "@/lib/security/audit";
 
@@ -24,11 +25,24 @@ export async function createContactMessageAction(formData: FormData) {
     }
   });
 
-  await writeAuditLog({
-    action: "contact.create",
-    entityType: "ContactMessage",
-    entityId: message.id
-  });
+  await Promise.all([
+    writeAuditLog({
+      action: "contact.create",
+      entityType: "ContactMessage",
+      entityId: message.id
+    }),
+    queueEmailEvent({
+      eventType: "contact_created",
+      entityType: "ContactMessage",
+      entityId: message.id,
+      subject: "Yeni iletişim formu mesajı",
+      payload: {
+        fullName: message.fullName,
+        contactSubject: message.subject,
+        email: message.email
+      }
+    })
+  ]);
 
   redirect("/iletisim?success=1");
 }

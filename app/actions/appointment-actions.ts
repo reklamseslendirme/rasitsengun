@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { appointmentSchema } from "@/lib/validations/appointment";
 import { trackConversionEvent } from "@/lib/analytics/conversion";
 import { db } from "@/lib/db/prisma";
+import { queueEmailEvent } from "@/lib/integrations/email-adapter";
 import { recordConsent } from "@/lib/security/consent";
 import { checkRateLimit } from "@/lib/security/rate-limit";
 import { sanitizePlainText } from "@/lib/security/sanitize";
@@ -54,6 +55,19 @@ export async function createAppointmentAction(formData: FormData) {
         legalCategory: appointment.legalCategory,
         calculatorSlug: parsed.data.calculatorSlug || null,
         calculationResultId: parsed.data.calculationResultId || null
+      }
+    }),
+    queueEmailEvent({
+      eventType: "appointment_created",
+      entityType: "Appointment",
+      entityId: appointment.id,
+      subject: "Yeni randevu talebi",
+      payload: {
+        fullName: appointment.fullName,
+        legalCategory: appointment.legalCategory,
+        preferredDate: appointment.preferredDate,
+        preferredTime: appointment.preferredTime,
+        email: appointment.email
       }
     })
   ]);

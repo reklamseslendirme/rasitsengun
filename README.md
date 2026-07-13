@@ -23,6 +23,9 @@ Uygulama varsayılan olarak `http://localhost:3000` adresinde çalışır. Produ
 - `NEXT_PUBLIC_SITE_URL`: Canonical, sitemap, OpenGraph ve schema URL’leri için site URL’si. Production: `https://rasitsengun.av.tr`.
 - `MAX_UPLOAD_SIZE_MB`: Dosya yükleme üst limiti.
 - `AI_PROVIDER`: Şimdilik `mock`.
+- `MAIL_PROVIDER`: Varsayılan `MOCK`. SMTP bilgileri eksikse gerçek e-posta gönderimi yapılmaz.
+- `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASSWORD`: SMTP provider için server-side bağlantı alanları.
+- `MAIL_FROM_NAME`, `MAIL_FROM_ADDRESS`, `MAIL_REPLY_TO`: E-posta gönderici ve yanıt adresleri. SMTP şifresi client tarafına çıkarılmaz.
 
 ## Database
 
@@ -110,6 +113,15 @@ ADMIN_PASSWORD="replace-with-long-staging-password"
 SEED_DEMO_DATA="true"
 ALLOW_LOCAL_UPLOADS_IN_PRODUCTION="false"
 AI_CREDENTIALS_ENCRYPTION_KEY=""
+MAIL_PROVIDER="MOCK"
+SMTP_HOST=""
+SMTP_PORT=""
+SMTP_SECURE="false"
+SMTP_USER=""
+SMTP_PASSWORD=""
+MAIL_FROM_NAME="Av. Raşit ŞENGÜN"
+MAIL_FROM_ADDRESS=""
+MAIL_REPLY_TO="info@rasitsengun.av.tr"
 ```
 
 Opsiyonel storage env'leri:
@@ -179,6 +191,14 @@ Staging deploy sonrası şu URL'leri kontrol edin:
 - Preview ve production ortamlarında aynı credential kaydı kullanılacaksa `AI_CREDENTIALS_ENCRYPTION_KEY` dikkatli ve tutarlı yönetilmelidir.
 - OpenAI kullanımı açılmadan önce `Admin > AI Ayarları` ekranından bağlantı testi yapılmalıdır.
 - Mock provider aktifken OpenAI isteği gönderilmez; içerik üretimi ve public AI asistan varsayılan olarak mock/beta modunda kalır.
+
+### E-posta Provider Altyapısı
+
+- Mail entegrasyonu varsayılan olarak `MAIL_PROVIDER=MOCK` ile çalışır; bu modda gerçek e-posta gönderilmez.
+- SMTP kullanılacaksa `MAIL_PROVIDER=SMTP` ve tüm `SMTP_*` alanları production ortamında server-side env olarak tanımlanmalıdır.
+- SMTP şifresi loglanmaz, client HTML'e çıkmaz ve admin panelinde gösterilmez.
+- `Admin > Sistem Sağlığı` ekranında yalnız SUPER_ADMIN e-posta bağlantı testini çalıştırabilir. SMTP bilgisi yoksa test güvenli şekilde mock mod mesajı verir.
+- `IntegrationEvent` kuyruğundaki e-posta olayları için servis katmanı hazırdır; bu fazda background worker veya cron kurulmamıştır.
 
 ## Sonraki Geliştirme Adımları
 

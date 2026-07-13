@@ -96,11 +96,10 @@ export async function createLeadAction(formData: FormData) {
     }),
     queueEmailEvent({
       eventType: "lead_created",
-      recipient: lead.email,
       entityType: "Lead",
       entityId: lead.id,
       subject: "Yeni ön görüşme talebi",
-      payload: { fullName: lead.fullName, category: lead.category, leadScore: lead.leadScore }
+      payload: { fullName: lead.fullName, category: lead.category, leadScore: lead.leadScore, email: lead.email }
     })
   ]);
 

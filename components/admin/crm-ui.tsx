@@ -165,7 +165,9 @@ function successText(code: string) {
     case: "Dosya açıldı.",
     lead: "Lead oluşturuldu.",
     password: "Şifre sıfırlandı.",
-    uploaded: "Belge yüklendi."
+    uploaded: "Belge yüklendi.",
+    mail_mock: "E-posta provider yapılandırılmamış; mock mod aktif.",
+    mail_ok: "E-posta bağlantısı doğrulandı."
   };
   return messages[code] ?? "İşlem tamamlandı.";
 }
@@ -175,7 +177,9 @@ function errorText(code: string) {
     validation: "Form alanlarını kontrol edin.",
     save: "Kayıt sırasında bir hata oluştu.",
     forbidden: "Bu işlem için yetkiniz yok.",
-    upload: "Belge yüklenemedi."
+    upload: "Belge yüklenemedi.",
+    "rate-limit": "Lütfen kısa süre sonra tekrar deneyin.",
+    mail_failed: "E-posta bağlantısı doğrulanamadı."
   };
   return messages[code] ?? "İşlem tamamlanamadı.";
 }

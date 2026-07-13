@@ -719,7 +719,22 @@ export async function clientCreateAppointmentAction(formData: FormData) {
     }
   });
   await writeAuditLog({ actorId: session.sub, action: "client.appointment.create", entityType: "Appointment", entityId: appointment.id });
-  await trackConversionEvent({ stage: "appointment", entityType: "Appointment", entityId: appointment.id, metadata: { clientId: session.sub } });
+  await Promise.all([
+    trackConversionEvent({ stage: "appointment", entityType: "Appointment", entityId: appointment.id, metadata: { clientId: session.sub } }),
+    queueEmailEvent({
+      eventType: "appointment_created",
+      entityType: "Appointment",
+      entityId: appointment.id,
+      subject: "Yeni müvekkil paneli randevu talebi",
+      payload: {
+        fullName: appointment.fullName,
+        legalCategory: appointment.legalCategory,
+        preferredDate: appointment.preferredDate,
+        preferredTime: appointment.preferredTime,
+        email: appointment.email
+      }
+    })
+  ]);
   revalidatePath("/panel/randevularim");
   redirect("/panel/randevularim?success=created");
 }
