@@ -1,0 +1,28 @@
+services:
+  pgvector-test-db:
+    image: pgvector/pgvector:pg16
+    container_name: rasit-sengun-pgvector-test-db
+    restart: "no"
+    environment:
+      POSTGRES_DB: rasit_pgvector_test
+      POSTGRES_USER: pgvector_test_user
+      POSTGRES_PASSWORD: pgvector_test_password_2026
+    ports:
+      - "127.0.0.1:${PGVECTOR_TEST_PORT:-55439}:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U pgvector_test_user -d rasit_pgvector_test"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+    networks:
+      - rasit-sengun-pgvector-test-net
+    volumes:
+      - rasit-sengun-pgvector-test-data:/var/lib/postgresql/data
+
+networks:
+  rasit-sengun-pgvector-test-net:
+    name: rasit-sengun-pgvector-test-net
+
+volumes:
+  rasit-sengun-pgvector-test-data:
+    name: rasit-sengun-pgvector-test-data

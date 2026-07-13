@@ -100,3 +100,24 @@ Komut provider cagrisi, DB write, migration veya production baglantisi yapmaz.
 
 ## 10. Sonraki Guvenli Faz
 Bir sonraki guvenli faz, disposable veya staging PostgreSQL + pgvector ortaminda migration smoke testi ve kucuk shadow evaluation planidir. Bu faz production disi ortam gerektirir ve migration uygulama riski tasir; production DB uzerinde dogrudan calistirilmamalidir.
+
+## 11. Disposable Smoke Durumu
+`npm run test:pgvector` komutu eklendi ve project-scoped disposable Docker PostgreSQL + pgvector ortaminda basariyla calisti.
+
+Dogrulananlar:
+
+- Tum PostgreSQL migration zinciri bos disposable DB'ye uygulandi.
+- `vector` extension mevcut.
+- `KnowledgeChunkEmbedding` tablosu ve `embedding vector` kolonu mevcut.
+- `chunkId + provider + model + contentHash` unique index'i mevcut.
+- Chunk foreign key mevcut.
+- Provider/model/dimension/status filtre index'i mevcut.
+- ANN/HNSW/IVFFLAT index yok.
+- Gercek vector upsert duplicate uretmedi.
+- Farkli content hash ve farkli provider/model ayri kayit olarak saklandi.
+- Exact cosine query en yakin chunk'i ilk sirada dondurdu.
+- Yanlis provider, model, dimension, stale hash, pending status, pasif chunk ve yayin disi dokuman filtrelendi.
+- Ikinci migration deploy no-op kaldi.
+- Test container ve volume temizlendi.
+
+Bu smoke testi production rollout degildir. Gercek OpenAI embedding cagrisi, gercek backfill ve hybrid active aktivasyonu yapilmadi.

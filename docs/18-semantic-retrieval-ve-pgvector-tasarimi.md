@@ -200,3 +200,21 @@ Runtime varsayilanlari:
 - Presentation mode her zaman lexical davranir
 
 Dry-run backfill plani fixture/dependency tabanlidir; provider cagrisi ve DB write yapmaz. Gercek rollout oncesi disposable veya staging PostgreSQL + pgvector smoke testi, model/dimension karari, maliyet limiti ve rollback plani gerekir.
+
+## 2026-07-14 Disposable pgvector Smoke Sonucu
+Project-scoped Docker ortaminda `pgvector/pgvector:pg16` image'i ile disposable PostgreSQL + pgvector smoke testi tamamlandi:
+
+- Local host: `127.0.0.1`
+- Test portu: `55439`
+- Container: `rasit-sengun-pgvector-test-db`
+- Network: `rasit-sengun-pgvector-test-net`
+- Volume: `rasit-sengun-pgvector-test-data`
+- Uygulanan migration sayisi: `4`
+- `vector` extension: dogrulandi
+- `KnowledgeChunkEmbedding` tablosu, vector kolonu, unique index ve foreign key: dogrulandi
+- ANN/HNSW/IVFFLAT index bulunmadigi: dogrulandi
+- Gercek vector insert/upsert ve exact cosine `<=>` sorgusu: dogrulandi
+- Ikinci `prisma migrate deploy`: no-op olarak dogrulandi
+- Test sonunda container ve volume temizlendi
+
+Bu test gercek embedding kalitesini kanitlamaz. Production DB, Supabase, OpenAI embedding, gercek backfill, deploy ve push yapilmadi.

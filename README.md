@@ -24,6 +24,7 @@ Uygulama varsayılan olarak `http://localhost:3000` adresinde çalışır. Produ
 - `npm run test:semantic-store`: pgvector migration SQL'i, PostgreSQL schema temsili ve semantic store guard testlerini çalıştırır; remote DB kullanmaz.
 - `npm run test:semantic-shadow`: lexical, hybrid shadow ve explicit hybrid active sözleşmesini mock semantic store ile doğrular.
 - `npm run semantic:backfill:plan`: fixture tabanlı dry-run backfill planı üretir; provider çağrısı, DB write veya migration uygulaması yapmaz.
+- `npm run test:pgvector`: Project-scoped disposable Docker PostgreSQL + pgvector ortamında PostgreSQL migration zincirini, `KnowledgeChunkEmbedding` tablosunu, vector upsert'i, exact cosine query'yi ve ikinci migration deploy no-op davranışını doğrular; test sonunda container ve volume temizlenir.
 
 ## Environment Variables
 
@@ -96,6 +97,8 @@ Local geliştirme SQLite ile devam eder. Vercel staging/production ortamında Po
 SQLite migration geçmişi production veritabanına uygulanmaz. PostgreSQL için temiz başlangıç migration dosyası `prisma/postgresql/migrations/20260621100000_init/migration.sql` altındadır.
 
 Semantic retrieval icin PostgreSQL tarafinda `prisma/postgresql/migrations/20260714010000_pgvector_semantic_shadow_storage/migration.sql` dosyasi hazirlandi. Bu migration pgvector extension ve ayri `KnowledgeChunkEmbedding` tablosunu tanimlar; production veya Supabase uzerinde uygulanmamistir.
+
+Local disposable smoke testi icin `docker-compose.pgvector-test.yml` ve `npm run test:pgvector` kullanilir. Bu test yalniz `127.0.0.1` uzerindeki project-scoped Docker container'a baglanir, production credential kullanmaz ve test sonunda container/network/volume temizler.
 
 ### Supabase PostgreSQL
 

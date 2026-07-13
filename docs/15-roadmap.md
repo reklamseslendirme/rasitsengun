@@ -41,4 +41,6 @@ Sıradaki güvenli AI/RAG fazı, pgvector migration/backfill tasarımının onay
 ## 8. 2026-07-14 Durum Guncellemesi
 pgvector semantic shadow storage fazinda PostgreSQL-only migration dosyasi, `KnowledgeChunkEmbedding` schema temsili, semantic store repository, shadow retrieval wrapper, deterministik content hash ve dry-run backfill planlayici hazirlandi. Local SQLite schema degismedi; production DB, Supabase, OpenAI embedding ve gercek backfill calistirilmadi.
 
-Siralama olarak bir sonraki guvenli faz, disposable veya staging PostgreSQL + pgvector ortaminda migration smoke testi ve kucuk shadow evaluation planidir. Bu faz migration uygulama riski tasir, bu nedenle production disi ve geri alinabilir ortam sarttir.
+Ardindan project-scoped disposable Docker PostgreSQL + pgvector ortaminda migration smoke testi tamamlandi. Bos veritabanina 4 PostgreSQL migration uygulandi, pgvector extension, `KnowledgeChunkEmbedding`, unique index, foreign key, exact cosine query, vector upsert ve ikinci migration deploy no-op davranisi dogrulandi. Test container ve volume temizlendi.
+
+Siralama olarak bir sonraki guvenli faz, staging PostgreSQL uzerinde kontrollu pgvector migration rehearsal ve kucuk shadow evaluation planidir. Bu faz production disi/staging ortam gerektirir; production rollout, gercek embedding backfill ve hybrid active hala ayri onay ister.
