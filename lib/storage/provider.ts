@@ -1,5 +1,12 @@
+import { getStorageProviderName } from "@/lib/storage/config";
 import { localStorageProvider } from "@/lib/storage/local-storage-provider";
+import { createS3CompatibleStorageProvider } from "@/lib/storage/s3-compatible-storage-provider";
 import type { StorageProvider } from "@/lib/storage/types";
 
-// S3, R2 veya MinIO provider burada aynı arayüzle devreye alınabilir.
-export const storageProvider: StorageProvider = localStorageProvider;
+export function createStorageProvider(): StorageProvider {
+  const provider = getStorageProviderName();
+  if (provider === "LOCAL") return localStorageProvider;
+  return createS3CompatibleStorageProvider();
+}
+
+export const storageProvider: StorageProvider = createStorageProvider();

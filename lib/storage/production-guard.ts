@@ -1,7 +1,9 @@
 import "server-only";
 
+import { getStorageProviderName } from "@/lib/storage/config";
+
 export function isLocalUploadDisabledInProduction() {
-  return process.env.NODE_ENV === "production" && process.env.ALLOW_LOCAL_UPLOADS_IN_PRODUCTION !== "true";
+  return getStorageProviderName() === "LOCAL" && process.env.NODE_ENV === "production" && process.env.ALLOW_LOCAL_UPLOADS_IN_PRODUCTION !== "true";
 }
 
 export function uploadStorageWarning() {
