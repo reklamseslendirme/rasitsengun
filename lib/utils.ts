@@ -15,6 +15,6 @@ export function formatDate(value: Date | string | null | undefined) {
 }
 
 export function absoluteUrl(path = "") {
-  const base = process.env.NEXT_PUBLIC_SITE_URL ?? (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : "http://localhost:3000");
+  const base = process.env.NEXT_PUBLIC_SITE_URL ?? (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : "https://rasitsengun.av.tr");
   return `${base}${path.startsWith("/") ? path : `/${path}`}`;
 }
