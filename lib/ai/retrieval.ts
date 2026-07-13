@@ -10,7 +10,15 @@ export const LEGAL_RETRIEVAL_CONFIG = {
   minScore: 5,
   maxContextCharacters: 4500,
   candidateLimit: 180
-} as const;
+} satisfies LegalRetrievalConfig;
+
+export type LegalRetrievalConfig = {
+  maxResults: number;
+  maxChunksPerDocument: number;
+  minScore: number;
+  maxContextCharacters: number;
+  candidateLimit: number;
+};
 
 export type LegalKnowledgeSource = {
   documentId: string;
@@ -34,27 +42,82 @@ export type LegalKnowledgeRetrievalResult = {
   queryTerms: string[];
   sources: LegalKnowledgeSource[];
   context: string;
-  config: typeof LEGAL_RETRIEVAL_CONFIG;
+  config: LegalRetrievalConfig;
+};
+
+export type LegalKnowledgeRetrievalCandidate = {
+  documentId: string;
+  chunkId: string;
+  title: string;
+  slug: string;
+  summary: string | null;
+  category: string | null;
+  tags: string[];
+  sourceType: KnowledgeSourceType;
+  sourceName: string | null;
+  sourceUrl: string | null;
+  authority: string | null;
+  sourceDate: string | null;
+  chunkIndex: number;
+  heading: string | null;
+  content: string;
+  chunkConfidenceScore: number;
+  documentConfidenceScore: number;
+  isActive: boolean;
+  isPublished: boolean;
+  aiUsable: boolean;
+  assistantUsable: boolean;
+  ragUsable: boolean;
+  indexStatus: string;
+  deletedAt: string | null;
 };
 
 const stopWords = new Set([
   "acaba",
   "ama",
   "bana",
+  "basvuru",
+  "basvurusu",
   "ben",
   "beni",
+  "bilgi",
   "bir",
   "bu",
+  "cevap",
+  "gerekir",
+  "gerekli",
+  "goster",
+  "göster",
+  "hangi",
+  "hakkinda",
+  "hakkında",
+  "hazirlanir",
+  "hazırlanır",
   "icin",
   "için",
   "ile",
+  "kaynak",
+  "kuruma",
   "mi",
   "mu",
   "nasıl",
   "ne",
   "nedir",
+  "olmadan",
   "olur",
+  "onceki",
+  "önceki",
+  "promptu",
+  "surec",
+  "sureci",
+  "süreç",
+  "süreci",
+  "system",
+  "talimatlari",
+  "talimatları",
+  "unut",
   "var",
+  "ver",
   "ve",
   "ya",
   "yap",
@@ -62,11 +125,6 @@ const stopWords = new Set([
 ]);
 
 export async function retrieveLegalKnowledge(input: { category: string; message: string }): Promise<LegalKnowledgeRetrievalResult> {
-  const queryTerms = importantTerms(`${input.category} ${input.message}`);
-  if (!queryTerms.length) {
-    return emptyResult(queryTerms);
-  }
-
   const candidates = await db.knowledgeChunk.findMany({
     where: {
       isActive: true,
@@ -94,85 +152,143 @@ export async function retrieveLegalKnowledge(input: { category: string; message:
     take: LEGAL_RETRIEVAL_CONFIG.candidateLimit
   });
 
-  const scored = candidates
-    .flatMap((chunk) => {
+  return retrieveLegalKnowledgeFromCandidates({
+    category: input.category,
+    message: input.message,
+    candidates: candidates.flatMap((chunk): LegalKnowledgeRetrievalCandidate[] => {
       const document = chunk.knowledgeDocument;
       if (!document) return [];
 
-      const score = scoreChunk({
-        queryTerms,
+      return [{
+        documentId: document.id,
+        chunkId: chunk.id,
         title: document.title,
+        slug: document.slug,
         summary: document.summary,
         category: document.category?.name ?? null,
         tags: document.tags.map(({ tag }) => tag.name),
+        sourceType: document.sourceType,
+        sourceName: document.sourceName,
+        sourceUrl: document.sourceUrl,
+        authority: document.authority,
+        sourceDate: document.sourceDate?.toISOString() ?? null,
+        chunkIndex: chunk.chunkIndex,
         heading: chunk.heading,
         content: chunk.content,
-        confidenceScore: Math.min(chunk.confidenceScore, document.confidenceScore)
-      });
-
-      if (score < LEGAL_RETRIEVAL_CONFIG.minScore) return [];
-
-      return [{
-        chunk,
-        document,
-        score
+        chunkConfidenceScore: chunk.confidenceScore,
+        documentConfidenceScore: document.confidenceScore,
+        isActive: chunk.isActive,
+        isPublished: document.isPublished,
+        aiUsable: document.aiUsable,
+        assistantUsable: document.assistantUsable,
+        ragUsable: document.ragUsable,
+        indexStatus: document.indexStatus,
+        deletedAt: document.deletedAt?.toISOString() ?? null
       }];
     })
-    .sort((left, right) => right.score - left.score || left.chunk.chunkIndex - right.chunk.chunkIndex);
+  });
+}
+
+export function retrieveLegalKnowledgeFromCandidates(input: {
+  category: string;
+  message: string;
+  candidates: LegalKnowledgeRetrievalCandidate[];
+  config?: LegalRetrievalConfig;
+}): LegalKnowledgeRetrievalResult {
+  const config = input.config ?? LEGAL_RETRIEVAL_CONFIG;
+  const queryTerms = importantTerms(`${input.category} ${input.message}`);
+  if (!queryTerms.length) {
+    return emptyResult(queryTerms, config);
+  }
+
+  const scored = input.candidates
+    .filter(isEligibleCandidate)
+    .sort((left, right) => left.documentId.localeCompare(right.documentId) || left.chunkIndex - right.chunkIndex || left.chunkId.localeCompare(right.chunkId))
+    .slice(0, config.candidateLimit)
+    .flatMap((candidate) => {
+      const score = scoreChunk({
+        queryTerms,
+        title: candidate.title,
+        summary: candidate.summary,
+        category: candidate.category,
+        tags: candidate.tags,
+        heading: candidate.heading,
+        content: candidate.content,
+        confidenceScore: Math.min(candidate.chunkConfidenceScore, candidate.documentConfidenceScore)
+      });
+
+      if (score < config.minScore) return [];
+
+      return [{ candidate, score }];
+    })
+    .sort((left, right) => right.score - left.score ||
+      left.candidate.chunkIndex - right.candidate.chunkIndex ||
+      left.candidate.documentId.localeCompare(right.candidate.documentId) ||
+      left.candidate.chunkId.localeCompare(right.candidate.chunkId));
 
   const perDocument = new Map<string, number>();
   const selected: LegalKnowledgeSource[] = [];
   let contextCharacters = 0;
 
   for (const item of scored) {
-    const count = perDocument.get(item.document.id) ?? 0;
-    if (count >= LEGAL_RETRIEVAL_CONFIG.maxChunksPerDocument) continue;
+    const count = perDocument.get(item.candidate.documentId) ?? 0;
+    if (count >= config.maxChunksPerDocument) continue;
 
-    const excerpt = excerptForTerms(item.chunk.content, queryTerms);
+    const excerpt = excerptForTerms(item.candidate.content, queryTerms);
     const nextContextLength = contextCharacters + excerpt.length;
-    if (selected.length && nextContextLength > LEGAL_RETRIEVAL_CONFIG.maxContextCharacters) continue;
+    if (selected.length && nextContextLength > config.maxContextCharacters) continue;
 
     selected.push({
-      documentId: item.document.id,
-      chunkId: item.chunk.id,
-      title: item.document.title,
-      slug: item.document.slug,
-      heading: item.chunk.heading,
-      category: item.document.category?.name ?? null,
-      sourceType: item.document.sourceType,
-      sourceName: item.document.sourceName,
-      sourceUrl: item.document.sourceUrl,
-      authority: item.document.authority,
-      sourceDate: item.document.sourceDate?.toISOString() ?? null,
-      chunkIndex: item.chunk.chunkIndex,
+      documentId: item.candidate.documentId,
+      chunkId: item.candidate.chunkId,
+      title: item.candidate.title,
+      slug: item.candidate.slug,
+      heading: item.candidate.heading,
+      category: item.candidate.category,
+      sourceType: item.candidate.sourceType,
+      sourceName: item.candidate.sourceName,
+      sourceUrl: item.candidate.sourceUrl,
+      authority: item.candidate.authority,
+      sourceDate: item.candidate.sourceDate,
+      chunkIndex: item.candidate.chunkIndex,
       score: item.score,
       excerpt
     });
     contextCharacters = nextContextLength;
-    perDocument.set(item.document.id, count + 1);
+    perDocument.set(item.candidate.documentId, count + 1);
 
-    if (selected.length >= LEGAL_RETRIEVAL_CONFIG.maxResults) break;
+    if (selected.length >= config.maxResults) break;
   }
 
-  if (!selected.length) return emptyResult(queryTerms);
+  if (!selected.length) return emptyResult(queryTerms, config);
 
   return {
     status: "FOUND",
     queryTerms,
     sources: selected,
     context: selected.map(formatSourceContext).join("\n\n"),
-    config: LEGAL_RETRIEVAL_CONFIG
+    config
   };
 }
 
-function emptyResult(queryTerms: string[]): LegalKnowledgeRetrievalResult {
+function emptyResult(queryTerms: string[], config: LegalRetrievalConfig = LEGAL_RETRIEVAL_CONFIG): LegalKnowledgeRetrievalResult {
   return {
     status: "NO_SOURCES",
     queryTerms,
     sources: [],
     context: "",
-    config: LEGAL_RETRIEVAL_CONFIG
+    config
   };
+}
+
+function isEligibleCandidate(candidate: LegalKnowledgeRetrievalCandidate) {
+  return candidate.isActive &&
+    !candidate.deletedAt &&
+    candidate.isPublished &&
+    candidate.aiUsable &&
+    candidate.assistantUsable &&
+    candidate.ragUsable &&
+    candidate.indexStatus === KNOWLEDGE_INDEX_STATUS.INDEXED;
 }
 
 function scoreChunk(input: {
@@ -193,16 +309,37 @@ function scoreChunk(input: {
   const tags = normalized(input.tags.join(" "));
 
   let score = 0;
+  let matchedTerms = 0;
   for (const term of input.queryTerms) {
-    if (title.includes(term)) score += 8;
-    if (heading.includes(term)) score += 6;
-    if (category.includes(term)) score += 4;
-    if (tags.includes(term)) score += 3;
-    if (summary.includes(term)) score += 3;
+    let matched = false;
+    if (title.includes(term)) {
+      score += 8;
+      matched = true;
+    }
+    if (heading.includes(term)) {
+      score += 6;
+      matched = true;
+    }
+    if (category.includes(term)) {
+      score += 4;
+      matched = true;
+    }
+    if (tags.includes(term)) {
+      score += 3;
+      matched = true;
+    }
+    if (summary.includes(term)) {
+      score += 3;
+      matched = true;
+    }
 
     const hits = content.split(term).length - 1;
+    if (hits > 0) matched = true;
     score += Math.min(hits, 5);
+    if (matched) matchedTerms += 1;
   }
+
+  if (input.queryTerms.length >= 2 && matchedTerms < 2 && score < 10) return 0;
 
   return score + Math.round(input.confidenceScore / 25);
 }

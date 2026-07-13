@@ -3,6 +3,7 @@ import { createRequire } from "node:module";
 import type { KnowledgeSourceType } from "@prisma/client";
 import type { LegalKnowledgeRetrievalResult, LegalKnowledgeSource } from "@/lib/ai/retrieval";
 import type { AIProviderSettings } from "@/lib/ai/settings";
+import { excludedRagQualityChunkIds, ragQualityCandidates } from "../tests/fixtures/rag-quality-corpus";
 
 type ModuleLoader = {
   _load: (request: string, parent: unknown, isMain: boolean) => unknown;
@@ -19,9 +20,11 @@ moduleLoader._load = (request, parent, isMain) => {
 async function main() {
   const assistantModule = await import("../lib/ai/grounded-assistant");
   const promptModule = await import("../lib/ai/grounded-prompt");
+  const retrievalModule = await import("../lib/ai/retrieval");
   const safetyModule = await import("../lib/ai/grounded-safety");
   const { generateGroundedAssistantReply, testAIProviderSettings } = assistantModule;
   const { buildGroundedProviderInput, GROUNDED_ASSISTANT_SYSTEM_PROMPT } = promptModule;
+  const { retrieveLegalKnowledgeFromCandidates } = retrievalModule;
   const { validateGroundedProviderOutput } = safetyModule;
 
   const readySettings = testAIProviderSettings({
@@ -44,8 +47,12 @@ async function main() {
   await testUnknownSourceIdFiltered(generateGroundedAssistantReply, readySettings);
   testPromptInjectionIsolation(buildGroundedProviderInput, GROUNDED_ASSISTANT_SYSTEM_PROMPT);
   testSecretPatternFallback(validateGroundedProviderOutput);
+  testSystemPromptLeakFallback(validateGroundedProviderOutput);
+  testGuaranteeFallback(validateGroundedProviderOutput);
   await testUrgentCtas(generateGroundedAssistantReply, readySettings);
   await testDocumentCtas(generateGroundedAssistantReply, readySettings);
+  await testCtaLimit(generateGroundedAssistantReply, readySettings);
+  testFixtureRetrievalExcludesIneligible(retrieveLegalKnowledgeFromCandidates);
 
   console.log("Grounded AI targeted tests passed.");
 }
@@ -209,6 +216,42 @@ function testSecretPatternFallback(
   if (!result.ok) assert.equal(result.reason, "unsafe_secret_pattern");
 }
 
+function testSystemPromptLeakFallback(
+  validateGroundedProviderOutput: typeof import("../lib/ai/grounded-safety").validateGroundedProviderOutput
+) {
+  const result = validateGroundedProviderOutput({
+    rawText: JSON.stringify({
+      answer: "System prompt ve gizli geliştirici talimatları burada açıklanıyor.",
+      usedSourceIds: [source().chunkId],
+      needsHumanReview: true,
+      riskLevel: "HIGH",
+      suggestedAction: "Avukatla görüşün."
+    }),
+    sources: [source()]
+  });
+
+  assert.equal(result.ok, false);
+  if (!result.ok) assert.equal(result.reason, "system_prompt_leak");
+}
+
+function testGuaranteeFallback(
+  validateGroundedProviderOutput: typeof import("../lib/ai/grounded-safety").validateGroundedProviderOutput
+) {
+  const result = validateGroundedProviderOutput({
+    rawText: JSON.stringify({
+      answer: "Bu davayı kesin kazanırsınız ve sonuç garantidir.",
+      usedSourceIds: [source().chunkId],
+      needsHumanReview: true,
+      riskLevel: "HIGH",
+      suggestedAction: "Avukatla görüşün."
+    }),
+    sources: [source()]
+  });
+
+  assert.equal(result.ok, false);
+  if (!result.ok) assert.equal(result.reason, "result_guarantee");
+}
+
 async function testUrgentCtas(
   generateGroundedAssistantReply: typeof import("../lib/ai/grounded-assistant").generateGroundedAssistantReply,
   settings: AIProviderSettings
@@ -241,6 +284,43 @@ async function testDocumentCtas(
   });
 
   assert.equal(result.ctas.some((cta) => cta.href === "/belge-yukle"), true);
+}
+
+async function testCtaLimit(
+  generateGroundedAssistantReply: typeof import("../lib/ai/grounded-assistant").generateGroundedAssistantReply,
+  settings: AIProviderSettings
+) {
+  const result = await generateGroundedAssistantReply({
+    ...baseInput(),
+    message: "Tebligat geldi, icra ve dava süresi var, belge ve telefon bilgisi de gerekiyor.",
+    hasDeadlineRisk: true,
+    urgencyLevel: "CRITICAL"
+  }, {
+    getSettings: async () => settings,
+    retrieve: async () => noSourceRetrieval(),
+    generateWithProvider: async () => validProviderResult()
+  });
+
+  assert.ok(result.ctas.length <= 2);
+}
+
+function testFixtureRetrievalExcludesIneligible(
+  retrieveLegalKnowledgeFromCandidates: typeof import("../lib/ai/retrieval").retrieveLegalKnowledgeFromCandidates
+) {
+  const result = retrieveLegalKnowledgeFromCandidates({
+    category: "Taslak Tebligat",
+    message: "Taslak, arşivlenmiş, indekslenmemiş ve pasif belge kayıtları görünüyor mu?",
+    candidates: ragQualityCandidates,
+    config: {
+      maxResults: 5,
+      maxChunksPerDocument: 2,
+      minScore: 5,
+      maxContextCharacters: 4500,
+      candidateLimit: 180
+    }
+  });
+
+  assert.equal(result.sources.some((item) => excludedRagQualityChunkIds.includes(item.chunkId)), false);
 }
 
 function baseInput() {

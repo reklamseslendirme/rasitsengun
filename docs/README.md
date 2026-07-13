@@ -4,7 +4,7 @@
 Bu indeks, Av. Raşit ŞENGÜN Hukuk Platformu'nun uzun vadeli LegalOS mimarisine dönüşümü için hazırlanan tüm blueprint dokümanlarını tek yerden erişilebilir hale getirir.
 
 ## 2. Mevcut Durum
-Mevcut proje; public site, admin panel, CRM, müvekkil paneli, SEO motoru, programmatic SEO, AI içerik akışı, provider-backed kaynaklı public AI asistan, Hukuk Bilgi Merkezi, hesaplama araçları, presentation mode ve production hazırlıkları içeren geniş bir MVP/Beta adayıdır. Storage ve mail provider altyapıları hazırlanmıştır; gerçek provider konfigürasyonları production/staging doğrulaması bekler.
+Mevcut proje; public site, admin panel, CRM, müvekkil paneli, SEO motoru, programmatic SEO, AI içerik akışı, provider-backed kaynaklı public AI asistan, RAG kalite baseline'ı, Hukuk Bilgi Merkezi, hesaplama araçları, presentation mode ve production hazırlıkları içeren geniş bir MVP/Beta adayıdır. Storage ve mail provider altyapıları hazırlanmıştır; gerçek provider konfigürasyonları production/staging doğrulaması bekler.
 
 ## 3. Hedef Mimari
 Hedef mimari; SEO, AI, CRM, knowledge graph, müvekkil paneli, içerik fabrikası, entegrasyonlar ve güvenlik katmanlarını tek LegalOS çekirdeğinde birleştiren modüler bir hukuk platformudur. Dokümanlar, tek avukat markasından başlayıp ileride çoklu ofis/SaaS potansiyeline uzanabilecek bir yol haritası sunar.
@@ -27,12 +27,13 @@ Hedef mimari; SEO, AI, CRM, knowledge graph, müvekkil paneli, içerik fabrikas�
 - [14 - Production Vercel PostgreSQL](./14-production-vercel-postgresql.md): staging/production stratejisi.
 - [15 - Roadmap](./15-roadmap.md): fazlı ilerleme planı.
 - [16 - Teknik Borç ve Riskler](./16-teknik-borc-ve-riskler.md): açık teknik borçlar ve öncelikler.
+- [17 - RAG Kalite ve Değerlendirme](./17-rag-kalite-ve-degerlendirme.md): lexical retrieval baseline'ı, metrikler ve kalite kapıları.
 
 ## 5. Veri Akışı
 Okuma akışı önce vizyon ve sistem mimarisiyle başlar, ardından veritabanı, CRM, SEO, programmatic SEO, AI ve production belgeleriyle derinleşir. Roadmap ve teknik borç belgeleri, uygulama planı ve önceliklendirme için son referans katmanı olarak kullanılmalıdır.
 
 ## 6. Riskler
-Belgeler hedef mimariyi tarif ederken mevcut eksikleri saklamaz. OpenAI production doğrulaması, OCR, pgvector/semantic embedding, gerçek storage bucket, mail worker/cron, WhatsApp, monitoring, gerçek KVKK metinleri ve production PostgreSQL doğrulaması henüz tamamlanmış kabul edilmemelidir.
+Belgeler hedef mimariyi tarif ederken mevcut eksikleri saklamaz. OpenAI production doğrulaması, OCR, pgvector/semantic embedding, gerçek storage bucket, mail worker/cron, WhatsApp, monitoring, gerçek KVKK metinleri ve production PostgreSQL doğrulaması henüz tamamlanmış kabul edilmemelidir. RAG kalite baseline'ı sentetik fixture ile çalışır; production içerik doğrulaması ayrıca yapılmalıdır.
 
 ## 7. Sonraki Adımlar
-Blueprint dokümanları ekip ve avukat tarafından okunup onaylanmalıdır. Ardından staging PostgreSQL kurulmalı, gerçek storage/SMTP/WhatsApp provider bilgileri güvenli şekilde bağlanmalı, AI RAG kalite testleri hazırlanmalı, production blocker entegrasyonları planlanmalı ve her faz için kabul kriterleri yazılmalıdır.
+Blueprint dokümanları ekip ve avukat tarafından okunup onaylanmalıdır. Ardından staging PostgreSQL kurulmalı, gerçek storage/SMTP/WhatsApp provider bilgileri güvenli şekilde bağlanmalı, mevcut AI RAG kalite seti production içerikle genişletilmeli, production blocker entegrasyonları planlanmalı ve her faz için kabul kriterleri yazılmalıdır.

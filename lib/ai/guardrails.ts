@@ -7,7 +7,16 @@ export const aiGuardrails = [
 ];
 
 export function detectDeadlineRisk(message: string) {
-  const riskTerms = ["tebligat", "icra", "itiraz", "dava", "süre", "haciz", "tutuklama"];
   const lower = message.toLocaleLowerCase("tr-TR");
-  return riskTerms.some((term) => lower.includes(term));
+  const riskPatterns = [
+    /(^|[^\p{L}\p{N}])tebligat([^\p{L}\p{N}]|$)/u,
+    /(^|[^\p{L}\p{N}])icra([^\p{L}\p{N}]|$)/u,
+    /(^|[^\p{L}\p{N}])itiraz[ıi]?([^\p{L}\p{N}]|$)/u,
+    /(^|[^\p{L}\p{N}])dava([^\p{L}\p{N}]|$)/u,
+    /(^|[^\p{L}\p{N}])süre(si|ler|de|nin)?([^\p{L}\p{N}]|$)/u,
+    /(^|[^\p{L}\p{N}])son gün([^\p{L}\p{N}]|$)/u,
+    /(^|[^\p{L}\p{N}])haciz([^\p{L}\p{N}]|$)/u,
+    /(^|[^\p{L}\p{N}])tutuklama([^\p{L}\p{N}]|$)/u
+  ];
+  return riskPatterns.some((pattern) => pattern.test(lower));
 }

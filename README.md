@@ -15,6 +15,11 @@ npm run dev
 
 Uygulama varsayılan olarak `http://localhost:3000` adresinde çalışır. Production canonical/domain değeri `NEXT_PUBLIC_SITE_URL=https://rasitsengun.av.tr` üzerinden verilir.
 
+## Test Komutları
+
+- `npm run test:rag-quality`: Sentetik fixture corpus ile RAG retrieval kalite metriklerini ve regresyon kapılarını çalıştırır; gerçek DB, OpenAI veya network çağrısı yapmaz.
+- `npm run test:ai-rag`: Grounded AI akışı için provider çağırmadan hedefli güvenlik, kaynak ve CTA testlerini çalıştırır.
+
 ## Environment Variables
 
 - `DATABASE_URL`: PostgreSQL bağlantı adresi.
@@ -199,7 +204,8 @@ Staging deploy sonrası şu URL'leri kontrol edin:
 - Kaynak bulunursa ve `Admin > AI Ayarları` tarafında OpenAI provider, asistan ve RAG açık + credential kayıtlı ise cevap OpenAI provider üzerinden yalnızca getirilen kaynak bağlamına bağlı üretilir.
 - Kaynak yoksa, provider hazır değilse, presentation mode aktifse veya provider cevabı güvenlik kontrolünden geçmezse genel model bilgisinden kesin hukuki cevap üretilmez; güvenli fallback ve anlamlı CTA gösterilir.
 - RAG kaynak özeti, generation modu, model, provider/fallback nedeni, süre, risk ve insan incelemesi ihtiyacı mevcut `AIConversation.qualification` JSON alanında tutulur ve `Admin > AI Görüşmeleri` ekranında görünür.
-- Bu faz için yeni env değişkeni gerekmez. Production provider doğrulaması, pgvector/embedding, OCR ve RAG kalite test seti ayrı fazlarda tamamlanmalıdır.
+- Lexical retrieval için deterministik kalite baseline'ı vardır: 34 sentetik soru ile Recall@1/3/5, MRR, NO_SOURCES doğruluğu, kaynak sızıntısı ve güvenlik kapıları ölçülür.
+- Bu faz için yeni env değişkeni gerekmez. Production provider doğrulaması, pgvector/embedding, OCR ve production RAG kalite doğrulaması ayrı fazlarda tamamlanmalıdır.
 
 ### E-posta Provider Altyapısı
 

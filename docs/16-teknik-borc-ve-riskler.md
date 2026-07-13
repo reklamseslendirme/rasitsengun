@@ -11,7 +11,7 @@ Teknik borçlar fazlara bölünerek kapatılmalı; her risk için owner, önceli
 
 ## 4. Ana Modüller
 - OpenAI: credential/ayar altyapısı ve provider-backed grounded generation hazır; production provider doğrulaması eksik.
-- RAG: Hukuk Bilgi Merkezi chunk'larıyla kaynaklı retrieval ve güvenli generation var; pgvector/semantic embedding yok.
+- RAG: Hukuk Bilgi Merkezi chunk'larıyla kaynaklı retrieval, güvenli generation ve sentetik kalite baseline'ı var; pgvector/semantic embedding yok.
 - Upload: local davranış korunur, production için S3/R2/MinIO provider altyapısı hazır; gerçek bucket doğrulaması eksik.
 - PostgreSQL: canlı/staging test tamamlanmadı.
 - KVKK metinleri: placeholder.
@@ -25,11 +25,11 @@ Risklerin çoğu veri akışında ortaya çıkar: kullanıcı kişisel veri gön
 
 ## 6. Riskler
 - Kişisel veri ve özel nitelikli belge sızıntısı.
-- Yanlış AI cevabı veya hukuki tavsiye algısı.
+- Yanlış AI cevabı, zayıf retrieval sıralaması veya hukuki tavsiye algısı.
 - Eksik RBAC nedeniyle yetkisiz veri erişimi.
 - Storage kaybı.
 - SEO thin content ve reklam yasağı uyumsuzluğu.
 - Bildirim entegrasyonu olmadığı için kaçan lead.
 
 ## 7. Sonraki Adımlar
-P0 riskler: KVKK, production secrets, PostgreSQL staging, gerçek storage bucket doğrulaması, RBAC audit. P1 riskler: OpenAI production doğrulaması, RAG kalite test seti, pgvector/embedding, OCR, WhatsApp, mail worker/cron, E2E, monitoring. P2 riskler: SEO intelligence, advanced analytics, SaaS readiness.
+P0 riskler: KVKK, production secrets, PostgreSQL staging, gerçek storage bucket doğrulaması, RBAC audit. P1 riskler: OpenAI production doğrulaması, production içerikle RAG kalite doğrulaması, pgvector/embedding, OCR, WhatsApp, mail worker/cron, E2E, monitoring. P2 riskler: SEO intelligence, advanced analytics, SaaS readiness.

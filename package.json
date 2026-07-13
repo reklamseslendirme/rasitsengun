@@ -9,6 +9,7 @@
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "test:ai-rag": "tsx scripts/test-grounded-ai.ts",
+    "test:rag-quality": "tsx scripts/test-rag-quality.ts",
     "db:generate": "node scripts/prisma-generate.cjs",
     "db:migrate": "node --no-warnings scripts/sqlite-migrate.cjs",
     "db:seed": "tsx prisma/seed.ts",
