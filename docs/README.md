@@ -29,6 +29,7 @@ Hedef mimari; SEO, AI, CRM, knowledge graph, müvekkil paneli, içerik fabrikas�
 - [16 - Teknik Borç ve Riskler](./16-teknik-borc-ve-riskler.md): açık teknik borçlar ve öncelikler.
 - [17 - RAG Kalite ve Değerlendirme](./17-rag-kalite-ve-degerlendirme.md): lexical retrieval baseline'ı, metrikler ve kalite kapıları.
 - [18 - Semantic Retrieval ve pgvector Tasarımı](./18-semantic-retrieval-ve-pgvector-tasarimi.md): hybrid foundation, future pgvector migration ve backfill kararları.
+- [19 - pgvector Shadow ve Backfill Operasyonu](./19-pgvector-shadow-ve-backfill-operasyonu.md): hazirlanan PostgreSQL shadow storage, semantic store, dry-run backfill ve rollout sinirlari.
 
 ## 5. Veri Akışı
 Okuma akışı önce vizyon ve sistem mimarisiyle başlar, ardından veritabanı, CRM, SEO, programmatic SEO, AI ve production belgeleriyle derinleşir. Roadmap ve teknik borç belgeleri, uygulama planı ve önceliklendirme için son referans katmanı olarak kullanılmalıdır.

@@ -1,0 +1,102 @@
+# pgvector Shadow ve Backfill Operasyonu
+
+## 1. Amac
+Bu belge, Hukuk Bilgi Merkezi icin hazirlanan PostgreSQL pgvector semantic shadow storage katmaninin guvenli operasyon sinirlarini tanimlar. Bu faz yalnizca altyapi ve dry-run planlama fazidir.
+
+## 2. Hazir Olanlar
+- PostgreSQL-only migration dosyasi: `prisma/postgresql/migrations/20260714010000_pgvector_semantic_shadow_storage/migration.sql`
+- PostgreSQL schema modeli: `KnowledgeChunkEmbedding`
+- Semantic store repository: `lib/ai/semantic-store.ts`
+- Shadow orchestration: `lib/ai/semantic-shadow.ts`
+- Retrieval mode sozlesmesi: `lib/ai/retrieval-mode.ts`
+- Deterministik semantic content hash: `lib/ai/semantic-content-hash.ts`
+- Dry-run backfill planlayici: `lib/ai/semantic-backfill-plan.ts`
+- Test scriptleri: `test:semantic-store`, `test:semantic-shadow`, `semantic:backfill:plan`
+
+## 3. Bilerek Uygulanmayanlar
+- Production veya remote PostgreSQL migration uygulanmadi.
+- Supabase, Vercel veya production DB baglantisi kullanilmadi.
+- Gercek OpenAI embedding cagrisi yapilmadi.
+- Gercek embedding backfill yapilmadi.
+- Hybrid active production rollout acilmadi.
+- HNSW veya IVFFLAT ANN index eklenmedi.
+- 3010 portu, kalici server, deploy ve push islemlerine dokunulmadi.
+
+## 4. Database Topolojisi
+Local gelistirme SQLite schema ile devam eder:
+
+- `prisma/schema.prisma`
+- `DATABASE_URL=file:...`
+
+Staging/production PostgreSQL schema ayri tutulur:
+
+- `prisma/postgresql/schema.prisma`
+- `prisma/postgresql/migrations`
+
+pgvector modeli yalniz PostgreSQL schema icindedir. SQLite schema, presentation mode ve local build pgvector'a bagimli degildir.
+
+## 5. Embedding Tablosu
+`KnowledgeChunkEmbedding` ayri tablo olarak tasarlandi. Temel alanlar:
+
+- `chunkId`
+- `provider`
+- `model`
+- `dimension`
+- `contentHash`
+- `chunkContentHash`
+- `embeddingFormatVersion`
+- `embedding` (`vector`)
+- `status`
+- `errorCategory`
+- `lastErrorAt`
+- `metadata`
+- `createdAt`
+- `updatedAt`
+
+Idempotency icin unique anahtar `chunkId + provider + model + contentHash` kombinasyonudur.
+
+## 6. Semantic Query Sinirlari
+Semantic store exact cosine distance icin pgvector `<=>` operatorunu kullanir. Query su filtreleri zorunlu tutar:
+
+- Aktif chunk
+- Yayinda, silinmemis, AI/asistan/RAG kullanilabilir dokuman
+- `indexStatus = INDEXED`
+- Provider, model ve dimension eslesmesi
+- `status = READY`
+- Embedding `chunkContentHash` degeri guncel chunk `contentHash` degeriyle eslesir
+
+SQL `Prisma.sql` ile parametreli calisir. Ham vector, query embedding, API key, tam SQL veya provider request metadata'ya yazilmaz.
+
+## 7. Feature Mode Davranisi
+- `lexical`: varsayilan ve production-safe mod. Semantic provider/store kullanilmaz.
+- `hybrid_shadow`: kullaniciya lexical sonuc doner; semantic/hybrid karsilastirma yalniz guvenli metadata olarak tutulabilir.
+- `hybrid_active`: kod sozlesmesi hazirdir, ancak production icin kapali kalmalidir.
+
+`SEMANTIC_RETRIEVAL_ENABLED` acik degilse her zaman lexical davranis korunur. Presentation mode her zaman lexical kalir.
+
+## 8. Dry-run Backfill
+`npm run semantic:backfill:plan` fixture tabanli plan uretir:
+
+- Eligible, missing, stale, ready ve skipped chunk sayilari
+- Batch size ve tahmini batch sayisi
+- Tahmini karakter/token sayisi
+- Resume cursor
+- Idempotency key alanlari
+- `writesPlanned=false`
+- `providerCallsPlanned=false`
+- `costEstimate=not_calculated`
+
+Komut provider cagrisi, DB write, migration veya production baglantisi yapmaz.
+
+## 9. Rollout Oncesi Zorunlu Kararlar
+- Production/staging PostgreSQL ortaminda pgvector extension yetkisi var mi?
+- Embedding provider kesin olarak hangisi olacak?
+- Model ve dimension ne olacak?
+- Gunluk/aylik maliyet limiti nedir?
+- Backfill batch size ve zaman penceresi nedir?
+- ANN index gerekecek mi, gerekiyorsa HNSW/IVFFLAT hangisi ve hangi dimension ile?
+- Shadow evaluation kabul kriterleri nelerdir?
+- Rollback icin feature flag, stale temizligi ve eski embedding saklama politikasi nedir?
+
+## 10. Sonraki Guvenli Faz
+Bir sonraki guvenli faz, disposable veya staging PostgreSQL + pgvector ortaminda migration smoke testi ve kucuk shadow evaluation planidir. Bu faz production disi ortam gerektirir ve migration uygulama riski tasir; production DB uzerinde dogrudan calistirilmamalidir.

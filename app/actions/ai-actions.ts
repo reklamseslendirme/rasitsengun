@@ -74,6 +74,7 @@ export async function submitAIAssistantAction(input: z.infer<typeof aiRequestSch
       embeddingModel: response.retrieval.metadata.embeddingModel,
       hybridWeights: response.retrieval.metadata.hybridWeights,
       diversityApplied: response.retrieval.metadata.diversityApplied,
+      shadow: response.retrieval.metadata.shadow ?? null,
       sources: response.sources,
       ctas: response.ctas,
       providerStatus: response.providerStatus,

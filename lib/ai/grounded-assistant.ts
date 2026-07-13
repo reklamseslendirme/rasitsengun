@@ -11,7 +11,8 @@ import {
   hasStoredCredential,
   type AIProviderSettings
 } from "@/lib/ai/settings";
-import { retrieveLegalKnowledge, type LegalKnowledgeRetrievalResult, type LegalKnowledgeSource } from "@/lib/ai/retrieval";
+import type { LegalKnowledgeRetrievalResult, LegalKnowledgeSource } from "@/lib/ai/retrieval";
+import { retrieveLegalKnowledgeWithSemanticShadow } from "@/lib/ai/semantic-shadow";
 import { safeGroundedFallbackText, validateGroundedProviderOutput, type GroundedProviderFailureReason, type GroundedProviderRiskLevel } from "@/lib/ai/grounded-safety";
 
 export type AssistantCallToAction = {
@@ -55,7 +56,7 @@ type GroundedAssistantInput = {
 
 type GroundedAssistantDependencies = {
   getSettings?: () => Promise<AIProviderSettings>;
-  retrieve?: (input: { category: string; message: string }) => Promise<LegalKnowledgeRetrievalResult>;
+  retrieve?: (input: { category: string; message: string; presentationMode: boolean }) => Promise<LegalKnowledgeRetrievalResult>;
   generateWithProvider?: (input: {
     settings: AIProviderSettings;
     category: string;
@@ -83,7 +84,11 @@ export async function generateGroundedAssistantReply(
   const startedAt = Date.now();
   const [settings, retrieval] = await Promise.all([
     (dependencies.getSettings ?? getAIProviderSettings)(),
-    (dependencies.retrieve ?? retrieveLegalKnowledge)({ category: input.category, message: input.message })
+    (dependencies.retrieve ?? retrieveGroundedLegalKnowledge)({
+      category: input.category,
+      message: input.message,
+      presentationMode: input.presentationMode
+    })
   ]);
   const hasDeadlineRisk = input.hasDeadlineRisk || detectDeadlineRisk(input.message);
   const ctas = buildContextualCtas(input.message, hasDeadlineRisk, input.urgencyLevel);
@@ -397,4 +402,8 @@ export function testAIProviderSettings(overrides: Partial<AIProviderSettings> = 
     ...defaultAIProviderSettings(),
     ...overrides
   };
+}
+
+async function retrieveGroundedLegalKnowledge(input: { category: string; message: string; presentationMode: boolean }) {
+  return retrieveLegalKnowledgeWithSemanticShadow(input);
 }

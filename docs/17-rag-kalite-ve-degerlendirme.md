@@ -79,3 +79,12 @@ Bu kalite seti gerçek OpenAI çağrısı, production provider doğrulaması, pg
 
 ## 8. Sonraki Adımlar
 Production OpenAI doğrulaması, pgvector/embedding migration ve OCR eklendiğinde aynı test seti genişletilmeli; semantic retrieval sonucu lexical baseline ile yan yana raporlanmalıdır. Top source doğruluğu, duplicate chunk oranı, NO_SOURCES doğruluğu, latency ve maliyet kabul kriterleri migration'dan önce yazılı olarak onaylanmalıdır.
+
+## 9. pgvector Shadow Storage Fazı
+Semantic store ve shadow orchestration icin ek regression komutlari eklendi:
+
+- `npm run test:semantic-store`: migration SQL, PostgreSQL schema temsili, parametreli SQL ve vector guard kontrolleri.
+- `npm run test:semantic-shadow`: lexical fallback, presentation mode, shadow metadata ve explicit active sozlesmesi.
+- `npm run semantic:backfill:plan`: gercek provider veya DB write olmadan dry-run backfill plani.
+
+Bu testler production semantic kalite kaniti degildir. Hybrid shadow varsayilan kapali, hybrid active kapali, production retrieval varsayilan lexical durumdadir.

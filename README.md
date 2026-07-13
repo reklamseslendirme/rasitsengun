@@ -21,6 +21,9 @@ Uygulama varsayılan olarak `http://localhost:3000` adresinde çalışır. Produ
 - `npm run test:ai-rag`: Grounded AI akışı için provider çağırmadan hedefli güvenlik, kaynak ve CTA testlerini çalıştırır.
 - `npm run test:vector-utils`: Embedding/vector yardımcılarının boyut, finite sayı, sıfır norm ve cosine guard testlerini çalıştırır.
 - `npm run test:rag-hybrid`: Sentetik semantic test sinyaliyle lexical ve hybrid retrieval metriklerini yan yana karşılaştırır; gerçek embedding, DB veya OpenAI çağrısı yapmaz.
+- `npm run test:semantic-store`: pgvector migration SQL'i, PostgreSQL schema temsili ve semantic store guard testlerini çalıştırır; remote DB kullanmaz.
+- `npm run test:semantic-shadow`: lexical, hybrid shadow ve explicit hybrid active sözleşmesini mock semantic store ile doğrular.
+- `npm run semantic:backfill:plan`: fixture tabanlı dry-run backfill planı üretir; provider çağrısı, DB write veya migration uygulaması yapmaz.
 
 ## Environment Variables
 
@@ -31,7 +34,8 @@ Uygulama varsayılan olarak `http://localhost:3000` adresinde çalışır. Produ
 - `MAX_UPLOAD_SIZE_MB`: Dosya yükleme üst limiti.
 - `AI_PROVIDER`: Şimdilik `mock`.
 - `SEMANTIC_RETRIEVAL_ENABLED`: Varsayılan `false`. Production retrieval bu değer açılmadan lexical kalır.
-- `EMBEDDING_PROVIDER`, `EMBEDDING_MODEL`, `EMBEDDING_DIMENSION`, `EMBEDDING_TIMEOUT_MS`, `EMBEDDING_BATCH_SIZE`: Gelecek semantic retrieval/pgvector fazı için placeholder ayarlar. Bu fazda gerçek embedding saklama veya backfill yoktur.
+- `RETRIEVAL_MODE`: Varsayılan `lexical`. İzin verilen güvenli değerler `lexical`, `hybrid_shadow`, `hybrid_active`; active rollout bu fazda açılmamalıdır.
+- `EMBEDDING_PROVIDER`, `EMBEDDING_MODEL`, `EMBEDDING_DIMENSION`, `EMBEDDING_TIMEOUT_MS`, `EMBEDDING_BATCH_SIZE`: Semantic retrieval/pgvector icin hazirlik ayarlari. pgvector storage schema, semantic store ve dry-run backfill planlayici hazirdir; gercek embedding backfill veya production activation yapilmamistir.
 - `MAIL_PROVIDER`: Varsayılan `MOCK`. SMTP bilgileri eksikse gerçek e-posta gönderimi yapılmaz.
 - `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASSWORD`: SMTP provider için server-side bağlantı alanları.
 - `MAIL_FROM_NAME`, `MAIL_FROM_ADDRESS`, `MAIL_REPLY_TO`: E-posta gönderici ve yanıt adresleri. SMTP şifresi client tarafına çıkarılmaz.
@@ -63,7 +67,7 @@ Production öncesinde bu kullanıcı ve şifre değiştirilmelidir.
 - `app/(client)/panel`: Müvekkil paneli başlangıç iskeleti.
 - `components`: Public, admin, form, SEO ve UI bileşenleri.
 - `lib/auth`: JWT cookie session, RBAC ve giriş aksiyonları.
-- `lib/ai`: Mock/OpenAI provider hazırlığı, guardrails, grounded RAG, lexical retrieval, hybrid ranking foundation, embedding provider sözleşmesi ve disclaimer middleware.
+- `lib/ai`: Mock/OpenAI provider hazırlığı, guardrails, grounded RAG, lexical retrieval, hybrid ranking foundation, semantic shadow orchestration, pgvector semantic store sozlesmesi, embedding provider sözleşmesi ve disclaimer middleware.
 - `lib/storage`: Local storage provider ve S3/R2/MinIO için adapter arayüzü.
 - `lib/validations`: Zod form doğrulamaları.
 - `lib/security`: Rate limit, audit log, consent log ve sanitization yardımcıları.
@@ -90,6 +94,8 @@ Local geliştirme SQLite ile devam eder. Vercel staging/production ortamında Po
 - PostgreSQL migrations: `prisma/postgresql/migrations`
 
 SQLite migration geçmişi production veritabanına uygulanmaz. PostgreSQL için temiz başlangıç migration dosyası `prisma/postgresql/migrations/20260621100000_init/migration.sql` altındadır.
+
+Semantic retrieval icin PostgreSQL tarafinda `prisma/postgresql/migrations/20260714010000_pgvector_semantic_shadow_storage/migration.sql` dosyasi hazirlandi. Bu migration pgvector extension ve ayri `KnowledgeChunkEmbedding` tablosunu tanimlar; production veya Supabase uzerinde uygulanmamistir.
 
 ### Supabase PostgreSQL
 
@@ -210,7 +216,10 @@ Staging deploy sonrası şu URL'leri kontrol edin:
 - RAG kaynak özeti, generation modu, model, provider/fallback nedeni, süre, risk ve insan incelemesi ihtiyacı mevcut `AIConversation.qualification` JSON alanında tutulur ve `Admin > AI Görüşmeleri` ekranında görünür.
 - Lexical retrieval için deterministik kalite baseline'ı vardır: 34 sentetik soru ile Recall@1/3/5, MRR, NO_SOURCES doğruluğu, kaynak sızıntısı ve güvenlik kapıları ölçülür.
 - Hybrid semantic retrieval foundation hazırdır: embedding provider sözleşmesi, vector guard yardımcıları, hybrid lexical-semantic ranker, diversity katmanı ve `npm run test:rag-hybrid` komutu eklenmiştir.
-- Production retrieval varsayılan olarak hâlâ lexical çalışır. Sentetik semantic test sinyali production embedding kalitesi kanıtı değildir; gerçek embedding saklama, pgvector migration ve backfill yapılmamıştır.
+- PostgreSQL pgvector shadow storage migration dosyası ve `KnowledgeChunkEmbedding` schema temsili hazırdır, ancak migration hiçbir veritabanına uygulanmamıştır.
+- Semantic store repository, exact cosine query, shadow orchestration ve dry-run backfill planner hazırdır. Production retrieval varsayılan olarak hâlâ lexical çalışır.
+- `hybrid_shadow` kullanıcı sonucunu değiştirmeden güvenli metadata üretmek için tasarlanmıştır. `hybrid_active` sözleşmesi vardır ama bu fazda kapalıdır.
+- Sentetik semantic test sinyali production embedding kalitesi kanıtı değildir; gerçek embedding backfill yapılmamıştır ve ANN/HNSW/IVFFLAT indeks kararı ertelenmiştir.
 - Production provider doğrulaması, pgvector/embedding migration, OCR ve production RAG kalite doğrulaması ayrı fazlarda tamamlanmalıdır.
 
 ### E-posta Provider Altyapısı

@@ -38,3 +38,8 @@ Risklerin çoğu veri akışında ortaya çıkar: kullanıcı kişisel veri gön
 
 ## 7. Sonraki Adımlar
 P0 riskler: KVKK, production secrets, PostgreSQL staging, gerçek storage bucket doğrulaması, RBAC audit. P1 riskler: OpenAI production doğrulaması, production içerikle RAG kalite doğrulaması, pgvector migration/backfill, OCR, WhatsApp, mail worker/cron, E2E, monitoring. P2 riskler: SEO intelligence, advanced analytics, SaaS readiness.
+
+## 8. Semantic Storage Risk Notu
+pgvector migration dosyasi ve semantic store kodu hazirdir, fakat migration henuz herhangi bir PostgreSQL ortamina uygulanmamistir. Bu nedenle mevcut lexical production davranisi korunur ve semantic retrieval varsayilan olarak kapali kalir.
+
+Acik riskler: pgvector extension yetkisi, model/dimension karari, ANN index stratejisi, backfill maliyet limiti, stale embedding temizlik politikasi, latency gozlemi ve rollback proseduru. Gercek embedding backfill yalnizca production disi smoke ve avukat/onayli operasyon plani sonrasinda calistirilmalidir.

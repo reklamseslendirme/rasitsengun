@@ -722,10 +722,35 @@ model KnowledgeChunk {
   source      KnowledgeSource? @relation(fields: [sourceId], references: [id], onDelete: Cascade)
   knowledgeDocument KnowledgeDocument? @relation(fields: [knowledgeDocumentId], references: [id], onDelete: Cascade)
   revision    KnowledgeRevision? @relation(fields: [revisionId], references: [id], onDelete: SetNull)
+  embeddings  KnowledgeChunkEmbedding[]
 
   @@unique([knowledgeDocumentId, contentHash])
   @@index([sourceId])
   @@index([knowledgeDocumentId, isActive])
+}
+
+model KnowledgeChunkEmbedding {
+  id                     String              @id @default(cuid())
+  chunkId                String
+  provider               String
+  model                  String
+  dimension              Int
+  contentHash            String
+  chunkContentHash       String
+  embeddingFormatVersion String              @default("semantic-v1")
+  embedding              Unsupported("vector")
+  status                 String              @default("READY")
+  errorCategory          String?
+  lastErrorAt            DateTime?
+  metadata               Json?
+  createdAt              DateTime            @default(now())
+  updatedAt              DateTime            @updatedAt
+  chunk                  KnowledgeChunk      @relation(fields: [chunkId], references: [id], onDelete: Cascade)
+
+  @@unique([chunkId, provider, model, contentHash])
+  @@index([chunkId])
+  @@index([provider, model, dimension, status])
+  @@index([chunkContentHash])
 }
 
 model KnowledgeCategory {

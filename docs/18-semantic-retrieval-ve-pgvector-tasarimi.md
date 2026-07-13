@@ -177,3 +177,26 @@ Gerçek migration'dan önce şu kararlar gerekir:
 - Production DB, Supabase veya Vercel'e dokunulmadı.
 - Gerçek OpenAI/embedding çağrısı yapılmadı.
 - Kalıcı embedding saklama ve backfill yapılmadı.
+
+## 2026-07-14 Uygulama Durumu
+Bu tasarim fazindan sonra PostgreSQL-only pgvector shadow storage altyapisi hazirlandi:
+
+- Migration dosyasi: `prisma/postgresql/migrations/20260714010000_pgvector_semantic_shadow_storage/migration.sql`
+- PostgreSQL schema modeli: `KnowledgeChunkEmbedding`
+- Vector kolonu: dimension sabitlemeyen `vector`
+- Prisma temsili: `Unsupported("vector")`
+- Unique anahtar: `chunkId + provider + model + contentHash`
+- Query filtresi: aktif chunk, yayinlanmis/indexlenmis/RAG kullanilabilir dokuman, provider, model, dimension, READY status ve guncel chunk content hash
+- ANN index: ertelendi; model/dimension karari kesinlesmeden HNSW/IVFFLAT eklenmedi
+
+Bu migration uygulanmadi. Local SQLite schema degismedi. Production DB, Supabase, OpenAI embedding, gercek backfill, deploy ve push yapilmadi.
+
+Runtime varsayilanlari:
+
+- `SEMANTIC_RETRIEVAL_ENABLED=false`
+- `RETRIEVAL_MODE=lexical`
+- `hybrid_shadow` yalniz acik flag ile metadata uretmek icindir ve kullanici sonucunu degistirmez
+- `hybrid_active` kod sozlesmesi olarak hazirdir, production rollout icin kapali kalmalidir
+- Presentation mode her zaman lexical davranir
+
+Dry-run backfill plani fixture/dependency tabanlidir; provider cagrisi ve DB write yapmaz. Gercek rollout oncesi disposable veya staging PostgreSQL + pgvector smoke testi, model/dimension karari, maliyet limiti ve rollback plani gerekir.

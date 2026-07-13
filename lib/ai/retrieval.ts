@@ -20,7 +20,25 @@ export type LegalRetrievalConfig = {
   candidateLimit: number;
 };
 
-export type LegalRetrievalMode = "lexical" | "hybrid";
+export type LegalRetrievalMode = "lexical" | "hybrid" | "hybrid_shadow" | "hybrid_active";
+
+export type LegalRetrievalShadowMetadata = {
+  attempted: boolean;
+  available: boolean;
+  semanticStoreAvailable: boolean;
+  lexicalTopSourceId: string | null;
+  shadowHybridTopSourceId: string | null;
+  topSourceChanged: boolean;
+  lexicalCandidateCount: number;
+  semanticCandidateCount: number;
+  overlapCount: number;
+  durationMs: number;
+  fallbackCategory: string | null;
+  provider: string | null;
+  model: string | null;
+  dimension: number | null;
+  diversityApplied: boolean;
+};
 
 export type LegalRetrievalMetadata = {
   retrievalMode: LegalRetrievalMode;
@@ -31,11 +49,13 @@ export type LegalRetrievalMetadata = {
   embeddingModel: string | null;
   hybridWeights: { lexical: number; semantic: number } | null;
   diversityApplied: boolean;
+  shadow?: LegalRetrievalShadowMetadata;
 };
 
 export type LegalKnowledgeSource = {
   documentId: string;
   chunkId: string;
+  contentHash?: string | null;
   title: string;
   slug: string;
   heading: string | null;
@@ -67,6 +87,7 @@ export type LegalKnowledgeRetrievalResult = {
 export type LegalKnowledgeRetrievalCandidate = {
   documentId: string;
   chunkId: string;
+  contentHash?: string | null;
   title: string;
   slug: string;
   summary: string | null;
@@ -148,7 +169,15 @@ const stopWords = new Set([
   "yaparım"
 ]);
 
-export async function retrieveLegalKnowledge(input: { category: string; message: string }): Promise<LegalKnowledgeRetrievalResult> {
+export async function retrieveLegalKnowledge(input: { category: string; message: string; presentationMode?: boolean }): Promise<LegalKnowledgeRetrievalResult> {
+  return retrieveLegalKnowledgeFromCandidates({
+    category: input.category,
+    message: input.message,
+    candidates: await readLegalKnowledgeCandidates()
+  });
+}
+
+export async function readLegalKnowledgeCandidates(): Promise<LegalKnowledgeRetrievalCandidate[]> {
   const candidates = await db.knowledgeChunk.findMany({
     where: {
       isActive: true,
@@ -176,40 +205,37 @@ export async function retrieveLegalKnowledge(input: { category: string; message:
     take: LEGAL_RETRIEVAL_CONFIG.candidateLimit
   });
 
-  return retrieveLegalKnowledgeFromCandidates({
-    category: input.category,
-    message: input.message,
-    candidates: candidates.flatMap((chunk): LegalKnowledgeRetrievalCandidate[] => {
-      const document = chunk.knowledgeDocument;
-      if (!document) return [];
+  return candidates.flatMap((chunk): LegalKnowledgeRetrievalCandidate[] => {
+    const document = chunk.knowledgeDocument;
+    if (!document) return [];
 
-      return [{
-        documentId: document.id,
-        chunkId: chunk.id,
-        title: document.title,
-        slug: document.slug,
-        summary: document.summary,
-        category: document.category?.name ?? null,
-        tags: document.tags.map(({ tag }) => tag.name),
-        sourceType: document.sourceType,
-        sourceName: document.sourceName,
-        sourceUrl: document.sourceUrl,
-        authority: document.authority,
-        sourceDate: document.sourceDate?.toISOString() ?? null,
-        chunkIndex: chunk.chunkIndex,
-        heading: chunk.heading,
-        content: chunk.content,
-        chunkConfidenceScore: chunk.confidenceScore,
-        documentConfidenceScore: document.confidenceScore,
-        isActive: chunk.isActive,
-        isPublished: document.isPublished,
-        aiUsable: document.aiUsable,
-        assistantUsable: document.assistantUsable,
-        ragUsable: document.ragUsable,
-        indexStatus: document.indexStatus,
-        deletedAt: document.deletedAt?.toISOString() ?? null
-      }];
-    })
+    return [{
+      documentId: document.id,
+      chunkId: chunk.id,
+      contentHash: chunk.contentHash,
+      title: document.title,
+      slug: document.slug,
+      summary: document.summary,
+      category: document.category?.name ?? null,
+      tags: document.tags.map(({ tag }) => tag.name),
+      sourceType: document.sourceType,
+      sourceName: document.sourceName,
+      sourceUrl: document.sourceUrl,
+      authority: document.authority,
+      sourceDate: document.sourceDate?.toISOString() ?? null,
+      chunkIndex: chunk.chunkIndex,
+      heading: chunk.heading,
+      content: chunk.content,
+      chunkConfidenceScore: chunk.confidenceScore,
+      documentConfidenceScore: document.confidenceScore,
+      isActive: chunk.isActive,
+      isPublished: document.isPublished,
+      aiUsable: document.aiUsable,
+      assistantUsable: document.assistantUsable,
+      ragUsable: document.ragUsable,
+      indexStatus: document.indexStatus,
+      deletedAt: document.deletedAt?.toISOString() ?? null
+    }];
   });
 }
 

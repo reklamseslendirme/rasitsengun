@@ -6,7 +6,7 @@ LegalOS'un dış servislerle nasıl bağlanacağını ve mevcut mock/adapter dur
 ## 2. Mevcut Durum
 OpenAI için admin ayar, credential saklama ve provider-backed grounded assistant generation altyapısı hazırdır. Public AI asistan, Hukuk Bilgi Merkezi retrieval sonucunda kaynak bulursa ve provider hazırsa OpenAI üzerinden kaynaklara bağlı structured JSON cevap üretir; kaynak yoksa veya provider güvenli çalışmazsa fallback kullanır.
 
-Embedding provider sözleşmesi, vector guard yardımcıları ve hybrid semantic retrieval foundation hazırlanmıştır. Ancak production semantic retrieval kapalıdır; gerçek embedding üretimi, embedding saklama, pgvector migration veya backfill yapılmamıştır.
+Embedding provider sözleşmesi, vector guard yardımcıları ve hybrid semantic retrieval foundation hazırlanmıştır. PostgreSQL için ayrı `KnowledgeChunkEmbedding` tablosunu oluşturan pgvector migration dosyası ve native SQL semantic store katmanı hazırdır. Ancak migration uygulanmamıştır, production semantic retrieval kapalıdır ve gerçek embedding üretimi/backfill yapılmamıştır.
 
 Mail için `IntegrationEvent` kuyruğu, mock provider, SMTP provider ve güvenli test aksiyonu hazırdır; background worker/cron yoktur. Storage tarafında Local ve S3/R2/MinIO uyumlu provider abstraction hazırdır; gerçek bucket konfigürasyonu yapılmamıştır. WhatsApp, Search Console ve monitoring entegrasyonları henüz yoktur.
 
@@ -15,8 +15,8 @@ Tüm dış servisler adapter ve event queue üzerinden bağlanmalıdır. Kritik 
 
 ## 4. Ana Modüller
 - OpenAI: admin ayar/credential altyapısı ve provider-backed grounded generation hazır; production provider doğrulaması ayrı faz.
-- Embedding: provider sözleşmesi, model/dimension/timeout/batch ayarları ve vector guard helper'ları hazır; gerçek provider çağrısı, storage ve backfill ayrı faz.
-- RAG: Hukuk Bilgi Merkezi chunk'larıyla kaynaklı lexical retrieval ve güvenli generation hazır; hybrid ranker ve diversity test altyapısı hazır, production pgvector/embedding ayrı faz.
+- Embedding: provider sözleşmesi, model/dimension/timeout/batch ayarları, vector guard helper'ları, PostgreSQL semantic store repository ve dry-run backfill planlayıcısı hazır; gerçek provider çağrısı ve backfill ayrı faz.
+- RAG: Hukuk Bilgi Merkezi chunk'larıyla kaynaklı lexical retrieval ve güvenli generation hazır; hybrid ranker, diversity ve shadow mode test altyapısı hazır, production pgvector rollout ayrı faz.
 - R2/S3/MinIO: kalıcı belge storage için provider altyapısı hazır, gerçek bucket ayrı faz.
 - SMTP/mail provider: lead, randevu ve iletişim bildirim şablonları ve event processor hazır, worker/cron ayrı faz.
 - WhatsApp provider: internal lead ve randevu bildirimleri için eksik.
@@ -27,7 +27,7 @@ Tüm dış servisler adapter ve event queue üzerinden bağlanmalıdır. Kritik 
 ## 5. Veri Akışı
 Bir lead, randevu veya belge aksiyonu `IntegrationEvent` üretir. Mail servis katmanı queued event'i claim eder, provider ile işler ve status/error bilgisini günceller; bu işlem henüz otomatik worker olarak çalışmaz. Storage tarafında upload provider dosyayı saklar ve Document kaydı URL/metadata taşır.
 
-AI tarafında OpenAI credential server-side saklanır; public asistan yalnızca getirilen Hukuk Bilgi Merkezi kaynaklarını provider bağlamı olarak kullanır ve güvenli metadata'yı AIConversation içinde tutar. Semantic retrieval için hazırlanan ayarlar varsayılan kapalıdır; synthetic test adapter dışında gerçek embedding provider çağrısı yapılmaz.
+AI tarafında OpenAI credential server-side saklanır; public asistan yalnızca getirilen Hukuk Bilgi Merkezi kaynaklarını provider bağlamı olarak kullanır ve güvenli metadata'yı AIConversation içinde tutar. Semantic retrieval için hazırlanan ayarlar varsayılan kapalıdır; synthetic test adapter ve dry-run planner dışında gerçek embedding provider çağrısı yapılmaz. Shadow mode kullanıcı sonucunu değiştirmeden yalnız toplu karşılaştırma metadata'sı üretmek üzere tasarlanmıştır.
 
 ## 6. Riskler
 - Queue ve provider katmanları hazır olsa da otomatik worker/cron yoktur.
@@ -37,4 +37,4 @@ AI tarafında OpenAI credential server-side saklanır; public asistan yalnızca 
 - Secret yönetimi ve kişisel veri aktarımı KVKK açısından kritik konudur.
 
 ## 7. Sonraki Adımlar
-Gerçek storage bucket ve SMTP bilgileri güvenli env ile bağlanmalı, mail worker/cron tasarlanmalı, WhatsApp provider seçilmeli, OpenAI provider production doğrulaması yapılmalı, pgvector migration/backfill ayrı onayla uygulanmalı, RAG kalite test seti production içerikle genişletilmeli, monitoring ve alerting kurulmalıdır.
+Gerçek storage bucket ve SMTP bilgileri güvenli env ile bağlanmalı, mail worker/cron tasarlanmalı, WhatsApp provider seçilmeli, OpenAI provider production doğrulaması yapılmalı, pgvector migration önce disposable/staging ortamda denenmeli, backfill ayrı onayla uygulanmalı, RAG kalite test seti production içerikle genişletilmeli, monitoring ve alerting kurulmalıdır.

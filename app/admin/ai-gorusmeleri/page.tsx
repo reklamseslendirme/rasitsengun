@@ -172,6 +172,7 @@ type RagSource = {
 type RagDetails = {
   status: string;
   sourceCount: number;
+  retrievalMode: string;
   provider: string;
   generationMode: string;
   model: string | null;
@@ -182,6 +183,16 @@ type RagDetails = {
   durationMs: number;
   needsHumanReview: boolean;
   riskLevel: string;
+  shadow: {
+    attempted: boolean;
+    available: boolean;
+    topSourceChanged: boolean;
+    lexicalTopSourceId: string | null;
+    shadowHybridTopSourceId: string | null;
+    semanticCandidateCount: number;
+    durationMs: number;
+    fallbackCategory: string | null;
+  } | null;
   sources: RagSource[];
   ctas: Array<{ label: string; href: string; reason: string }>;
 };
@@ -194,6 +205,7 @@ function RagDetailsPanel({ details }: { details: RagDetails }) {
         <StatusPill tone={details.status === "FOUND" ? "default" : "warning"}>
           {details.status === "FOUND" ? "Kaynaklı" : "Kaynak yok"}
         </StatusPill>
+        <StatusPill tone="muted">{details.retrievalMode}</StatusPill>
         <StatusPill tone="muted">{providerLabel(details.provider)}</StatusPill>
         <StatusPill tone="muted">{generationModeLabel(details.generationMode)}</StatusPill>
       </div>
@@ -208,6 +220,14 @@ function RagDetailsPanel({ details }: { details: RagDetails }) {
         <p><strong>Hata kategorisi:</strong> {details.providerErrorCategory ?? "-"}</p>
         <p><strong>Fallback:</strong> {fallbackLabel(details.fallbackReason)}</p>
       </div>
+      {details.shadow?.attempted ? (
+        <div className="mt-3 rounded-md border bg-secondary/50 p-3 text-xs text-muted-foreground">
+          <p className="font-medium text-foreground">Semantic shadow</p>
+          <p>Durum: {details.shadow.available ? "Uygun" : "Fallback"} · Aday: {details.shadow.semanticCandidateCount} · Süre: {details.shadow.durationMs} ms</p>
+          <p>Top kaynak: {details.shadow.lexicalTopSourceId ?? "-"} -&gt; {details.shadow.shadowHybridTopSourceId ?? "-"} {details.shadow.topSourceChanged ? "(değişti)" : ""}</p>
+          {details.shadow.fallbackCategory ? <p>Fallback: {details.shadow.fallbackCategory}</p> : null}
+        </div>
+      ) : null}
       {details.sources.length ? (
         <div className="mt-4 space-y-2">
           <p className="font-medium">Kullanılan kaynaklar</p>
@@ -244,6 +264,7 @@ function getRagDetails(value: unknown): RagDetails | null {
   return {
     status: stringValue(rag.status, "UNKNOWN"),
     sourceCount: numberValue(rag.sourceCount),
+    retrievalMode: stringValue(rag.retrievalMode, "lexical"),
     provider: stringValue(providerStatus?.effectiveProvider, "unknown"),
     generationMode: stringValue(rag.generationMode ?? providerStatus?.generationMode, "unknown"),
     model: stringOrNull(rag.model ?? providerStatus?.model),
@@ -254,8 +275,24 @@ function getRagDetails(value: unknown): RagDetails | null {
     durationMs: numberValue(rag.durationMs ?? providerStatus?.durationMs),
     needsHumanReview: booleanValue(rag.needsHumanReview ?? providerStatus?.needsHumanReview),
     riskLevel: stringValue(rag.riskLevel ?? providerStatus?.riskLevel, "-"),
+    shadow: shadowFromJson(rag.shadow),
     sources: Array.isArray(rag.sources) ? rag.sources.map(sourceFromJson).filter((source): source is RagSource => Boolean(source)) : [],
     ctas: Array.isArray(rag.ctas) ? rag.ctas.map(ctaFromJson).filter((cta): cta is { label: string; href: string; reason: string } => Boolean(cta)) : []
+  };
+}
+
+function shadowFromJson(value: unknown): RagDetails["shadow"] {
+  const shadow = asRecord(value);
+  if (!shadow) return null;
+  return {
+    attempted: booleanValue(shadow.attempted),
+    available: booleanValue(shadow.available),
+    topSourceChanged: booleanValue(shadow.topSourceChanged),
+    lexicalTopSourceId: stringOrNull(shadow.lexicalTopSourceId),
+    shadowHybridTopSourceId: stringOrNull(shadow.shadowHybridTopSourceId),
+    semanticCandidateCount: numberValue(shadow.semanticCandidateCount),
+    durationMs: numberValue(shadow.durationMs),
+    fallbackCategory: stringOrNull(shadow.fallbackCategory)
   };
 }
 

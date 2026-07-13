@@ -37,3 +37,8 @@ RAG retrieval kalitesi sentetik fixture setiyle regression gate'e bağlanmışt�
 
 ## 7. Sonraki Adımlar
 Sıradaki güvenli AI/RAG fazı, pgvector migration/backfill tasarımının onaylanması ve staging üzerinde shadow evaluation planının hazırlanmasıdır. Bunun yanında production staging için PostgreSQL migration ve env seti doğrulanmalı, gerçek storage bucket ve SMTP bilgileri güvenli biçimde bağlanmalı, WhatsApp provider seçimi yapılmalı, mevcut AI RAG kalite seti production içerikle genişletilmeli, OpenAI provider production doğrulaması yapılmalı ve KVKK/çerez/kullanım metinleri avukat onayından geçirilmelidir.
+
+## 8. 2026-07-14 Durum Guncellemesi
+pgvector semantic shadow storage fazinda PostgreSQL-only migration dosyasi, `KnowledgeChunkEmbedding` schema temsili, semantic store repository, shadow retrieval wrapper, deterministik content hash ve dry-run backfill planlayici hazirlandi. Local SQLite schema degismedi; production DB, Supabase, OpenAI embedding ve gercek backfill calistirilmadi.
+
+Siralama olarak bir sonraki guvenli faz, disposable veya staging PostgreSQL + pgvector ortaminda migration smoke testi ve kucuk shadow evaluation planidir. Bu faz migration uygulama riski tasir, bu nedenle production disi ve geri alinabilir ortam sarttir.
