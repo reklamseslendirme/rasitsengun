@@ -335,7 +335,10 @@ async function publishServiceAreaDraft(draft: DraftWithRelations, actorId: strin
     : await db.serviceArea.create({ data: payload });
 
   await audit(actorId, "aiContent.draft.publishToServiceArea", "ServiceArea", item.id, { draftId: draft.id });
-  return { targetId: item.id, entityType: "ServiceArea", paths: ["/hizmet-alanlari", `/hizmet-alanlari/${slug}`] };
+  const canonicalSlug = canonicalRouteSlugForService(slug);
+  const paths = ["/hizmet-alanlari", `/hizmet-alanlari/${slug}`];
+  if (canonicalSlug !== slug) paths.push(`/hizmet-alanlari/${canonicalSlug}`);
+  return { targetId: item.id, entityType: "ServiceArea", paths };
 }
 
 async function publishArticleDraft(draft: DraftWithRelations, actorId: string): Promise<PublishResult> {
