@@ -173,7 +173,15 @@ type RagDetails = {
   status: string;
   sourceCount: number;
   provider: string;
+  generationMode: string;
+  model: string | null;
+  providerConfigured: boolean;
+  providerUsed: string;
   fallbackReason: string | null;
+  providerErrorCategory: string | null;
+  durationMs: number;
+  needsHumanReview: boolean;
+  riskLevel: string;
   sources: RagSource[];
   ctas: Array<{ label: string; href: string; reason: string }>;
 };
@@ -187,9 +195,17 @@ function RagDetailsPanel({ details }: { details: RagDetails }) {
           {details.status === "FOUND" ? "Kaynaklı" : "Kaynak yok"}
         </StatusPill>
         <StatusPill tone="muted">{providerLabel(details.provider)}</StatusPill>
+        <StatusPill tone="muted">{generationModeLabel(details.generationMode)}</StatusPill>
       </div>
       <div className="mt-3 grid gap-2 text-muted-foreground md:grid-cols-2">
         <p><strong>Kaynak sayısı:</strong> {details.sourceCount}</p>
+        <p><strong>Model:</strong> {details.model ?? "-"}</p>
+        <p><strong>Provider hazır:</strong> {details.providerConfigured ? "Evet" : "Hayır"}</p>
+        <p><strong>Provider kullanımı:</strong> {details.providerUsed}</p>
+        <p><strong>İnsan incelemesi:</strong> {details.needsHumanReview ? "Gerekli" : "Standart"}</p>
+        <p><strong>Risk:</strong> {details.riskLevel}</p>
+        <p><strong>Süre:</strong> {details.durationMs} ms</p>
+        <p><strong>Hata kategorisi:</strong> {details.providerErrorCategory ?? "-"}</p>
         <p><strong>Fallback:</strong> {fallbackLabel(details.fallbackReason)}</p>
       </div>
       {details.sources.length ? (
@@ -229,7 +245,15 @@ function getRagDetails(value: unknown): RagDetails | null {
     status: stringValue(rag.status, "UNKNOWN"),
     sourceCount: numberValue(rag.sourceCount),
     provider: stringValue(providerStatus?.effectiveProvider, "unknown"),
+    generationMode: stringValue(rag.generationMode ?? providerStatus?.generationMode, "unknown"),
+    model: stringOrNull(rag.model ?? providerStatus?.model),
+    providerConfigured: booleanValue(rag.providerConfigured ?? providerStatus?.providerConfigured),
+    providerUsed: stringValue(rag.providerUsed ?? providerStatus?.providerUsed, "none"),
     fallbackReason: stringOrNull(providerStatus?.fallbackReason),
+    providerErrorCategory: stringOrNull(rag.providerErrorCategory ?? providerStatus?.providerErrorCategory),
+    durationMs: numberValue(rag.durationMs ?? providerStatus?.durationMs),
+    needsHumanReview: booleanValue(rag.needsHumanReview ?? providerStatus?.needsHumanReview),
+    riskLevel: stringValue(rag.riskLevel ?? providerStatus?.riskLevel, "-"),
     sources: Array.isArray(rag.sources) ? rag.sources.map(sourceFromJson).filter((source): source is RagSource => Boolean(source)) : [],
     ctas: Array.isArray(rag.ctas) ? rag.ctas.map(ctaFromJson).filter((cta): cta is { label: string; href: string; reason: string } => Boolean(cta)) : []
   };
@@ -275,16 +299,39 @@ function numberValue(value: unknown) {
   return typeof value === "number" && Number.isFinite(value) ? value : 0;
 }
 
+function booleanValue(value: unknown) {
+  return typeof value === "boolean" ? value : false;
+}
+
 function providerLabel(value: string) {
+  if (value === "openai") return "OpenAI";
   if (value === "knowledge_center_grounded") return "Bilgi merkezi";
+  if (value === "knowledge_center_deterministic") return "Bilgi merkezi";
+  if (value === "safe_provider_fallback") return "Güvenli provider fallback";
   if (value === "safe_no_source_fallback") return "Güvenli fallback";
   return value;
+}
+
+function generationModeLabel(value: string) {
+  const labels: Record<string, string> = {
+    provider: "Provider",
+    presentation: "Presentation",
+    fallback: "Fallback"
+  };
+  return labels[value] ?? value;
 }
 
 function fallbackLabel(value: string | null) {
   const labels: Record<string, string> = {
     presentation_mode_deterministic_reply: "Sunum modu deterministik cevap",
     no_eligible_knowledge_sources: "Uygun kaynak bulunamadı",
+    provider_not_openai: "Provider OpenAI değil",
+    assistant_generation_disabled: "Asistan generation kapalı",
+    rag_disabled: "RAG kapalı",
+    missing_credential: "OpenAI credential yok",
+    decrypt_failed: "Credential çözülemedi",
+    provider_error: "Provider hatası",
+    invalid_provider_response: "Provider cevabı geçersiz",
     openai_assistant_generation_prepared_but_not_enabled_in_this_phase: "OpenAI çağrısı bu fazda kapalı",
     openai_credential_missing: "OpenAI credential yok"
   };

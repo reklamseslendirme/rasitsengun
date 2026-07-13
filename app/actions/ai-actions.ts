@@ -53,7 +53,18 @@ export async function submitAIAssistantAction(input: z.infer<typeof aiRequestSch
     ...qualification,
     rag: {
       status: response.retrieval.status,
+      ragStatus: response.retrieval.status,
+      generationMode: response.providerStatus.generationMode,
+      providerConfigured: response.providerStatus.providerConfigured,
+      providerUsed: response.providerStatus.providerUsed,
+      model: response.providerStatus.model,
       sourceCount: response.sources.length,
+      usedSourceIds: response.providerStatus.usedSourceIds,
+      fallbackReason: response.providerStatus.fallbackReason,
+      providerErrorCategory: response.providerStatus.providerErrorCategory,
+      durationMs: response.providerStatus.durationMs,
+      needsHumanReview: response.providerStatus.needsHumanReview,
+      riskLevel: response.providerStatus.riskLevel,
       queryTerms: response.retrieval.queryTerms,
       sources: response.sources,
       ctas: response.ctas,
@@ -99,7 +110,11 @@ export async function submitAIAssistantAction(input: z.infer<typeof aiRequestSch
       qualificationScore: qualification.qualificationScore,
       ragStatus: response.retrieval.status,
       ragSourceCount: response.sources.length,
-      assistantProvider: response.providerStatus.effectiveProvider
+      assistantProvider: response.providerStatus.effectiveProvider,
+      generationMode: response.providerStatus.generationMode,
+      providerUsed: response.providerStatus.providerUsed,
+      providerErrorCategory: response.providerStatus.providerErrorCategory,
+      durationMs: response.providerStatus.durationMs
     }
   });
 

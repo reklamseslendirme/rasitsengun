@@ -10,8 +10,8 @@ Kod tabanı lint, typecheck ve build seviyesinde sağlıklı görünmektedir. An
 Teknik borçlar fazlara bölünerek kapatılmalı; her risk için owner, öncelik, kabul kriteri ve test yöntemi belirlenmelidir. Production'a yalnızca doğrulanmış, izlenebilir ve geri alınabilir değişiklikler çıkmalıdır.
 
 ## 4. Ana Modüller
-- OpenAI: credential/ayar altyapısı hazır; gerçek cevap üretimi henüz kapalı.
-- RAG: Hukuk Bilgi Merkezi chunk'larıyla deterministik kaynaklı retrieval var; pgvector/semantic embedding yok.
+- OpenAI: credential/ayar altyapısı ve provider-backed grounded generation hazır; production provider doğrulaması eksik.
+- RAG: Hukuk Bilgi Merkezi chunk'larıyla kaynaklı retrieval ve güvenli generation var; pgvector/semantic embedding yok.
 - Upload: local davranış korunur, production için S3/R2/MinIO provider altyapısı hazır; gerçek bucket doğrulaması eksik.
 - PostgreSQL: canlı/staging test tamamlanmadı.
 - KVKK metinleri: placeholder.
@@ -32,4 +32,4 @@ Risklerin çoğu veri akışında ortaya çıkar: kullanıcı kişisel veri gön
 - Bildirim entegrasyonu olmadığı için kaçan lead.
 
 ## 7. Sonraki Adımlar
-P0 riskler: KVKK, production secrets, PostgreSQL staging, gerçek storage bucket doğrulaması, RBAC audit. P1 riskler: gerçek OpenAI generation, pgvector/embedding, OCR, WhatsApp, mail worker/cron, E2E, monitoring. P2 riskler: SEO intelligence, advanced analytics, SaaS readiness.
+P0 riskler: KVKK, production secrets, PostgreSQL staging, gerçek storage bucket doğrulaması, RBAC audit. P1 riskler: OpenAI production doğrulaması, RAG kalite test seti, pgvector/embedding, OCR, WhatsApp, mail worker/cron, E2E, monitoring. P2 riskler: SEO intelligence, advanced analytics, SaaS readiness.

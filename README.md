@@ -192,13 +192,14 @@ Staging deploy sonrası şu URL'leri kontrol edin:
 - OpenAI kullanımı açılmadan önce `Admin > AI Ayarları` ekranından bağlantı testi yapılmalıdır.
 - Mock provider aktifken OpenAI isteği gönderilmez; içerik üretimi ve public AI asistan varsayılan olarak mock/beta modunda kalır.
 
-### AI Asistan RAG Akışı
+### AI Asistan RAG ve Provider-backed Generation
 
 - Public `/ai-asistan` formu Hukuk Bilgi Merkezi kaynaklarını kullanarak kaynaklı ön değerlendirme üretir.
 - Retrieval yalnızca yayınlanmış, AI/asistan/RAG kullanımı açık, `INDEXED` durumundaki aktif `KnowledgeDocument` chunk'larını kullanır.
-- Kaynak bulunamazsa genel model bilgisinden kesin hukuki cevap üretilmez; kullanıcı ön görüşme, randevu, iletişim veya belge yükleme akışına yönlendirilir.
-- RAG kaynak özeti ve fallback nedeni mevcut `AIConversation.qualification` JSON alanında tutulur ve `Admin > AI Görüşmeleri` ekranında görünür.
-- Bu faz için yeni env değişkeni gerekmez. Gerçek OpenAI cevap üretimi, pgvector/embedding ve OCR ayrı fazlarda açılmalıdır.
+- Kaynak bulunursa ve `Admin > AI Ayarları` tarafında OpenAI provider, asistan ve RAG açık + credential kayıtlı ise cevap OpenAI provider üzerinden yalnızca getirilen kaynak bağlamına bağlı üretilir.
+- Kaynak yoksa, provider hazır değilse, presentation mode aktifse veya provider cevabı güvenlik kontrolünden geçmezse genel model bilgisinden kesin hukuki cevap üretilmez; güvenli fallback ve anlamlı CTA gösterilir.
+- RAG kaynak özeti, generation modu, model, provider/fallback nedeni, süre, risk ve insan incelemesi ihtiyacı mevcut `AIConversation.qualification` JSON alanında tutulur ve `Admin > AI Görüşmeleri` ekranında görünür.
+- Bu faz için yeni env değişkeni gerekmez. Production provider doğrulaması, pgvector/embedding, OCR ve RAG kalite test seti ayrı fazlarda tamamlanmalıdır.
 
 ### E-posta Provider Altyapısı
 

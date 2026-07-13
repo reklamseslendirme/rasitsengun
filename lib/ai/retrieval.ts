@@ -14,6 +14,7 @@ export const LEGAL_RETRIEVAL_CONFIG = {
 
 export type LegalKnowledgeSource = {
   documentId: string;
+  chunkId: string;
   title: string;
   slug: string;
   heading: string | null;
@@ -133,6 +134,7 @@ export async function retrieveLegalKnowledge(input: { category: string; message:
 
     selected.push({
       documentId: item.document.id,
+      chunkId: item.chunk.id,
       title: item.document.title,
       slug: item.document.slug,
       heading: item.chunk.heading,
