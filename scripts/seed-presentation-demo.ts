@@ -347,7 +347,7 @@ async function seedAiConversations(clients: number, leads: number, appointments:
         hasDeadlineRisk: index === 2,
         consentAccepted: true,
         status: index === 4 ? "closed" : "open",
-        internalNote: `${DEMO_MARKER} - Sunum için mock AI görüşmesi.`,
+        internalNote: `${DEMO_MARKER} - Sunum için kurgusal AI ön görüşmesi.`,
         leadId: ids.leads[index],
         appointmentId: index < 3 ? ids.appointments[index] : null,
         leadScore: ["high", "medium", "high", "low", "medium"][index],
