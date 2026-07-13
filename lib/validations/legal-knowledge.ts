@@ -22,7 +22,8 @@ export const knowledgeSourceTypes = [
   "OTHER"
 ] as const;
 
-export const processingStatuses = ["pending", "ready", "failed", "disabled"] as const;
+export const indexStatuses = ["NOT_INDEXED", "INDEXING", "INDEXED", "FAILED", "STALE"] as const;
+export const embeddingStatuses = ["NOT_STARTED", "PENDING"] as const;
 
 export const knowledgeCategoryAdminSchema = z.object({
   id: optionalId,
@@ -64,8 +65,8 @@ export const knowledgeDocumentAdminSchema = z.object({
   assistantUsable: checkbox.default(false),
   ragUsable: checkbox.default(false),
   isPublished: checkbox.default(false),
-  embeddingStatus: z.enum(processingStatuses).default("pending"),
-  indexStatus: z.enum(processingStatuses).default("pending"),
+  embeddingStatus: z.enum(embeddingStatuses).default("NOT_STARTED"),
+  indexStatus: z.enum(indexStatuses).default("NOT_INDEXED"),
   tokenCount: z.coerce.number().int().min(0).max(1_000_000).default(0),
   chunkCount: z.coerce.number().int().min(0).max(100_000).default(0),
   lastIndexedAt: optionalText(40),

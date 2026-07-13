@@ -5,6 +5,14 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { auth, type SessionPayload } from "@/lib/auth/session";
 import { db } from "@/lib/db/prisma";
+import {
+  KNOWLEDGE_EMBEDDING_STATUS,
+  KNOWLEDGE_INDEX_STATUS,
+  indexKnowledgeDocument as runIndexKnowledgeDocument,
+  previewDocumentChunks,
+  reindexKnowledgeDocument as runReindexKnowledgeDocument,
+  removeDocumentFromIndex
+} from "@/lib/knowledge/indexing";
 import { writeAuditLog } from "@/lib/security/audit";
 import {
   dateOrNull,
@@ -211,7 +219,9 @@ export async function upsertKnowledgeDocumentAction(formData: FormData) {
         ? await tx.knowledgeDocument.findUnique({ where: { id: parsed.data.id } })
         : null;
       const isPublisher = canPublishKnowledge(session.role);
-      const isPublished = isPublisher ? parsed.data.isPublished : false;
+      const isPublished = isPublisher ? parsed.data.isPublished : existing?.isPublished ?? false;
+      const nextContent = cleanRequired(parsed.data.content, 50000);
+      const contentChanged = Boolean(existing && existing.content !== nextContent);
       const approvalReset = !isPublisher && existing
         ? { approvedById: null, approvedAt: null }
         : {};
@@ -220,7 +230,7 @@ export async function upsertKnowledgeDocumentAction(formData: FormData) {
         title: cleanRequired(parsed.data.title, 220),
         slug: parsed.data.slug,
         summary: clean(parsed.data.summary, 2500),
-        content: cleanRequired(parsed.data.content, 50000),
+        content: nextContent,
         sourceType: parsed.data.sourceType as KnowledgeSourceType,
         sourceName: clean(parsed.data.sourceName, 200),
         sourceUrl: clean(parsed.data.sourceUrl, 500),
@@ -234,8 +244,8 @@ export async function upsertKnowledgeDocumentAction(formData: FormData) {
         assistantUsable: parsed.data.assistantUsable,
         ragUsable: parsed.data.ragUsable,
         isPublished,
-        embeddingStatus: parsed.data.embeddingStatus,
-        indexStatus: parsed.data.indexStatus,
+        embeddingStatus: contentChanged ? KNOWLEDGE_EMBEDDING_STATUS.NOT_STARTED : parsed.data.embeddingStatus,
+        indexStatus: contentChanged ? KNOWLEDGE_INDEX_STATUS.STALE : parsed.data.indexStatus,
         tokenCount: parsed.data.tokenCount,
         chunkCount: parsed.data.chunkCount,
         lastIndexedAt: dateOrNull(parsed.data.lastIndexedAt),
@@ -265,6 +275,73 @@ export async function upsertKnowledgeDocumentAction(formData: FormData) {
 
   revalidatePath(KNOWLEDGE_PATH);
   redirect(withMessage(returnPath, "success", parsed.data.id ? "updated" : "created"));
+}
+
+export async function previewKnowledgeDocumentChunksAction(formData: FormData) {
+  const session = await requireKnowledgeAccess();
+  const parsed = knowledgeIdActionSchema.safeParse(toObject(formData));
+  const returnPath = safeReturnPath(String(formData.get("returnPath") ?? ""), `${KNOWLEDGE_PATH}?tab=documents`);
+  if (!parsed.success) redirect(withMessage(returnPath, "error", "validation"));
+
+  try {
+    const chunks = await previewDocumentChunks(parsed.data.id);
+    await audit(session, "knowledge.index.previewed", "KnowledgeDocument", parsed.data.id, {
+      chunkCount: chunks.length,
+      tokenCount: chunks.reduce((sum, chunk) => sum + chunk.tokenCount, 0)
+    });
+  } catch {
+    redirect(withMessage(returnPath, "error", "save"));
+  }
+
+  redirect(withMessage(`${KNOWLEDGE_PATH}?tab=documents&preview=${encodeURIComponent(parsed.data.id)}`, "success", "preview"));
+}
+
+export async function indexKnowledgeDocumentAction(formData: FormData) {
+  const session = await requireKnowledgePublisher();
+  const parsed = knowledgeIdActionSchema.safeParse(toObject(formData));
+  const returnPath = safeReturnPath(String(formData.get("returnPath") ?? ""), `${KNOWLEDGE_PATH}?tab=documents`);
+  if (!parsed.success) redirect(withMessage(returnPath, "error", "validation"));
+
+  try {
+    await runIndexKnowledgeDocument(parsed.data.id, session.sub);
+  } catch {
+    redirect(withMessage(returnPath, "error", "save"));
+  }
+
+  revalidatePath(KNOWLEDGE_PATH);
+  redirect(withMessage(returnPath, "success", "status"));
+}
+
+export async function reindexKnowledgeDocumentAction(formData: FormData) {
+  const session = await requireKnowledgePublisher();
+  const parsed = knowledgeIdActionSchema.safeParse(toObject(formData));
+  const returnPath = safeReturnPath(String(formData.get("returnPath") ?? ""), `${KNOWLEDGE_PATH}?tab=documents`);
+  if (!parsed.success) redirect(withMessage(returnPath, "error", "validation"));
+
+  try {
+    await runReindexKnowledgeDocument(parsed.data.id, session.sub);
+  } catch {
+    redirect(withMessage(returnPath, "error", "save"));
+  }
+
+  revalidatePath(KNOWLEDGE_PATH);
+  redirect(withMessage(returnPath, "success", "status"));
+}
+
+export async function removeKnowledgeDocumentIndexAction(formData: FormData) {
+  const session = await requireKnowledgePublisher();
+  const parsed = knowledgeIdActionSchema.safeParse(toObject(formData));
+  const returnPath = safeReturnPath(String(formData.get("returnPath") ?? ""), `${KNOWLEDGE_PATH}?tab=documents`);
+  if (!parsed.success) redirect(withMessage(returnPath, "error", "validation"));
+
+  try {
+    await removeDocumentFromIndex(parsed.data.id, session.sub);
+  } catch {
+    redirect(withMessage(returnPath, "error", "save"));
+  }
+
+  revalidatePath(KNOWLEDGE_PATH);
+  redirect(withMessage(returnPath, "success", "status"));
 }
 
 export async function approveKnowledgeDocumentAction(formData: FormData) {

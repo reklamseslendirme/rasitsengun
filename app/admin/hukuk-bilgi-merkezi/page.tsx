@@ -6,12 +6,18 @@ import {
   archiveKnowledgeCategoryAction,
   archiveKnowledgeDocumentAction,
   archiveKnowledgeTagAction,
+  indexKnowledgeDocumentAction,
+  previewKnowledgeDocumentChunksAction,
+  reindexKnowledgeDocumentAction,
+  removeKnowledgeDocumentIndexAction,
   upsertKnowledgeCategoryAction,
   upsertKnowledgeDocumentAction,
   upsertKnowledgeTagAction
 } from "@/app/actions/legal-knowledge-actions";
 import { auth } from "@/lib/auth/session";
 import { db } from "@/lib/db/prisma";
+import type { KnowledgeChunkPreview } from "@/lib/knowledge/chunking";
+import { previewDocumentChunks } from "@/lib/knowledge/indexing";
 import { buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
@@ -33,7 +39,7 @@ import {
   formatDate,
   queryValue
 } from "@/components/admin/crm-ui";
-import { knowledgeSourceTypes, processingStatuses } from "@/lib/validations/legal-knowledge";
+import { embeddingStatuses, indexStatuses, knowledgeSourceTypes } from "@/lib/validations/legal-knowledge";
 
 export const dynamic = "force-dynamic";
 
@@ -47,7 +53,7 @@ type DocumentItem = Prisma.KnowledgeDocumentGetPayload<{
     createdBy: { select: { name: true; email: true } };
     approvedBy: { select: { name: true; email: true } };
     tags: { include: { tag: true } };
-    _count: { select: { revisions: true } };
+    _count: { select: { revisions: true; chunks: true } };
   };
 }>;
 
@@ -83,9 +89,11 @@ export default async function LegalKnowledgeCenterPage({ searchParams }: PagePro
 
   const activeTab = parseTab(queryValue(query, "tab"));
   const editId = queryValue(query, "edit");
+  const previewId = queryValue(query, "preview");
   const canEdit = ["SUPER_ADMIN", "ADMIN", "EDITOR"].includes(session.role);
   const canPublish = ["SUPER_ADMIN", "ADMIN"].includes(session.role);
   const canApprove = ["SUPER_ADMIN", "ADMIN", "LAWYER"].includes(session.role);
+  const canIndex = ["SUPER_ADMIN", "ADMIN"].includes(session.role);
 
   const [categories, tags, documents] = await Promise.all([
     db.knowledgeCategory.findMany({
@@ -105,7 +113,7 @@ export default async function LegalKnowledgeCenterPage({ searchParams }: PagePro
         createdBy: { select: { name: true, email: true } },
         approvedBy: { select: { name: true, email: true } },
         tags: { include: { tag: true } },
-        _count: { select: { revisions: true } }
+        _count: { select: { revisions: true, chunks: true } }
       },
       orderBy: { updatedAt: "desc" },
       take: 100
@@ -115,6 +123,8 @@ export default async function LegalKnowledgeCenterPage({ searchParams }: PagePro
   const editingCategory = activeTab === "categories" ? categories.find((category) => category.id === editId) : undefined;
   const editingTag = activeTab === "tags" ? tags.find((tag) => tag.id === editId) : undefined;
   const editingDocument = activeTab === "documents" ? documents.find((document) => document.id === editId) : undefined;
+  const previewDocument = activeTab === "documents" ? documents.find((document) => document.id === previewId) : undefined;
+  const previewChunks = previewDocument ? await previewDocumentChunks(previewDocument.id).catch(() => []) : [];
 
   return (
     <div className="space-y-6">
@@ -131,9 +141,12 @@ export default async function LegalKnowledgeCenterPage({ searchParams }: PagePro
           categories={categories}
           tags={tags}
           editingDocument={editingDocument}
+          previewDocument={previewDocument}
+          previewChunks={previewChunks}
           canEdit={canEdit}
           canApprove={canApprove}
           canPublish={canPublish}
+          canIndex={canIndex}
         />
       ) : activeTab === "categories" ? (
         <CategoriesTab categories={categories} editingCategory={editingCategory} canEdit={canEdit} canPublish={canPublish} />
@@ -165,90 +178,113 @@ function DocumentsTab({
   categories,
   tags,
   editingDocument,
+  previewDocument,
+  previewChunks,
   canEdit,
   canApprove,
-  canPublish
+  canPublish,
+  canIndex
 }: {
   documents: DocumentItem[];
   categories: CategoryItem[];
   tags: TagItem[];
   editingDocument?: DocumentItem;
+  previewDocument?: DocumentItem;
+  previewChunks: KnowledgeChunkPreview[];
   canEdit: boolean;
   canApprove: boolean;
   canPublish: boolean;
+  canIndex: boolean;
 }) {
   return (
-    <div className="grid gap-6 xl:grid-cols-[0.95fr_1.05fr]">
-      {canEdit ? (
-        <FormCard title={editingDocument ? "Belgeyi düzenle" : "Yeni belge"} description="Bu fazda embedding, OCR veya retrieval çalışmaz; yalnızca kaynak veri kaydı hazırlanır.">
-          <DocumentForm item={editingDocument} categories={categories} tags={tags} canPublish={canPublish} />
-        </FormCard>
-      ) : (
-        <FormCard title="Onay yetkisi" description="LAWYER rolü belge oluşturmaz; uygun kayıtları onaylar.">
-          <p className="text-sm text-muted-foreground">Listeden onay bekleyen bilgi kayıtlarını inceleyebilirsiniz.</p>
-        </FormCard>
-      )}
+    <div className="space-y-6">
+      <div className="grid gap-6 xl:grid-cols-[0.95fr_1.05fr]">
+        {canEdit ? (
+          <FormCard title={editingDocument ? "Belgeyi düzenle" : "Yeni belge"} description="Bu fazda embedding, OCR veya retrieval çalışmaz; yalnızca kaynak veri kaydı hazırlanır.">
+            <DocumentForm item={editingDocument} categories={categories} tags={tags} canPublish={canPublish} />
+          </FormCard>
+        ) : (
+          <FormCard title="Onay yetkisi" description="LAWYER rolü belge oluşturmaz; uygun kayıtları onaylar.">
+            <p className="text-sm text-muted-foreground">Listeden onay bekleyen bilgi kayıtlarını inceleyebilirsiniz.</p>
+          </FormCard>
+        )}
 
-      <FormCard title="Belgeler" description={`${documents.length} aktif belge listeleniyor.`}>
-        <ResponsiveTable>
-          <thead>
-            <tr>
-              <Th>Belge</Th>
-              <Th>Kaynak</Th>
-              <Th>Kullanım</Th>
-              <Th>Durum</Th>
-              <Th>Revizyon</Th>
-              <Th>İşlem</Th>
-            </tr>
-          </thead>
-          <tbody>
-            {documents.length ? (
-              documents.map((document) => (
-                <tr key={document.id}>
-                  <Td>
-                    <div className="font-medium">{document.title}</div>
-                    <div className="text-xs text-muted-foreground">{document.slug}</div>
-                    <div className="mt-1 flex flex-wrap gap-1">
-                      {document.tags.map(({ tag }) => <StatusPill key={tag.id} tone="muted">{tag.name}</StatusPill>)}
-                    </div>
-                  </Td>
-                  <Td>
-                    <div>{sourceTypeLabels[document.sourceType]}</div>
-                    <div className="text-xs text-muted-foreground">{document.category?.name ?? "Kategori yok"}</div>
-                  </Td>
-                  <Td>
-                    <div className="grid gap-1 text-xs text-muted-foreground">
-                      <span>AI: {yesNo(document.aiUsable)}</span>
-                      <span>SEO: {yesNo(document.seoUsable)}</span>
-                      <span>Asistan: {yesNo(document.assistantUsable)}</span>
-                      <span>RAG: {yesNo(document.ragUsable)}</span>
-                    </div>
-                  </Td>
-                  <Td>
-                    <div className="grid gap-1">
-                      <StatusPill tone={document.isPublished ? "default" : "warning"}>{document.isPublished ? "Yayında" : "Taslak"}</StatusPill>
-                      <StatusPill tone={document.approvedById ? "default" : "muted"}>{document.approvedById ? "Onaylı" : "Onay bekliyor"}</StatusPill>
-                    </div>
-                  </Td>
-                  <Td>
-                    <div>{document._count.revisions}</div>
-                    <div className="text-xs text-muted-foreground">{formatDate(document.updatedAt)}</div>
-                  </Td>
-                  <Td>
-                    <div className="flex flex-wrap gap-2">
-                      {canEdit ? <Link href={`/admin/hukuk-bilgi-merkezi?tab=documents&edit=${document.id}`} className={buttonVariants({ variant: "outline", size: "sm" })}>Düzenle</Link> : null}
-                      {canApprove ? <InlineAction action={approveKnowledgeDocumentAction} id={document.id} returnPath="/admin/hukuk-bilgi-merkezi?tab=documents" label="Onayla" /> : null}
-                      {canPublish ? <InlineAction action={archiveKnowledgeDocumentAction} id={document.id} returnPath="/admin/hukuk-bilgi-merkezi?tab=documents" label="Arşivle" /> : null}
-                    </div>
-                  </Td>
-                </tr>
-              ))
-            ) : (
-              <EmptyRow colSpan={6} />
-            )}
-          </tbody>
-        </ResponsiveTable>
-      </FormCard>
+        <FormCard title="Belgeler" description={`${documents.length} aktif belge listeleniyor.`}>
+          <ResponsiveTable>
+            <thead>
+              <tr>
+                <Th>Belge</Th>
+                <Th>Kaynak</Th>
+                <Th>Kullanım</Th>
+                <Th>Durum</Th>
+                <Th>İndeks</Th>
+                <Th>Revizyon</Th>
+                <Th>İşlem</Th>
+              </tr>
+            </thead>
+            <tbody>
+              {documents.length ? (
+                documents.map((document) => (
+                  <tr key={document.id}>
+                    <Td>
+                      <div className="font-medium">{document.title}</div>
+                      <div className="text-xs text-muted-foreground">{document.slug}</div>
+                      <div className="mt-1 flex flex-wrap gap-1">
+                        {document.tags.map(({ tag }) => <StatusPill key={tag.id} tone="muted">{tag.name}</StatusPill>)}
+                      </div>
+                    </Td>
+                    <Td>
+                      <div>{sourceTypeLabels[document.sourceType]}</div>
+                      <div className="text-xs text-muted-foreground">{document.category?.name ?? "Kategori yok"}</div>
+                    </Td>
+                    <Td>
+                      <div className="grid gap-1 text-xs text-muted-foreground">
+                        <span>AI: {yesNo(document.aiUsable)}</span>
+                        <span>SEO: {yesNo(document.seoUsable)}</span>
+                        <span>Asistan: {yesNo(document.assistantUsable)}</span>
+                        <span>RAG: {yesNo(document.ragUsable)}</span>
+                      </div>
+                    </Td>
+                    <Td>
+                      <div className="grid gap-1">
+                        <StatusPill tone={document.isPublished ? "default" : "warning"}>{document.isPublished ? "Yayında" : "Taslak"}</StatusPill>
+                        <StatusPill tone={document.approvedById ? "default" : "muted"}>{document.approvedById ? "Onaylı" : "Onay bekliyor"}</StatusPill>
+                      </div>
+                    </Td>
+                    <Td>
+                      <div className="grid gap-1 text-xs text-muted-foreground">
+                        <StatusPill tone={indexTone(document.indexStatus)}>{displayStatus(document.indexStatus)}</StatusPill>
+                        <span>{document.chunkCount} chunk / {document.tokenCount} token</span>
+                        <span>Embedding: {displayStatus(document.embeddingStatus)}</span>
+                        <span>{document.lastIndexedAt ? formatDate(document.lastIndexedAt) : "İndeks yok"}</span>
+                      </div>
+                    </Td>
+                    <Td>
+                      <div>{document._count.revisions}</div>
+                      <div className="text-xs text-muted-foreground">{formatDate(document.updatedAt)}</div>
+                    </Td>
+                    <Td>
+                      <div className="flex flex-wrap gap-2">
+                        {canEdit ? <Link href={`/admin/hukuk-bilgi-merkezi?tab=documents&edit=${document.id}`} className={buttonVariants({ variant: "outline", size: "sm" })}>Düzenle</Link> : null}
+                        <InlineAction action={previewKnowledgeDocumentChunksAction} id={document.id} returnPath="/admin/hukuk-bilgi-merkezi?tab=documents" label="Önizle" />
+                        {canIndex ? <InlineAction action={indexKnowledgeDocumentAction} id={document.id} returnPath="/admin/hukuk-bilgi-merkezi?tab=documents" label="İndeksle" /> : null}
+                        {canIndex ? <InlineAction action={reindexKnowledgeDocumentAction} id={document.id} returnPath="/admin/hukuk-bilgi-merkezi?tab=documents" label="Yeniden" /> : null}
+                        {canIndex ? <InlineAction action={removeKnowledgeDocumentIndexAction} id={document.id} returnPath="/admin/hukuk-bilgi-merkezi?tab=documents" label="Çıkar" /> : null}
+                        {canApprove ? <InlineAction action={approveKnowledgeDocumentAction} id={document.id} returnPath="/admin/hukuk-bilgi-merkezi?tab=documents" label="Onayla" /> : null}
+                        {canPublish ? <InlineAction action={archiveKnowledgeDocumentAction} id={document.id} returnPath="/admin/hukuk-bilgi-merkezi?tab=documents" label="Arşivle" /> : null}
+                      </div>
+                    </Td>
+                  </tr>
+                ))
+              ) : (
+                <EmptyRow colSpan={7} />
+              )}
+            </tbody>
+          </ResponsiveTable>
+        </FormCard>
+      </div>
+
+      {previewDocument ? <ChunkPreviewPanel document={previewDocument} chunks={previewChunks} /> : null}
     </div>
   );
 }
@@ -409,13 +445,13 @@ function DocumentForm({ item, categories, tags, canPublish }: { item?: DocumentI
           <Input name="version" defaultValue={item?.version ?? "v1"} />
         </Field>
         <Field label="Embedding durumu">
-          <Select name="embeddingStatus" defaultValue={item?.embeddingStatus ?? "pending"}>
-            {processingStatuses.map((status) => <option key={status} value={status}>{status}</option>)}
+          <Select name="embeddingStatus" defaultValue={embeddingStatusValue(item?.embeddingStatus)}>
+            {embeddingStatuses.map((status) => <option key={status} value={status}>{status}</option>)}
           </Select>
         </Field>
         <Field label="Index durumu">
-          <Select name="indexStatus" defaultValue={item?.indexStatus ?? "pending"}>
-            {processingStatuses.map((status) => <option key={status} value={status}>{status}</option>)}
+          <Select name="indexStatus" defaultValue={indexStatusValue(item?.indexStatus)}>
+            {indexStatuses.map((status) => <option key={status} value={status}>{status}</option>)}
           </Select>
         </Field>
       </div>
@@ -514,10 +550,62 @@ function InlineAction({ action, id, returnPath, label }: { action: (formData: Fo
   );
 }
 
+function ChunkPreviewPanel({ document, chunks }: { document: DocumentItem; chunks: KnowledgeChunkPreview[] }) {
+  return (
+    <FormCard title="Chunk önizleme" description={`${document.title} için deterministik parça önizlemesi. Veritabanına chunk yazılmaz.`}>
+      <ResponsiveTable>
+        <thead>
+          <tr>
+            <Th>Sıra</Th>
+            <Th>Başlık</Th>
+            <Th>Karakter</Th>
+            <Th>Token</Th>
+            <Th>İçerik</Th>
+          </tr>
+        </thead>
+        <tbody>
+          {chunks.length ? (
+            chunks.map((chunk) => (
+              <tr key={chunk.contentHash}>
+                <Td>{chunk.chunkIndex + 1}</Td>
+                <Td>{chunk.heading ?? "-"}</Td>
+                <Td>{chunk.characterCount}</Td>
+                <Td>{chunk.tokenCount}</Td>
+                <Td><div className="line-clamp-3">{chunk.content.slice(0, 280)}</div></Td>
+              </tr>
+            ))
+          ) : (
+            <EmptyRow colSpan={5} />
+          )}
+        </tbody>
+      </ResponsiveTable>
+    </FormCard>
+  );
+}
+
 function parseTab(value: string): KnowledgeTab {
   return tabItems.some((tab) => tab.key === value) ? value as KnowledgeTab : "documents";
 }
 
 function yesNo(value: boolean) {
   return value ? "Evet" : "Hayır";
+}
+
+function indexStatusValue(value?: string | null) {
+  return indexStatuses.includes(value as (typeof indexStatuses)[number]) ? value as (typeof indexStatuses)[number] : "NOT_INDEXED";
+}
+
+function embeddingStatusValue(value?: string | null) {
+  return embeddingStatuses.includes(value as (typeof embeddingStatuses)[number]) ? value as (typeof embeddingStatuses)[number] : "NOT_STARTED";
+}
+
+function displayStatus(value?: string | null) {
+  return value ?? "-";
+}
+
+function indexTone(value?: string | null) {
+  if (value === "INDEXED") return "default";
+  if (value === "FAILED") return "danger";
+  if (value === "STALE" || value === "INDEXING") return "warning";
+  return "muted";
 }

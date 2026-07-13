@@ -698,16 +698,34 @@ model KnowledgeSource {
 
 model KnowledgeChunk {
   id          String          @id @default(cuid())
-  sourceId    String
+  sourceId    String?
+  knowledgeDocumentId String?
+  revisionId  String?
   title       String?
+  heading     String?
   content     String
+  contentHash String          @default("")
   order       Int             @default(0)
+  chunkIndex  Int             @default(0)
   tokenCount  Int?
+  characterCount Int          @default(0)
+  startOffset Int?
+  endOffset   Int?
+  confidenceScore Int         @default(70)
+  sourceType  KnowledgeSourceType @default(OTHER)
+  embeddingStatus String      @default("NOT_STARTED")
+  isActive    Boolean         @default(true)
   embeddingMock Json?
   metadata    Json?
   createdAt   DateTime        @default(now())
   updatedAt   DateTime        @updatedAt
-  source      KnowledgeSource @relation(fields: [sourceId], references: [id], onDelete: Cascade)
+  source      KnowledgeSource? @relation(fields: [sourceId], references: [id], onDelete: Cascade)
+  knowledgeDocument KnowledgeDocument? @relation(fields: [knowledgeDocumentId], references: [id], onDelete: Cascade)
+  revision    KnowledgeRevision? @relation(fields: [revisionId], references: [id], onDelete: SetNull)
+
+  @@unique([knowledgeDocumentId, contentHash])
+  @@index([sourceId])
+  @@index([knowledgeDocumentId, isActive])
 }
 
 model KnowledgeCategory {
@@ -765,6 +783,7 @@ model KnowledgeDocument {
   approvedBy      User?                  @relation("ApprovedKnowledgeDocuments", fields: [approvedById], references: [id], onDelete: SetNull)
   revisions       KnowledgeRevision[]
   tags            KnowledgeDocumentTag[]
+  chunks          KnowledgeChunk[]
 
   @@index([categoryId])
   @@index([sourceType, isPublished])
@@ -797,6 +816,7 @@ model KnowledgeRevision {
   createdAt       DateTime            @default(now())
   document        KnowledgeDocument   @relation(fields: [documentId], references: [id], onDelete: Cascade)
   changedBy       User?               @relation("ChangedKnowledgeRevisions", fields: [changedById], references: [id], onDelete: SetNull)
+  chunks          KnowledgeChunk[]
 
   @@index([documentId, createdAt])
 }
