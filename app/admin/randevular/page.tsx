@@ -48,9 +48,15 @@ export default async function AdminAppointmentsPage({ searchParams }: PageProps)
       orderBy: [{ preferredDate: "asc" }, { preferredTime: "asc" }],
       take: 120
     }),
-    db.user.findMany({ where: { role: { in: ["SUPER_ADMIN", "ADMIN", "LAWYER"] }, isActive: true }, orderBy: { name: "asc" } }),
-    db.user.findMany({ where: { role: "CLIENT" }, orderBy: { name: "asc" }, take: 200 }),
-    db.lead.findMany({ orderBy: { createdAt: "desc" }, take: 200 })
+    db.user.findMany({ where: session.role === "LAWYER" ? { id: session.sub } : { role: { in: ["SUPER_ADMIN", "ADMIN", "LAWYER"] }, isActive: true }, orderBy: { name: "asc" } }),
+    db.user.findMany({
+      where: session.role === "LAWYER"
+        ? { role: "CLIENT", OR: [{ clientCases: { some: { assignedLawyerId: session.sub } } }, { appointments: { some: { assignedLawyerId: session.sub } } }] }
+        : { role: "CLIENT" },
+      orderBy: { name: "asc" },
+      take: 200
+    }),
+    db.lead.findMany({ where: session.role === "LAWYER" ? { assignedUserId: session.sub } : {}, orderBy: { createdAt: "desc" }, take: 200 })
   ]);
   const detailId = queryValue(query, "detail");
   const editing = appointments.find((appointment) => appointment.id === detailId);

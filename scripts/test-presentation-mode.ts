@@ -34,6 +34,10 @@ function main() {
     assert.equal(isPresentationModeEnabledForHost("127.0.0.1"), false);
     process.env.PRESENTATION_MODE = "true";
 
+    Object.assign(process.env, { NODE_ENV: "production" });
+    assert.equal(isPresentationModeEnabledForHost("127.0.0.1"), false, "Production must fail closed even on loopback.");
+    Object.assign(process.env, { NODE_ENV: "development" });
+
     assert.equal(presentationRouteKind("/admin"), "admin");
     assert.equal(presentationRouteKind("/admin/leads"), "admin");
     assert.equal(presentationRouteKind("/panel"), "panel");

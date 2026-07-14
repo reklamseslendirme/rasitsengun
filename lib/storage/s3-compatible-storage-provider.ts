@@ -16,7 +16,7 @@ class S3CompatibleStorageProvider implements StorageProvider {
   constructor(private readonly config: S3StorageConfig) {}
 
   async upload(file: File, folder = "documents") {
-    validateUploadFile(file);
+    await validateUploadFile(file);
     const objectName = buildStorageObjectName(file, folder);
     const body = Buffer.from(await file.arrayBuffer());
     const payloadHash = sha256Hex(body);

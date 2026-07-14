@@ -22,6 +22,8 @@ Uygulama varsayılan olarak `http://localhost:3000` adresinde çalışır. Produ
 - `npm run test:routes:presentation`: Local SQLite ve geçici `127.0.0.1:3011` sunucusuyla temel public, admin ve panel rotalarını doğrular; test sonunda yalnız kendi açtığı sunucuyu kapatır.
 - `npm run test:presentation-mode`: Presentation bypass'ın yalnız local hostlarda çalıştığını ve managed/production ortamlarda kapalı kaldığını doğrular.
 - `npm run test:auth-roles`: Admin ve müvekkil presentation kimliklerinin rol ve veri kapsamını doğrular.
+- `npm run test:security-authorization`: Local SQLite üzerinde geçici iki müvekkil/avukat veri setiyle route, rol, session durumu ve nesne sahipliği saldırı senaryolarını doğrular; test kayıtlarını sonunda temizler.
+- `npm run test:storage-security`: MIME imzası, boyut sınırı, path traversal, UUID storage key ve güvenli indirme dosya adı kontrollerini dış servis kullanmadan çalıştırır.
 - `npm run test:local-workflows`: Demo verisiyle temel local form ve hesaplama akışlarını dış provider çağrısı olmadan doğrular.
 - `npm run test:vector-utils`: Embedding/vector yardımcılarının boyut, finite sayı, sıfır norm ve cosine guard testlerini çalıştırır.
 - `npm run test:rag-hybrid`: Sentetik semantic test sinyaliyle lexical ve hybrid retrieval metriklerini yan yana karşılaştırır; gerçek embedding, DB veya OpenAI çağrısı yapmaz.
@@ -38,6 +40,14 @@ Uygulama varsayılan olarak `http://localhost:3000` adresinde çalışır. Produ
 Local sunum verisini hazırlamak için `npm run demo:seed`, yalnız `PRESENTATION_DEMO_2026` işaretli kayıtları temizlemek için `npm run demo:clear` kullanılır. Demo scripti `NODE_ENV=production` veya SQLite dışı `DATABASE_URL` ile güvenli biçimde durur.
 
 `PRESENTATION_MODE=true` yalnız local hostlarda admin ve demo müvekkil sunum akışını kolaylaştırır. Managed runtime, public domain, gerçek OpenAI/embedding, SMTP ve production storage kullanımı bu modda devre dışı kalır; production authentication davranışının yerine geçmez.
+
+Presentation mode `NODE_ENV=production` altında tamamen kapalıdır. Local presentation sırasında admin, panel ve public form POST istekleri salt okunur politika ile reddedilir; demo auth kalıcı veri veya provider işlemi başlatamaz.
+
+## Yetkilendirme ve Belge Erişimi
+
+Panel sorguları session kullanıcısının `sub` değeriyle ve ownership koşuluyla çalışır. Admin/avukat nesne güncellemeleri server action seviyesinde yeniden yetkilendirilir; yalnız arayüzde buton gizlemeye güvenilmez. Belge indirmeleri `/api/documents/[id]/download` üzerinden session + ownership kontrolünden geçer ve doğrudan `/uploads/...` erişimi kapalıdır.
+
+Production S3/R2 kullanımı için bucket private ACL ve signed/server-side download doğrulaması ayrıca yapılmalıdır. Local güvenlik kapıları production bucket politikasının yerine geçmez.
 
 Local kabul kapsamı ve manuel sunum kontrol listesi için [docs/22-local-kabul-ve-demo-kapanisi.md](./docs/22-local-kabul-ve-demo-kapanisi.md) belgesine bakın.
 

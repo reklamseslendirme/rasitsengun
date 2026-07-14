@@ -34,9 +34,13 @@ export default async function DocumentsAdminPage({ searchParams }: PageProps) {
     take: 120
   });
   const [clients, leads, cases] = await Promise.all([
-    db.user.findMany({ where: { role: "CLIENT" }, orderBy: { name: "asc" }, take: 200 }),
-    db.lead.findMany({ orderBy: { createdAt: "desc" }, take: 200 }),
-    db.clientCase.findMany({ include: { client: true }, orderBy: { createdAt: "desc" }, take: 200 })
+    db.user.findMany({
+      where: session.role === "LAWYER" ? { role: "CLIENT", clientCases: { some: { assignedLawyerId: session.sub } } } : { role: "CLIENT" },
+      orderBy: { name: "asc" },
+      take: 200
+    }),
+    db.lead.findMany({ where: session.role === "LAWYER" ? { assignedUserId: session.sub } : {}, orderBy: { createdAt: "desc" }, take: 200 }),
+    db.clientCase.findMany({ where: session.role === "LAWYER" ? { assignedLawyerId: session.sub } : {}, include: { client: true }, orderBy: { createdAt: "desc" }, take: 200 })
   ]);
   const detailId = queryValue(query, "detail");
   const editing = documents.find((document) => document.id === detailId);
@@ -62,7 +66,7 @@ export default async function DocumentsAdminPage({ searchParams }: PageProps) {
               {documents.length ? documents.map((document) => (
                 <tr key={document.id}>
                   <Td>
-                    <a href={document.fileUrl} className="font-medium text-primary underline">{document.fileName}</a>
+                    <a href={`/api/documents/${document.id}/download`} className="font-medium text-primary underline">{document.fileName}</a>
                     <div className="text-xs text-muted-foreground">{document.mimeType}</div>
                   </Td>
                   <Td>{document.documentType}</Td>
@@ -92,7 +96,7 @@ export default async function DocumentsAdminPage({ searchParams }: PageProps) {
                 <p><strong>Dosya tipi:</strong> {editing.mimeType}</p>
                 <p><strong>Boyut:</strong> {bytes(editing.size)}</p>
                 <p><strong>Yükleme:</strong> {formatDate(editing.uploadedAt)}</p>
-                <a href={editing.fileUrl} className={buttonVariants({ variant: "outline", size: "sm", className: "mt-3" })}>İndir / aç</a>
+                <a href={`/api/documents/${editing.id}/download`} className={buttonVariants({ variant: "outline", size: "sm", className: "mt-3" })}>İndir / aç</a>
               </div>
               <div className="rounded-md border bg-secondary p-4 text-sm">
                 <p className="font-medium">Hukuki belge ön analizi</p>

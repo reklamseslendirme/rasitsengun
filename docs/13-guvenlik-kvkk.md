@@ -4,7 +4,7 @@
 Platformdaki kimlik, yetki, kişisel veri, belge ve AI veri işleme risklerini tanımlamak.
 
 ## 2. Mevcut Durum
-Cookie tabanlı JWT session, bcrypt password, RBAC helperları, proxy koruması, AuditLog, ConsentLog, rate limit ve sanitize yardımcıları vardır. KVKK, çerez ve kullanım şartları metinleri placeholderdır. Belge yükleme local storage kullanır ve production'da guard ile kapatılır.
+Cookie tabanlı JWT session, bcrypt password, server-side RBAC/ownership helperları, proxy koruması, AuditLog, ConsentLog, rate limit ve sanitize yardımcıları vardır. Session her korumalı istekte aktif kullanıcı ve güncel rol ile DB'den yeniden doğrulanır. KVKK, çerez ve kullanım şartları metinleri hukukçu onayı bekler. Belge yükleme local storage kullanır ve production'da guard ile kapatılır.
 
 ## 3. Hedef Mimari
 Her kullanıcı yalnızca rolüne ve ilişki sahibi olduğu kayda erişmelidir. ConsentLog açık rıza izini tutmalı, AuditLog kritik admin aksiyonlarını kaydetmeli, belge ve AI verisi KVKK saklama/imha politikasıyla yönetilmelidir.
@@ -14,7 +14,9 @@ Her kullanıcı yalnızca rolüne ve ilişki sahibi olduğu kayda erişmelidir. 
 - Cookie auth: httpOnly, sameSite ve production secure cookie.
 - AuditLog: admin aksiyon izi.
 - ConsentLog: KVKK, açık rıza, iletişim izni, hukuki disclaimer.
-- Upload security: MIME, size limit, production storage guard.
+- Upload security: MIME allowlist + dosya imzası, boyut limiti, UUID storage key, path traversal guard ve production storage guard.
+- Download security: session + ownership kontrollü API route; doğrudan local upload URL erişimi kapalı.
+- Presentation security: production fail-closed ve local salt okunur demo davranışı.
 - AI security: hukuki tavsiye vermeme, prompt injection önlemleri.
 - Admin password security: default admin yasaklanmalı.
 
@@ -25,8 +27,9 @@ Form gönderimlerinde consent checkboxları doğrulanır ve ConsentLog yazılır
 - KVKK metinleri canlıya hazır değildir.
 - Belge yükleme özel nitelikli veri içerebilir.
 - AI provider üçüncü taraf veri aktarımı doğurabilir.
-- Action-level RBAC tam audit edilmelidir.
+- Production S3/R2 bucket private ACL ve signed/server-side download ile doğrulanmalıdır.
+- Dağıtık rate limiting, malware taraması ve merkezi session revocation yoktur.
 - Production monitoring yoktur.
 
 ## 7. Sonraki Adımlar
-KVKK/çerez/kullanım metinleri hukukçu tarafından onaylanmalı, saklama/imha politikası yazılmalı, action permission matrisi çıkarılmalı, production secret ve admin credential standardı uygulanmalıdır.
+KVKK/çerez/kullanım metinleri hukukçu tarafından onaylanmalı, saklama/imha politikası yazılmalı, production S3 erişim politikası ve signed download doğrulanmalı, dağıtık rate limiting/monitoring kurulmalı, production secret ve admin credential standardı uygulanmalıdır.

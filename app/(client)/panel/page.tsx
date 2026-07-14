@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { redirect } from "next/navigation";
 import type { LucideIcon } from "lucide-react";
 import {
   Activity,
@@ -13,10 +12,11 @@ import {
   FileText,
   ShieldCheck
 } from "lucide-react";
-import { auth } from "@/lib/auth/session";
+import { requireClientSession } from "@/lib/auth/client-guard";
 import { db } from "@/lib/db/prisma";
 import { ClientHeader } from "@/components/client/client-header";
 import { formatDate } from "@/lib/utils";
+import { safeClientActionPath } from "@/lib/auth/redirects";
 
 export const dynamic = "force-dynamic";
 
@@ -56,8 +56,7 @@ const appointmentStatusLabels: Record<string, string> = {
 };
 
 export default async function ClientPanelPage() {
-  const session = await auth();
-  if (!session) redirect("/giris");
+  const session = await requireClientSession("/panel");
 
   const today = new Date();
   today.setHours(0, 0, 0, 0);
@@ -343,7 +342,7 @@ function buildRecentActivities(
       title: notification.title,
       description: notification.body,
       date: notification.createdAt,
-      href: notification.actionUrl ?? "/panel/bildirimlerim",
+      href: safeClientActionPath(notification.actionUrl),
       icon: Bell
     })),
     ...aiConversations.slice(0, 3).map((conversation) => ({

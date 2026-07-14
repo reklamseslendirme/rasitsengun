@@ -1,6 +1,5 @@
-import { redirect } from "next/navigation";
 import { clientUploadDocumentAction } from "@/app/actions/admin-crm-actions";
-import { auth } from "@/lib/auth/session";
+import { requireClientSession } from "@/lib/auth/client-guard";
 import { db } from "@/lib/db/prisma";
 import { DataTable } from "@/components/admin/data-table";
 import { Feedback, Field, FormCard, SearchQuery, bytes, formatDate } from "@/components/admin/crm-ui";
@@ -18,8 +17,7 @@ type PageProps = { searchParams?: Promise<SearchQuery> };
 
 export default async function ClientDocumentsPage({ searchParams }: PageProps) {
   const query = (await searchParams) ?? {};
-  const session = await auth();
-  if (!session) redirect("/giris");
+  const session = await requireClientSession("/panel/belgelerim");
   const [documents, cases] = await Promise.all([
     db.document.findMany({ where: { clientId: session.sub, isActive: true }, orderBy: { uploadedAt: "desc" } }),
     db.clientCase.findMany({ where: { clientId: session.sub, isActive: true }, orderBy: { createdAt: "desc" } })
@@ -62,7 +60,7 @@ export default async function ClientDocumentsPage({ searchParams }: PageProps) {
             document.documentType,
             bytes(document.size),
             formatDate(document.uploadedAt),
-            <a key={document.id} href={document.fileUrl} className="text-primary underline">Aç</a>
+            <a key={document.id} href={`/api/documents/${document.id}/download`} className="text-primary underline">Aç</a>
           ])}
         />
       </section>

@@ -58,3 +58,9 @@ FAZ 6A kapsamında public site, admin paneli ve müvekkil panelinin temel sunum 
 Altı araç doğrulanmış uygulama formülüne sahiptir: kıdem tazminatı, ihbar tazminatı, miras payı, kira artışı, tebligat süre kontrolü ve icra itiraz süresi. Diğer araçlar hukuki/mevzuat formülü doğrulanana kadar bilgi ve yönlendirme aracı olarak kalır; sonuç kaydı üretmez.
 
 Bu kapanış yalnız local demo kabulüdür. Sıradaki güvenli production fazı staging readiness ve provider doğrulamasıdır: PostgreSQL migration rehearsal, gerçek bucket/SMTP ayarları, KVKK ve içerik onayı, monitoring ve production smoke planı tamamlanmalıdır. Bu adım production DB'ye doğrudan geçiş veya semantic retrieval aktivasyonu anlamına gelmez.
+
+## 11. Faz 6B-1 Yetkilendirme ve Veri İzolasyonu
+
+Server-side session yeniden doğrulaması, merkezi client guard, müvekkil nesne sahipliği, LAWYER atanmış kayıt kapsamı, kullanıcı rol yükseltme sınırı, güvenli internal redirect ve guarded belge indirme akışları tamamlandı. Presentation mode production'da fail-closed ve localde salt okunur çalışır.
+
+Güvenlik regression seti local SQLite üzerinde 29 auth/ownership ve 13 storage senaryosunu kapsar. Bu faz schema veya migration değiştirmedi. Sıradaki güvenli güvenlik fazı 6C'dir: private production bucket/signed URL, dağıtık rate limiting, malware taraması, audit/alert monitoring, MFA değerlendirmesi ve browser E2E saldırı senaryoları.

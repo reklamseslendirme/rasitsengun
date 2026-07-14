@@ -1,7 +1,6 @@
-import { redirect } from "next/navigation";
 import { AppointmentType } from "@prisma/client";
 import { clientCreateAppointmentAction } from "@/app/actions/admin-crm-actions";
-import { auth } from "@/lib/auth/session";
+import { requireClientSession } from "@/lib/auth/client-guard";
 import { db } from "@/lib/db/prisma";
 import { getPublicServiceAreas } from "@/lib/content/public-content";
 import { DataTable } from "@/components/admin/data-table";
@@ -19,8 +18,7 @@ type PageProps = { searchParams?: Promise<SearchQuery> };
 
 export default async function ClientAppointmentsPage({ searchParams }: PageProps) {
   const query = (await searchParams) ?? {};
-  const session = await auth();
-  if (!session) redirect("/giris");
+  const session = await requireClientSession("/panel/randevularim");
   const [appointments, services] = await Promise.all([
     db.appointment.findMany({ where: { clientId: session.sub }, orderBy: { createdAt: "desc" } }),
     getPublicServiceAreas(30)

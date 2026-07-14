@@ -21,7 +21,12 @@ export default async function UsersAdminPage({ searchParams }: PageProps) {
   const session = await auth();
   if (!session || !canManageUsers(session.role)) redirect("/admin");
 
-  const users = await db.user.findMany({ include: { lawyerProfile: true }, orderBy: { createdAt: "desc" }, take: 150 });
+  const users = await db.user.findMany({
+    where: session.role === "ADMIN" ? { role: { not: "SUPER_ADMIN" } } : {},
+    include: { lawyerProfile: true },
+    orderBy: { createdAt: "desc" },
+    take: 150
+  });
   const detailId = queryValue(query, "detail");
   const editing = users.find((user) => user.id === detailId);
 
@@ -30,7 +35,7 @@ export default async function UsersAdminPage({ searchParams }: PageProps) {
       <PageHeader title="Kullanıcılar" description="Admin, avukat, asistan, editor ve müvekkil kullanıcılarını yönetin." />
       <Feedback query={query} />
       <FormCard title={editing ? "Kullanıcıyı düzenle" : "Yeni kullanıcı"} description="Rol değişikliği sadece admin yetkisiyle yapılır.">
-        <UserForm item={editing} />
+        <UserForm item={editing} actorRole={session.role} />
       </FormCard>
       <div className="grid gap-6 xl:grid-cols-[1fr_0.8fr]">
         <FormCard title="Kullanıcı listesi" description={`${users.length} kullanıcı listeleniyor.`}>
@@ -73,7 +78,7 @@ export default async function UsersAdminPage({ searchParams }: PageProps) {
   );
 }
 
-function UserForm({ item }: { item?: UserWithProfile }) {
+function UserForm({ item, actorRole }: { item?: UserWithProfile; actorRole: Role }) {
   const profile = item?.lawyerProfile;
   return (
     <form action={upsertUserAdminAction} className="grid gap-4">
@@ -90,7 +95,7 @@ function UserForm({ item }: { item?: UserWithProfile }) {
         </Field>
         <Field label="Rol">
           <Select name="role" defaultValue={item?.role ?? Role.CLIENT}>
-            {Object.values(Role).map((role) => <option key={role} value={role}>{roleLabel(role)}</option>)}
+            {Object.values(Role).filter((role) => actorRole === "SUPER_ADMIN" || role !== "SUPER_ADMIN").map((role) => <option key={role} value={role}>{roleLabel(role)}</option>)}
           </Select>
         </Field>
       </div>

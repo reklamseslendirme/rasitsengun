@@ -4,7 +4,9 @@ import { AppointmentStatus, AppointmentType, CaseStatus, ConsentType, Prisma, Ro
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { auth, type SessionPayload } from "@/lib/auth/session";
-import { canManageCases, canManageUsers } from "@/lib/auth/roles";
+import { requireClientSession } from "@/lib/auth/client-guard";
+import { clientAccessWhere, documentAccessWhere } from "@/lib/auth/ownership";
+import { canAssignRole, canManageCases, canManageUnassignedIntake, canManageUserRecord, canManageUsers } from "@/lib/auth/roles";
 import { hashPassword } from "@/lib/auth/password";
 import { db } from "@/lib/db/prisma";
 import { storageProvider } from "@/lib/storage/provider";
@@ -14,6 +16,7 @@ import { queueEmailEvent } from "@/lib/integrations/email-adapter";
 import { sanitizePlainText } from "@/lib/security/sanitize";
 import { writeAuditLog } from "@/lib/security/audit";
 import { recordConsent } from "@/lib/security/consent";
+import { isPresentationRequest } from "@/lib/presentation-request";
 import {
   aiConversationAdminSchema,
   appointmentAdminSchema,
@@ -62,26 +65,62 @@ async function requireUserManager() {
   return session;
 }
 
+async function requireIntakeManager() {
+  const session = await auth();
+  if (!session || !canManageUnassignedIntake(session.role)) redirect("/giris");
+  return session;
+}
+
 async function audit(session: SessionPayload, action: string, entityType: string, entityId?: string | null, metadata?: Record<string, unknown>) {
   await writeAuditLog({ actorId: session.sub, action, entityType, entityId, metadata });
 }
 
-async function ensureLeadAccess(session: SessionPayload, leadId: string) {
-  if (session.role !== "LAWYER") return;
+async function ensureLeadAccess(session: SessionPayload, leadId?: string | null) {
+  if (!leadId || session.role !== "LAWYER") return;
   const lead = await db.lead.findUnique({ where: { id: leadId }, select: { assignedUserId: true } });
   if (!lead || lead.assignedUserId !== session.sub) redirect(path("leads", "error", "forbidden"));
 }
 
-async function ensureAppointmentAccess(session: SessionPayload, appointmentId: string) {
-  if (session.role !== "LAWYER") return;
+async function ensureAppointmentAccess(session: SessionPayload, appointmentId?: string | null) {
+  if (!appointmentId || session.role !== "LAWYER") return;
   const appointment = await db.appointment.findUnique({ where: { id: appointmentId }, select: { assignedLawyerId: true } });
   if (!appointment || appointment.assignedLawyerId !== session.sub) redirect(path("randevular", "error", "forbidden"));
 }
 
-async function ensureCaseAccess(session: SessionPayload, caseId: string) {
-  if (session.role !== "LAWYER") return;
+async function ensureCaseAccess(session: SessionPayload, caseId?: string | null) {
+  if (!caseId || session.role !== "LAWYER") return;
   const clientCase = await db.clientCase.findUnique({ where: { id: caseId }, select: { assignedLawyerId: true } });
   if (!clientCase || clientCase.assignedLawyerId !== session.sub) redirect(path("dosyalar", "error", "forbidden"));
+}
+
+async function ensureClientAccess(session: SessionPayload, clientId?: string | null) {
+  if (!clientId || session.role !== "LAWYER") return;
+  const where = clientAccessWhere(session, clientId);
+  const client = where ? await db.user.findFirst({ where, select: { id: true } }) : null;
+  if (!client) redirect(path("dosyalar", "error", "forbidden"));
+}
+
+async function ensureDocumentAccess(session: SessionPayload, documentId: string) {
+  const where = documentAccessWhere(session, documentId);
+  const document = where ? await db.document.findFirst({ where, select: { id: true } }) : null;
+  if (!document) redirect(path("belgeler", "error", "forbidden"));
+}
+
+async function ensureClientRecord(id?: string | null) {
+  if (!id) return;
+  const client = await db.user.findFirst({ where: { id, role: "CLIENT" }, select: { id: true } });
+  if (!client) redirect(path("muvekkiller", "error", "forbidden"));
+}
+
+async function ensureUserManagementTarget(session: SessionPayload, id?: string | null, requestedRole?: Role, requestedActive?: boolean) {
+  if (requestedRole && !canAssignRole(session.role, requestedRole)) redirect(path("kullanicilar", "error", "forbidden"));
+  if (!id) return;
+
+  const target = await db.user.findUnique({ where: { id }, select: { role: true, isActive: true } });
+  if (!target || !canManageUserRecord(session.role, target.role)) redirect(path("kullanicilar", "error", "forbidden"));
+  if (id === session.sub && ((requestedRole !== undefined && requestedRole !== target.role) || requestedActive === false)) {
+    redirect(path("kullanicilar", "error", "forbidden"));
+  }
 }
 
 function clean(value?: string | null, max = 2000) {
@@ -100,6 +139,7 @@ async function createClientFromLead(leadId: string) {
   const email = lead.email || `lead-${lead.id}@local.invalid`;
   const existing = await db.user.findUnique({ where: { email } });
   if (existing) {
+    if (existing.role !== "CLIENT") throw new Error("Lead e-posta adresi mevcut bir panel kullanıcısıyla çakışıyor.");
     return db.user.update({
       where: { id: existing.id },
       data: {
@@ -139,7 +179,7 @@ export async function updateLeadAdminAction(formData: FormData) {
       data: {
         status: sanitizePlainText(parsed.data.status, 80),
         urgency: parsed.data.urgency,
-        assignedUserId: optionalId(parsed.data.assignedUserId),
+        assignedUserId: session.role === "LAWYER" ? session.sub : optionalId(parsed.data.assignedUserId),
         internalNote: clean(parsed.data.internalNote, 4000)
       }
     });
@@ -195,7 +235,7 @@ export async function convertLeadToAppointmentAction(formData: FormData) {
         preferredTime: sanitizePlainText(parsed.data.preferredTime, 20),
         legalCategory: lead.category,
         status: AppointmentStatus.APPROVED,
-        assignedLawyerId: optionalId(parsed.data.assignedLawyerId),
+        assignedLawyerId: session.role === "LAWYER" ? session.sub : optionalId(parsed.data.assignedLawyerId),
         leadId: lead.id,
         adminNote: clean(parsed.data.adminNote, 1000),
         note: lead.summary
@@ -232,7 +272,7 @@ export async function convertLeadToCaseAction(formData: FormData) {
         title: sanitizePlainText(parsed.data.title, 180),
         category: lead.category,
         status: CaseStatus.INTAKE,
-        assignedLawyerId: optionalId(parsed.data.assignedLawyerId),
+        assignedLawyerId: session.role === "LAWYER" ? session.sub : optionalId(parsed.data.assignedLawyerId),
         leadId: lead.id,
         description: sanitizePlainText(parsed.data.description, 5000),
         courtName: clean(parsed.data.courtName, 160),
@@ -263,6 +303,8 @@ export async function upsertAppointmentAdminAction(formData: FormData) {
   const parsed = appointmentAdminSchema.safeParse(toObject(formData));
   if (!parsed.success) redirect(path("randevular", "error", "validation"));
   if (parsed.data.id) await ensureAppointmentAccess(session, parsed.data.id);
+  await ensureClientAccess(session, optionalId(parsed.data.clientId));
+  await ensureLeadAccess(session, optionalId(parsed.data.leadId) ?? "");
 
   try {
     const data = {
@@ -274,7 +316,7 @@ export async function upsertAppointmentAdminAction(formData: FormData) {
       preferredTime: sanitizePlainText(parsed.data.preferredTime, 20),
       legalCategory: sanitizePlainText(parsed.data.legalCategory, 120),
       status: parsed.data.status,
-      assignedLawyerId: optionalId(parsed.data.assignedLawyerId),
+      assignedLawyerId: session.role === "LAWYER" ? session.sub : optionalId(parsed.data.assignedLawyerId),
       clientId: optionalId(parsed.data.clientId),
       leadId: optionalId(parsed.data.leadId),
       note: clean(parsed.data.note, 2000),
@@ -324,6 +366,7 @@ export async function upsertClientAdminAction(formData: FormData) {
   if (session.role === "LAWYER") redirect(path("muvekkiller", "error", "forbidden"));
   const parsed = clientAdminSchema.safeParse(toObject(formData));
   if (!parsed.success) redirect(path("muvekkiller", "error", "validation"));
+  await ensureClientRecord(optionalId(parsed.data.id));
 
   try {
     const data: Prisma.UserUncheckedUpdateInput = {
@@ -361,6 +404,7 @@ export async function deactivateClientAction(formData: FormData) {
   if (session.role === "LAWYER") redirect(path("muvekkiller", "error", "forbidden"));
   const id = String(formData.get("id") ?? "");
   if (!id) redirect(path("muvekkiller", "error", "validation"));
+  await ensureClientRecord(id);
   await db.user.update({ where: { id }, data: { isActive: false, clientStatus: "inactive" } });
   await audit(session, "client.deactivate", "User", id);
   revalidatePath("/admin/muvekkiller");
@@ -372,6 +416,8 @@ export async function upsertCaseAdminAction(formData: FormData) {
   const parsed = caseAdminSchema.safeParse(toObject(formData));
   if (!parsed.success) redirect(path("dosyalar", "error", "validation"));
   if (parsed.data.id) await ensureCaseAccess(session, parsed.data.id);
+  await ensureClientAccess(session, parsed.data.clientId);
+  await ensureLeadAccess(session, optionalId(parsed.data.leadId) ?? "");
 
   try {
     const data = {
@@ -379,7 +425,7 @@ export async function upsertCaseAdminAction(formData: FormData) {
       title: sanitizePlainText(parsed.data.title, 180),
       category: sanitizePlainText(parsed.data.category, 120),
       status: parsed.data.status,
-      assignedLawyerId: optionalId(parsed.data.assignedLawyerId),
+      assignedLawyerId: session.role === "LAWYER" ? session.sub : optionalId(parsed.data.assignedLawyerId),
       leadId: optionalId(parsed.data.leadId),
       description: sanitizePlainText(parsed.data.description, 5000),
       courtName: clean(parsed.data.courtName, 160),
@@ -419,6 +465,13 @@ export async function updateDocumentAdminAction(formData: FormData) {
   const session = await requireCaseManager();
   const parsed = documentAdminSchema.safeParse(toObject(formData));
   if (!parsed.success) redirect(path("belgeler", "error", "validation"));
+  await ensureDocumentAccess(session, parsed.data.id);
+  await ensureClientAccess(session, optionalId(parsed.data.clientId));
+  await ensureCaseAccess(session, optionalId(parsed.data.caseId) ?? "");
+  await ensureLeadAccess(session, optionalId(parsed.data.leadId) ?? "");
+  if (session.role === "LAWYER" && !optionalId(parsed.data.caseId) && !optionalId(parsed.data.leadId)) {
+    redirect(path("belgeler", "error", "forbidden"));
+  }
 
   try {
     const document = await db.document.update({
@@ -446,6 +499,7 @@ export async function archiveDocumentAction(formData: FormData) {
   const session = await requireCaseManager();
   const id = String(formData.get("id") ?? "");
   if (!id) redirect(path("belgeler", "error", "validation"));
+  await ensureDocumentAccess(session, id);
   await db.document.update({ where: { id }, data: { isActive: false } });
   await audit(session, "document.archive", "Document", id);
   revalidatePath("/admin/belgeler");
@@ -453,7 +507,7 @@ export async function archiveDocumentAction(formData: FormData) {
 }
 
 export async function updateAIConversationAdminAction(formData: FormData) {
-  const session = await requireCaseManager();
+  const session = await requireIntakeManager();
   const parsed = aiConversationAdminSchema.safeParse(toObject(formData));
   if (!parsed.success) redirect(path("ai-gorusmeleri", "error", "validation"));
 
@@ -477,7 +531,7 @@ export async function updateAIConversationAdminAction(formData: FormData) {
 }
 
 export async function convertAIConversationToLeadAction(formData: FormData) {
-  const session = await requireCaseManager();
+  const session = await requireIntakeManager();
   const id = String(formData.get("id") ?? "");
   if (!id) redirect(path("ai-gorusmeleri", "error", "validation"));
 
@@ -524,7 +578,7 @@ export async function convertAIConversationToLeadAction(formData: FormData) {
 }
 
 export async function convertAIConversationToAppointmentAction(formData: FormData) {
-  const session = await requireCaseManager();
+  const session = await requireIntakeManager();
   const id = String(formData.get("id") ?? "");
   const preferredDate = String(formData.get("preferredDate") ?? "");
   const preferredTime = String(formData.get("preferredTime") ?? "");
@@ -561,6 +615,7 @@ export async function upsertUserAdminAction(formData: FormData) {
   const session = await requireUserManager();
   const parsed = userAdminSchema.safeParse(toObject(formData));
   if (!parsed.success) redirect(path("kullanicilar", "error", "validation"));
+  await ensureUserManagementTarget(session, optionalId(parsed.data.id), parsed.data.role, parsed.data.isActive);
 
   try {
     const data: Prisma.UserUncheckedUpdateInput = {
@@ -613,6 +668,7 @@ export async function resetUserPasswordAction(formData: FormData) {
   const session = await requireUserManager();
   const parsed = passwordResetSchema.safeParse(toObject(formData));
   if (!parsed.success) redirect(path("kullanicilar", "error", "validation"));
+  await ensureUserManagementTarget(session, parsed.data.id);
 
   await db.user.update({ where: { id: parsed.data.id }, data: { passwordHash: await hashPassword(parsed.data.password) } });
   await audit(session, "user.password.reset", "User", parsed.data.id);
@@ -624,6 +680,7 @@ export async function deactivateUserAction(formData: FormData) {
   const session = await requireUserManager();
   const id = String(formData.get("id") ?? "");
   if (!id || id === session.sub) redirect(path("kullanicilar", "error", "validation"));
+  await ensureUserManagementTarget(session, id, undefined, false);
   await db.user.update({ where: { id }, data: { isActive: false } });
   await audit(session, "user.deactivate", "User", id);
   revalidatePath("/admin/kullanicilar");
@@ -631,8 +688,7 @@ export async function deactivateUserAction(formData: FormData) {
 }
 
 export async function updateClientProfileAction(formData: FormData) {
-  const session = await auth();
-  if (!session || session.role !== "CLIENT") redirect("/giris");
+  const session = await requireClientSession("/panel/profilim");
   const parsed = profileUpdateSchema.safeParse(toObject(formData));
   if (!parsed.success) redirect("/panel/profilim?error=validation");
 
@@ -652,18 +708,23 @@ export async function updateClientProfileAction(formData: FormData) {
 }
 
 export async function clientUploadDocumentAction(formData: FormData) {
-  const session = await auth();
-  if (!session || session.role !== "CLIENT") redirect("/giris");
+  const session = await requireClientSession("/panel/belgelerim");
+  if (await isPresentationRequest()) redirect("/panel/belgelerim?error=presentation");
   const parsed = clientDocumentUploadSchema.safeParse(toObject(formData));
   const file = formData.get("file");
   if (!parsed.success || !(file instanceof File) || file.size === 0) redirect("/panel/belgelerim?error=validation");
+  const caseId = optionalId(parsed.data.caseId);
+  if (caseId) {
+    const ownedCase = await db.clientCase.findFirst({ where: { id: caseId, clientId: session.sub, isActive: true }, select: { id: true } });
+    if (!ownedCase) redirect("/panel/belgelerim?error=forbidden");
+  }
 
   try {
     const stored = await storageProvider.upload(file, "client-documents");
     const document = await db.document.create({
       data: {
         clientId: session.sub,
-        caseId: optionalId(parsed.data.caseId),
+        caseId,
         fileName: stored.fileName,
         fileUrl: stored.fileUrl,
         mimeType: stored.mimeType,
@@ -696,8 +757,7 @@ export async function clientUploadDocumentAction(formData: FormData) {
 }
 
 export async function clientCreateAppointmentAction(formData: FormData) {
-  const session = await auth();
-  if (!session || session.role !== "CLIENT") redirect("/giris");
+  const session = await requireClientSession("/panel/randevularim");
   const parsed = clientAppointmentSchema.safeParse(toObject(formData));
   if (!parsed.success) redirect("/panel/randevularim?error=validation");
 

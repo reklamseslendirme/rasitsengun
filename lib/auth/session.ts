@@ -4,6 +4,8 @@ import type { Role } from "@prisma/client";
 import { jwtVerify, SignJWT } from "jose";
 import { cookies, headers } from "next/headers";
 import { legacySessionCookieNames, sessionCookieName } from "@/lib/auth/constants";
+import { authSecretBytes } from "@/lib/auth/secret";
+import { activeSessionUserWhere } from "@/lib/auth/ownership";
 import { db } from "@/lib/db/prisma";
 import { demoClientPresentationEmail, isPresentationModeEnabledForHost, presentationHeaderName } from "@/lib/presentation-mode";
 
@@ -16,11 +18,7 @@ export type SessionPayload = {
   role: Role;
 };
 
-const encoder = new TextEncoder();
-
-function getSecret() {
-  return encoder.encode(process.env.AUTH_SECRET ?? "dev-secret-change-before-production");
-}
+const validRoles = new Set<Role>(["SUPER_ADMIN", "ADMIN", "LAWYER", "ASSISTANT", "EDITOR", "CLIENT"]);
 
 async function shouldUseSecureCookie() {
   const headerStore = await headers();
@@ -47,15 +45,16 @@ export async function signSession(payload: SessionPayload) {
     .setProtectedHeader({ alg: "HS256" })
     .setIssuedAt()
     .setExpirationTime("8h")
-    .sign(getSecret());
+    .sign(authSecretBytes());
 }
 
 export async function verifySessionToken(token: string): Promise<SessionPayload | null> {
   try {
-    const { payload } = await jwtVerify(token, getSecret());
+    const { payload } = await jwtVerify(token, authSecretBytes());
+    if (typeof payload.sub !== "string" || typeof payload.email !== "string" || !validRoles.has(payload.role as Role)) return null;
     return {
-      sub: String(payload.sub),
-      email: String(payload.email),
+      sub: payload.sub,
+      email: payload.email,
       name: typeof payload.name === "string" ? payload.name : null,
       role: payload.role as Role
     };
@@ -90,7 +89,15 @@ export async function auth() {
   const cookieStore = await cookies();
   const token = cookieStore.get(sessionCookieName)?.value;
   if (!token) return null;
-  return verifySessionToken(token);
+  const verified = await verifySessionToken(token);
+  if (!verified) return null;
+
+  const user = await db.user.findFirst({
+    where: activeSessionUserWhere(verified),
+    select: { id: true, email: true, name: true, role: true, isActive: true }
+  });
+  if (!user) return null;
+  return { sub: user.id, email: user.email, name: user.name, role: user.role };
 }
 
 async function presentationSession(headerStore: Awaited<ReturnType<typeof headers>>): Promise<SessionPayload | null> {

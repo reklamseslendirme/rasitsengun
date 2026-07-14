@@ -11,8 +11,10 @@ import { storageProvider } from "@/lib/storage/provider";
 import { recordConsent } from "@/lib/security/consent";
 import { writeAuditLog } from "@/lib/security/audit";
 import { sanitizePlainText } from "@/lib/security/sanitize";
+import { isPresentationRequest } from "@/lib/presentation-request";
 
 export async function uploadDocumentAction(formData: FormData) {
+  if (await isPresentationRequest()) redirect("/belge-yukle?error=presentation");
   const parsed = documentUploadSchema.safeParse(Object.fromEntries(formData.entries()));
   const file = formData.get("file");
 

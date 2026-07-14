@@ -6,6 +6,7 @@ const demoClientEmail = "demo.client@example.test";
 
 export function isPresentationModeEnabledForHost(host: string | null | undefined) {
   if (process.env.PRESENTATION_MODE?.trim().toLowerCase() !== "true") return false;
+  if (process.env.NODE_ENV === "production") return false;
   if (isManagedProductionRuntime()) return false;
   return isLocalPresentationHost(host);
 }

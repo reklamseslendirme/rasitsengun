@@ -66,3 +66,13 @@ En güvenli rollback retrieval modunu `lexical` yapmak ve embedding kayıtların
 - Demo seed gerçek verileri hedeflemeyen ortak işaretle temizlenir; yine de sunumdan önce yerel DB yedeği ve `demo:clear` davranışı operasyonel olarak bilinmelidir.
 - Formülü doğrulanmamış hesaplama araçları bilgi amaçlıdır. Hukukçu/mevzuat onayı olmadan yeniden hesaplama sonucu üretir hale getirilmemelidir.
 - Mobil taşma için temel iPhone viewport kontrolü yapılmıştır; Safari cihaz matrisi, ekran okuyucu ve fiziksel cihaz form doldurma provası manuel olarak tamamlanmalıdır.
+
+## 11. Yetkilendirme Denetimi Sonrası Açık Riskler
+
+- Local belge erişimi session + ownership kontrollü download route'a taşındı ve doğrudan `/uploads` erişimi kapatıldı. Production S3/R2 bucket private ACL, signed URL veya server-side imzalı GET ile ayrıca doğrulanmalıdır.
+- MIME allowlist ve dosya imza kontrolü vardır; antivirüs/malware taraması, karantina ve içerik ayrıştırma güvenliği henüz yoktur.
+- Login için mevcut in-memory limiter kullanılır. Çoklu instance/Vercel ortamında Redis/Upstash benzeri dağıtık rate limiting gerekir; iletişim ve upload spam politikası da Faz 6C'de tamamlanmalıdır.
+- JWT session aktif kullanıcı ve güncel rol ile DB'den doğrulanır; merkezi token blacklist/session revocation ve MFA yoktur.
+- AuditLog kritik create/update/archive, export ve download işlemlerini kapsar; audit yazımı best-effort çalışır ve merkezi alarm/immutability/retention politikası yoktur.
+- Upload başarılı olup DB metadata kaydı başarısız olursa orphan dosya temizliği için provider delete/transaction telafisi henüz bulunmaz.
+- Deterministik testler server-side policy ve local DB izolasyonunu kapsar; production reverse proxy, gerçek S3 ACL ve tam browser E2E ayrıca test edilmelidir.

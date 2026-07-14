@@ -5,6 +5,8 @@ import { verifyPassword } from "@/lib/auth/password";
 import { canAccessAdmin } from "@/lib/auth/roles";
 import { legacySessionCookieNames, sessionCookieName, signSession } from "@/lib/auth/session";
 import { writeAuditLog } from "@/lib/security/audit";
+import { isPathWithin, safeInternalRedirectPath } from "@/lib/auth/redirects";
+import { checkRateLimit } from "@/lib/security/rate-limit";
 
 const loginSchema = z.object({
   email: z.string().email(),
@@ -24,6 +26,10 @@ export async function POST(request: NextRequest) {
     return redirectToLogin(request, String(formData.get("next") ?? ""));
   }
 
+  const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || request.headers.get("x-real-ip") || request.nextUrl.hostname;
+  const rate = checkRateLimit(`login:${ip}:${parsed.data.email.toLowerCase()}`, 8, 10 * 60_000);
+  if (!rate.allowed) return redirectToLogin(request, parsed.data.next);
+
   const user = await db.user.findUnique({ where: { email: parsed.data.email } });
   if (!user?.passwordHash || !user.isActive) {
     return redirectToLogin(request, parsed.data.next);
@@ -35,7 +41,7 @@ export async function POST(request: NextRequest) {
   }
 
   const defaultPath = canAccessAdmin(user.role) ? "/admin" : "/panel";
-  const nextPath = safeNextPath(parsed.data.next);
+  const nextPath = safeInternalRedirectPath(parsed.data.next, ["/admin", "/panel"]);
   const targetPath =
     nextPath &&
     ((isPathWithin(nextPath, "/admin") && canAccessAdmin(user.role)) ||
@@ -76,21 +82,13 @@ function loginSuccessResponse(targetUrl: URL) {
 function redirectToLogin(request: NextRequest, next?: string) {
   const url = new URL("/giris", request.url);
   url.searchParams.set("error", "invalid");
-  const nextPath = safeNextPath(next);
+  const nextPath = safeInternalRedirectPath(next, ["/admin", "/panel"]);
   if (nextPath) url.searchParams.set("next", nextPath);
-  return NextResponse.redirect(url, { status: 303 });
+  const response = NextResponse.redirect(url, { status: 303 });
+  response.headers.set("cache-control", "no-store");
+  return response;
 }
 
-function safeNextPath(next?: string) {
-  if (!next) return "";
-  if (!next.startsWith("/") || next.startsWith("//") || next.startsWith("/\\")) return "";
-  if (next.startsWith("/giris")) return "";
-  return next;
-}
-
-function isPathWithin(path: string, prefix: "/admin" | "/panel") {
-  return path === prefix || path.startsWith(`${prefix}/`) || path.startsWith(`${prefix}?`);
-}
 
 function sessionCookieOptionsForRequest(request: NextRequest) {
   const isLocalHost = request.nextUrl.hostname === "localhost" || request.nextUrl.hostname === "127.0.0.1";

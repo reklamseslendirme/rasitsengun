@@ -258,7 +258,7 @@ export default async function AdminLeadsPage({ searchParams }: PageProps) {
               <div className="grid gap-2 text-sm">
                 {detail.documents.length ? (
                   detail.documents.map((document) => (
-                    <a key={document.id} href={document.fileUrl} className="rounded-md border p-3 font-medium text-primary underline">
+                    <a key={document.id} href={`/api/documents/${document.id}/download`} className="rounded-md border p-3 font-medium text-primary underline">
                       {document.fileName}
                     </a>
                   ))

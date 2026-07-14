@@ -9,7 +9,7 @@ import { ChevronDown, LogOut, Menu, Scale } from "lucide-react";
 import type { NavItem } from "@/config/navigation";
 import { adminNavigationGroups } from "@/config/navigation";
 import { siteConfig } from "@/config/site";
-import { canAccessAdmin, canManageAiContent, canManageCases, canManageContent, canManageUsers } from "@/lib/auth/roles";
+import { canAccessAdmin, canManageAiContent, canManageCases, canManageContent, canManageUnassignedIntake, canManageUsers } from "@/lib/auth/roles";
 
 const presentationHiddenAdminHrefs = new Set(["/admin/ekip", "/admin/kvkk"]);
 
@@ -116,6 +116,7 @@ function canSeeAdminItem(href: string, role?: Role | null) {
   if (href === "/admin") return true;
   if (["/admin/kullanicilar", "/admin/sistem-sagligi", "/admin/ai-ayarlari"].includes(href)) return canManageUsers(role);
   if (href === "/admin/ai-icerik") return canManageAiContent(role);
+  if (href === "/admin/ai-gorusmeleri") return canManageUnassignedIntake(role);
   if (href === "/admin/hukuk-bilgi-merkezi") return Boolean(role && ["SUPER_ADMIN", "ADMIN", "EDITOR", "LAWYER"].includes(role));
   if (["/admin/programatik-seo", "/admin/hizmet-alanlari", "/admin/makaleler", "/admin/sss", "/admin/hukuk-sozlugu", "/admin/hesaplama-araclari", "/admin/ekip", "/admin/site-ayarlari", "/admin/seo", "/admin/kvkk", "/admin/bilgi-tabani", "/admin/loglar"].includes(href)) {
     return canManageContent(role);

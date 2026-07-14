@@ -9,7 +9,7 @@ import type { StorageProvider } from "@/lib/storage/types";
 export const localStorageProvider: StorageProvider = {
   async upload(file, folder = "documents") {
     assertLocalUploadAllowed();
-    validateUploadFile(file);
+    await validateUploadFile(file);
 
     const objectName = buildStorageObjectName(file, folder);
     const uploadRoot = path.join(process.cwd(), "public", "uploads");

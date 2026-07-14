@@ -48,9 +48,13 @@ export default async function CasesAdminPage({ searchParams }: PageProps) {
       orderBy: { createdAt: "desc" },
       take: 100
     }),
-    db.user.findMany({ where: { role: "CLIENT" }, orderBy: { name: "asc" }, take: 200 }),
-    db.user.findMany({ where: { role: { in: ["SUPER_ADMIN", "ADMIN", "LAWYER"] }, isActive: true }, orderBy: { name: "asc" } }),
-    db.lead.findMany({ orderBy: { createdAt: "desc" }, take: 200 })
+    db.user.findMany({
+      where: session.role === "LAWYER" ? { role: "CLIENT", clientCases: { some: { assignedLawyerId: session.sub } } } : { role: "CLIENT" },
+      orderBy: { name: "asc" },
+      take: 200
+    }),
+    db.user.findMany({ where: session.role === "LAWYER" ? { id: session.sub } : { role: { in: ["SUPER_ADMIN", "ADMIN", "LAWYER"] }, isActive: true }, orderBy: { name: "asc" } }),
+    db.lead.findMany({ where: session.role === "LAWYER" ? { assignedUserId: session.sub } : {}, orderBy: { createdAt: "desc" }, take: 200 })
   ]);
   const detailId = queryValue(query, "detail");
   const editing = cases.find((item) => item.id === detailId);
@@ -205,7 +209,7 @@ function CaseDetail({ item }: { item?: CaseWithRelations }) {
         <FormCard title="Belgeler" description={`${item.documents.length} belge`}>
           <div className="grid gap-2 text-sm">
             {item.documents.length ? item.documents.map((document) => (
-              <a key={document.id} href={document.fileUrl} className="rounded-md border p-3 text-primary underline">
+              <a key={document.id} href={`/api/documents/${document.id}/download`} className="rounded-md border p-3 text-primary underline">
                 {document.fileName} · {document.documentType}
               </a>
             )) : <p className="text-muted-foreground">Belge yok.</p>}

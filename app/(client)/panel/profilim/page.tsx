@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import { updateClientProfileAction } from "@/app/actions/admin-crm-actions";
-import { auth } from "@/lib/auth/session";
+import { requireClientSession } from "@/lib/auth/client-guard";
 import { db } from "@/lib/db/prisma";
 import { Feedback, Field, FormCard, SearchQuery, SubmitButton } from "@/components/admin/crm-ui";
 import { ClientHeader } from "@/components/client/client-header";
@@ -13,8 +13,7 @@ type PageProps = { searchParams?: Promise<SearchQuery> };
 
 export default async function ClientProfilePage({ searchParams }: PageProps) {
   const query = (await searchParams) ?? {};
-  const session = await auth();
-  if (!session) redirect("/giris");
+  const session = await requireClientSession("/panel/profilim");
   const user = await db.user.findUnique({ where: { id: session.sub } });
   if (!user) redirect("/giris");
 

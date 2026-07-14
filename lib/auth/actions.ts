@@ -1,12 +1,15 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { headers } from "next/headers";
 import { z } from "zod";
 import { db } from "@/lib/db/prisma";
 import { verifyPassword } from "@/lib/auth/password";
 import { setSessionCookie } from "@/lib/auth/session";
 import { canAccessAdmin } from "@/lib/auth/roles";
+import { isPathWithin, safeInternalRedirectPath } from "@/lib/auth/redirects";
 import { writeAuditLog } from "@/lib/security/audit";
+import { checkRateLimit } from "@/lib/security/rate-limit";
 
 const loginSchema = z.object({
   email: z.string().email(),
@@ -25,6 +28,11 @@ export async function loginAction(formData: FormData) {
   if (!parsed.success) {
     redirect(loginErrorPath(rawNext));
   }
+
+  const headerStore = await headers();
+  const ip = headerStore.get("x-forwarded-for")?.split(",")[0]?.trim() || headerStore.get("x-real-ip") || "unknown";
+  const rate = checkRateLimit(`login:${ip}:${parsed.data.email.toLowerCase()}`, 8, 10 * 60_000);
+  if (!rate.allowed) redirect(loginErrorPath(parsed.data.next));
 
   const user = await db.user.findUnique({
     where: { email: parsed.data.email }
@@ -54,7 +62,7 @@ export async function loginAction(formData: FormData) {
   });
 
   const defaultPath = canAccessAdmin(user.role) ? "/admin" : "/panel";
-  const nextPath = safeNextPath(parsed.data.next);
+  const nextPath = safeInternalRedirectPath(parsed.data.next, ["/admin", "/panel"]);
   const canUseNext =
     nextPath &&
     ((isPathWithin(nextPath, "/admin") && canAccessAdmin(user.role)) ||
@@ -65,18 +73,7 @@ export async function loginAction(formData: FormData) {
 
 function loginErrorPath(next?: string) {
   const params = new URLSearchParams({ error: "invalid" });
-  const nextPath = safeNextPath(next);
+  const nextPath = safeInternalRedirectPath(next, ["/admin", "/panel"]);
   if (nextPath) params.set("next", nextPath);
   return `/giris?${params.toString()}`;
-}
-
-function safeNextPath(next?: string) {
-  if (!next) return "";
-  if (!next.startsWith("/") || next.startsWith("//") || next.startsWith("/\\")) return "";
-  if (next.startsWith("/giris")) return "";
-  return next;
-}
-
-function isPathWithin(path: string, prefix: "/admin" | "/panel") {
-  return path === prefix || path.startsWith(`${prefix}/`) || path.startsWith(`${prefix}?`);
 }

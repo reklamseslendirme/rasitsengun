@@ -18,6 +18,7 @@ import {
   type AIProviderSettings
 } from "@/lib/ai/settings";
 import { writeAuditLog } from "@/lib/security/audit";
+import { isPresentationRequest } from "@/lib/presentation-request";
 
 const TEST_RATE_LIMIT_MS = 60_000;
 const testRateLimit = new Map<string, number>();
@@ -40,6 +41,7 @@ const settingsSchema = z.object({
 
 export async function updateAIProviderSettingsAction(formData: FormData) {
   const session = await requireAISettingsManager();
+  if (await isPresentationRequest()) redirect(aiSettingsPath("error", "presentation_read_only"));
   const parsed = settingsSchema.safeParse(Object.fromEntries(formData.entries()));
   if (!parsed.success) redirect(aiSettingsPath("error", "validation"));
 
@@ -96,6 +98,7 @@ export async function updateAIProviderSettingsAction(formData: FormData) {
 export async function removeOpenAICredentialAction(formData: FormData) {
   void formData;
   const session = await requireAISettingsManager();
+  if (await isPresentationRequest()) redirect(aiSettingsPath("error", "presentation_read_only"));
   const current = await getAIProviderSettings();
   const next: AIProviderSettings = {
     ...current,
@@ -126,6 +129,7 @@ export async function removeOpenAICredentialAction(formData: FormData) {
 
 export async function testAIProviderConnectionAction() {
   const session = await requireAISettingsTester();
+  if (await isPresentationRequest()) redirect(aiSettingsPath("success", "mock_test"));
   const rateLimitUntil = testRateLimit.get(session.sub) ?? 0;
   if (Date.now() < rateLimitUntil) redirect(aiSettingsPath("error", "rate_limited"));
   testRateLimit.set(session.sub, Date.now() + TEST_RATE_LIMIT_MS);

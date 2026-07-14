@@ -6,7 +6,7 @@ import {
   updateAIConversationAdminAction
 } from "@/app/actions/admin-crm-actions";
 import { requireAdminPermission } from "@/lib/auth/admin-guard";
-import { canManageCases } from "@/lib/auth/roles";
+import { canManageUnassignedIntake } from "@/lib/auth/roles";
 import { db } from "@/lib/db/prisma";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { CheckboxField, EmptyRow, Feedback, Field, FormCard, PageHeader, ResponsiveTable, SearchQuery, StatusPill, SubmitButton, Td, Th, formatDate, queryValue } from "@/components/admin/crm-ui";
@@ -20,7 +20,7 @@ type PageProps = { searchParams?: Promise<SearchQuery> };
 
 export default async function AIConversationsAdminPage({ searchParams }: PageProps) {
   const query = (await searchParams) ?? {};
-  await requireAdminPermission(canManageCases, "/admin/ai-gorusmeleri");
+  await requireAdminPermission(canManageUnassignedIntake, "/admin/ai-gorusmeleri");
 
   const category = queryValue(query, "category");
   const urgency = queryValue(query, "urgency");

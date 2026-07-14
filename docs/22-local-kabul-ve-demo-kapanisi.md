@@ -34,7 +34,7 @@ Demo client yalnız kendi dosyasını görür; başka demo müvekkilin dosyası 
 
 ## 6. Presentation Mode Sonucu
 
-Presentation bypass yalnız `localhost`, loopback, özel ağ IP'leri ve local host adlarında; managed runtime işareti bulunmadığında çalışır. Mod, lexical retrieval kullanır ve gerçek OpenAI/embedding, SMTP veya production storage çağrısı gerektirmez. Demo seed yalnız local SQLite üzerinde çalışır ve `PRESENTATION_DEMO_2026` işaretli kayıtları idempotent biçimde yönetir.
+Presentation bypass yalnız development ortamında `localhost`, loopback, özel ağ IP'leri ve local host adlarında; managed runtime işareti bulunmadığında çalışır. `NODE_ENV=production` altında fail-closed davranır. Local presentation admin, panel ve public form POST istekleri salt okunur politika ile reddedilir; gerçek OpenAI/embedding, SMTP, storage veya kalıcı form işlemi başlatılamaz. Demo seed yalnız local SQLite üzerinde çalışır ve `PRESENTATION_DEMO_2026` işaretli kayıtları idempotent biçimde yönetir.
 
 ## 7. Hesaplama Araçları
 
@@ -62,6 +62,6 @@ Presentation mode'da production provider ve semantic retrieval aktive edilmez; l
 
 ## 10. Production Kapsamına Bırakılanlar
 
-Production PostgreSQL/Supabase migration rehearsal, gerçek storage bucket, SMTP worker/cron, WhatsApp, OpenAI production provider, gerçek embedding/backfill ve pgvector rollout, OCR, monitoring, tam browser E2E, onaylı KVKK metinleri, nihai hukuki içerik incelemesi ve harici görselin kalıcı asset'e taşınması bu fazın dışındadır.
+Production PostgreSQL/Supabase migration rehearsal, private storage bucket ve signed download, SMTP worker/cron, WhatsApp, OpenAI production provider, gerçek embedding/backfill ve pgvector rollout, OCR, monitoring, tam browser E2E, onaylı KVKK metinleri ve nihai hukuki içerik incelemesi bu fazın dışındadır.
 
 Local demo kabulünün başarılı olması production readiness anlamına gelmez. Production geçişi ayrı staging checklist, credential yönetimi, veri koruma ve rollback onayı gerektirir.

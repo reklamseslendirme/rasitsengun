@@ -107,6 +107,10 @@ async function main() {
     assert.equal(logout.status, 307);
     assert.equal(new URL(logout.location ?? "", BASE_URL).pathname, "/");
 
+    assert.equal((await requestRoute("/admin/leads", "POST")).status, 403);
+    assert.equal((await requestRoute("/on-gorusme", "POST")).status, 403);
+    assert.equal((await requestRoute("/uploads/client-documents/known.pdf")).status, 404);
+
     validatePublicPages(results.filter((result) => publicRoutes.includes(result.route)));
     validatePresentationPanels(results);
     await validateHomeLinks(results.find((result) => result.route === "/")?.body ?? "");
@@ -181,8 +185,9 @@ async function validateHomeLinks(body: string) {
   }
 }
 
-async function requestRoute(route: string): Promise<RouteResult> {
+async function requestRoute(route: string, method = "GET"): Promise<RouteResult> {
   const response = await fetch(`${BASE_URL}${route}`, {
+    method,
     redirect: "manual",
     headers: { "user-agent": "local-presentation-route-smoke/1.0" },
     signal: AbortSignal.timeout(45_000)

@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth/session";
 import { canManageCases } from "@/lib/auth/roles";
 import { db } from "@/lib/db/prisma";
+import { writeAuditLog } from "@/lib/security/audit";
 
 export async function GET() {
   const session = await auth();
@@ -26,14 +27,24 @@ export async function GET() {
   ]);
   const csv = [header, ...rows].map((row) => row.map(csvCell).join(",")).join("\n");
 
+  await writeAuditLog({
+    actorId: session.sub,
+    action: "lead.export",
+    entityType: "Lead",
+    metadata: { rowCount: leads.length, scope: session.role === "LAWYER" ? "assigned" : "all" }
+  });
+
   return new NextResponse(csv, {
     headers: {
       "Content-Type": "text/csv; charset=utf-8",
-      "Content-Disposition": "attachment; filename=on-gorusme-talepleri.csv"
+      "Content-Disposition": "attachment; filename=on-gorusme-talepleri.csv",
+      "Cache-Control": "private, no-store",
+      "X-Content-Type-Options": "nosniff"
     }
   });
 }
 
 function csvCell(value: string) {
-  return `"${value.replaceAll('"', '""')}"`;
+  const spreadsheetSafe = /^[=+\-@]/.test(value.trimStart()) ? `'${value}` : value;
+  return `"${spreadsheetSafe.replaceAll('"', '""')}"`;
 }

@@ -4,6 +4,8 @@ import { Prisma } from "@prisma/client";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { auth, type SessionPayload } from "@/lib/auth/session";
+import { clientAccessWhere, notificationAccessWhere } from "@/lib/auth/ownership";
+import { safeClientActionPath, safeInternalRedirectPath } from "@/lib/auth/redirects";
 import { canAccessAdmin, canManageCases, canManageContent } from "@/lib/auth/roles";
 import { db } from "@/lib/db/prisma";
 import { markKnowledgeSourceIndexed } from "@/lib/knowledge/indexing";
@@ -48,9 +50,7 @@ function cleanRequired(value: string, max = 2000) {
 }
 
 function safeReturnPath(value: string | null | undefined, fallback: `/admin/${AdminSection}`) {
-  const raw = value?.trim();
-  if (!raw || !raw.startsWith("/admin") || raw.startsWith("//")) return fallback;
-  return raw;
+  return safeInternalRedirectPath(value, ["/admin"]) || fallback;
 }
 
 function withMessage(path: string, status: "success" | "error", code: string) {
@@ -114,6 +114,19 @@ async function ensureCaseAccess(session: SessionPayload, caseId?: string | null)
   if (!clientCase || clientCase.assignedLawyerId !== session.sub) redirect("/admin/dosyalar?error=forbidden");
 }
 
+async function ensureClientAccess(session: SessionPayload, clientId?: string | null) {
+  if (!clientId || session.role !== "LAWYER") return;
+  const where = clientAccessWhere(session, clientId);
+  const client = where ? await db.user.findFirst({ where, select: { id: true } }) : null;
+  if (!client) redirect("/admin/muvekkiller?error=forbidden");
+}
+
+async function ensureNotificationAccess(session: SessionPayload, notificationId: string) {
+  const where = notificationAccessWhere(session, notificationId);
+  const notification = where ? await db.notification.findFirst({ where, select: { id: true } }) : null;
+  if (!notification) redirect("/admin/bildirimler?error=forbidden");
+}
+
 async function addTimeline(caseId: string | null | undefined, session: SessionPayload, eventType: string, title: string, description?: string | null) {
   if (!caseId) return;
   try {
@@ -171,6 +184,13 @@ export async function upsertTaskAction(formData: FormData) {
   if (!parsed.success) redirect(withMessage(returnPath, "error", "validation"));
 
   const relation = relatedIds(parsed.data);
+  if (parsed.data.id) {
+    const existing = await db.task.findUnique({ where: { id: parsed.data.id }, select: { caseId: true, leadId: true, appointmentId: true } });
+    if (!existing) redirect(withMessage(returnPath, "error", "forbidden"));
+    await ensureCaseAccess(session, existing.caseId);
+    await ensureLeadAccess(session, existing.leadId);
+    await ensureAppointmentAccess(session, existing.appointmentId);
+  }
   await ensureCaseAccess(session, relation.caseId);
   await ensureLeadAccess(session, relation.leadId);
   await ensureAppointmentAccess(session, relation.appointmentId);
@@ -187,7 +207,7 @@ export async function upsertTaskAction(formData: FormData) {
       caseId: relation.caseId,
       leadId: relation.leadId,
       appointmentId: relation.appointmentId,
-      assignedUserId: emptyToNull(parsed.data.assignedUserId)
+      assignedUserId: session.role === "LAWYER" ? session.sub : emptyToNull(parsed.data.assignedUserId)
     };
     const task = parsed.data.id
       ? await db.task.update({ where: { id: parsed.data.id }, data })
@@ -210,6 +230,7 @@ export async function updateTaskStatusAction(formData: FormData) {
   if (!parsed.success) redirect(withMessage(returnPath, "error", "validation"));
 
   const task = await db.task.findUnique({ where: { id: parsed.data.id }, select: { caseId: true, leadId: true, appointmentId: true, title: true } });
+  if (!task) redirect(withMessage(returnPath, "error", "forbidden"));
   await ensureCaseAccess(session, task?.caseId);
   await ensureLeadAccess(session, task?.leadId);
   await ensureAppointmentAccess(session, task?.appointmentId);
@@ -230,9 +251,18 @@ export async function upsertInternalNoteAction(formData: FormData) {
 
   const relation = relatedIds(parsed.data);
   if (!relation.entityType || !relation.entityId) redirect(withMessage(returnPath, "error", "validation"));
+  if (parsed.data.id) {
+    const existing = await db.internalNote.findUnique({ where: { id: parsed.data.id }, select: { caseId: true, leadId: true, appointmentId: true, clientId: true } });
+    if (!existing) redirect(withMessage(returnPath, "error", "forbidden"));
+    await ensureCaseAccess(session, existing.caseId);
+    await ensureLeadAccess(session, existing.leadId);
+    await ensureAppointmentAccess(session, existing.appointmentId);
+    await ensureClientAccess(session, existing.clientId);
+  }
   await ensureCaseAccess(session, relation.caseId);
   await ensureLeadAccess(session, relation.leadId);
   await ensureAppointmentAccess(session, relation.appointmentId);
+  await ensureClientAccess(session, relation.clientId);
 
   try {
     const data = {
@@ -270,6 +300,11 @@ export async function upsertHearingAction(formData: FormData) {
   if (!parsed.success) redirect(withMessage(returnPath, "error", "validation"));
 
   const caseId = emptyToNull(parsed.data.caseId);
+  if (parsed.data.id) {
+    const existing = await db.hearing.findUnique({ where: { id: parsed.data.id }, select: { caseId: true } });
+    if (!existing) redirect(withMessage(returnPath, "error", "forbidden"));
+    await ensureCaseAccess(session, existing.caseId);
+  }
   await ensureCaseAccess(session, caseId);
 
   try {
@@ -315,6 +350,7 @@ export async function updateHearingStatusAction(formData: FormData) {
   if (!parsed.success) redirect(withMessage(returnPath, "error", "validation"));
 
   const existing = await db.hearing.findUnique({ where: { id: parsed.data.id }, select: { caseId: true, title: true } });
+  if (!existing) redirect(withMessage(returnPath, "error", "forbidden"));
   await ensureCaseAccess(session, existing?.caseId);
   await db.hearing.update({ where: { id: parsed.data.id }, data: { status: parsed.data.status } });
   await audit(session, "hearing.status.update", "Hearing", parsed.data.id, { status: parsed.data.status });
@@ -329,10 +365,19 @@ export async function upsertNotificationAction(formData: FormData) {
   const parsed = notificationAdminSchema.safeParse(toObject(formData));
   const returnPath = safeReturnPath(String(formData.get("returnPath") ?? ""), "/admin/bildirimler");
   if (!parsed.success) redirect(withMessage(returnPath, "error", "validation"));
+  if (parsed.data.id) await ensureNotificationAccess(session, parsed.data.id);
+  if (session.role === "LAWYER" && parsed.data.userId !== session.sub) redirect(withMessage(returnPath, "error", "forbidden"));
+  const targetUserId = session.role === "LAWYER" ? session.sub : parsed.data.userId;
+  const targetUser = await db.user.findUnique({ where: { id: targetUserId }, select: { role: true } });
+  if (!targetUser) redirect(withMessage(returnPath, "error", "forbidden"));
+  const requestedActionUrl = clean(parsed.data.actionUrl, 240);
+  const actionUrl = targetUser.role === "CLIENT"
+    ? safeClientActionPath(requestedActionUrl)
+    : safeInternalRedirectPath(requestedActionUrl) || null;
 
   try {
     const data = {
-      userId: parsed.data.userId,
+      userId: targetUserId,
       title: cleanRequired(parsed.data.title, 180),
       body: cleanRequired(parsed.data.body, 2000),
       type: parsed.data.type,
@@ -340,7 +385,7 @@ export async function upsertNotificationAction(formData: FormData) {
       channel: parsed.data.channel,
       entityType: clean(parsed.data.entityType, 80),
       entityId: clean(parsed.data.entityId, 120),
-      actionUrl: clean(parsed.data.actionUrl, 240),
+      actionUrl,
       isArchived: parsed.data.isArchived
     };
     const notification = parsed.data.id
@@ -360,6 +405,7 @@ export async function updateNotificationStatusAction(formData: FormData) {
   const parsed = notificationStatusSchema.safeParse(toObject(formData));
   const returnPath = safeReturnPath(String(formData.get("returnPath") ?? ""), "/admin/bildirimler");
   if (!parsed.success) redirect(withMessage(returnPath, "error", "validation"));
+  await ensureNotificationAccess(session, parsed.data.id);
 
   const data =
     parsed.data.action === "read"

@@ -1,5 +1,4 @@
-import { redirect } from "next/navigation";
-import { auth } from "@/lib/auth/session";
+import { requireClientSession } from "@/lib/auth/client-guard";
 import { db } from "@/lib/db/prisma";
 import { DataTable } from "@/components/admin/data-table";
 import { ClientHeader } from "@/components/client/client-header";
@@ -8,8 +7,7 @@ import { formatDate } from "@/lib/utils";
 export const dynamic = "force-dynamic";
 
 export default async function ClientCasesPage() {
-  const session = await auth();
-  if (!session) redirect("/giris");
+  const session = await requireClientSession("/panel/dosyalarim");
   const cases = await db.clientCase.findMany({
     where: { clientId: session.sub, isActive: true },
     include: { documents: true },
