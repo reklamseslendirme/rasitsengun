@@ -134,6 +134,10 @@ function validatePublicPages(results: RouteResult[]) {
     assert.equal(forbiddenVisible.test(visibleText(result.body)), false, `${result.route} exposes technical presentation text.`);
   }
 
+  const home = resultFor(results, "/");
+  assert.match(home.body, /\/images\/hero-legal-office\.webp/);
+  assert.doesNotMatch(home.body, /images\.unsplash\.com/i);
+
   const formulaPage = resultFor(results, "/hesaplama-araclari/kidem-tazminati-hesaplama");
   assert.match(visibleText(formulaPage.body), /Hesapla ve sonucu göster/);
   const informationOnly = resultFor(results, "/hesaplama-araclari/dava-masrafi-on-bilgilendirme");

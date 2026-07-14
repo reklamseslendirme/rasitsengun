@@ -29,6 +29,7 @@ Demo client yalnız kendi dosyasını görür; başka demo müvekkilin dosyası 
 - Presentation mode'da sunum için tamamlanmamış `/admin/ekip` ve `/admin/kvkk` menü bağlantıları gizlendi.
 - Demo client bildirimleri admin sayfalarına değil yalnız panel rotalarına yönlendirildi.
 - Formülü olmayan hesaplama araçlarının gerçek hesap yapıyormuş gibi sonuç kaydetmesi engellendi; bu sayfalar bilgi ve randevu yönlendirmesi sunar.
+- Ana sayfa hero görseli optimize edilmiş yerel WebP asset'e taşındı; Unsplash ve internet bağlantısı gereksinimi kaldırıldı.
 - README'deki placeholder dönemine ait proje tanımı güncellendi.
 
 ## 6. Presentation Mode Sonucu
@@ -54,7 +55,6 @@ Presentation mode'da production provider ve semantic retrieval aktive edilmez; l
 
 ## 9. Bilinen Eksikler ve Manuel Kontrol
 
-- Ana sayfa hero görseli harici Unsplash runtime asset'idir; internet kesintisinde yüklenmeme riski vardır.
 - Fiziksel iPhone Safari'de `/`, `/admin`, `/panel`, `/on-gorusme`, `/randevu`, örnek landing ve hesaplama sonucu ekranı manuel olarak görülmelidir.
 - Admin mobil menüsü, uzun tablolar, checkbox/input dokunma alanları ve sticky public CTA fiziksel cihazda denenmelidir.
 - Demo client ile dosya, belge, randevu ve bildirim kapsamı; admin ile KPI, Bugün ve Yakın Takip alanları sunumdan hemen önce kontrol edilmelidir.

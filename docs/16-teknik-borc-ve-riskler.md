@@ -60,7 +60,7 @@ En güvenli rollback retrieval modunu `lexical` yapmak ve embedding kayıtların
 
 ## 10. Local Demo Kabulü Sonrası Açık Riskler
 
-- Public ana sayfa hero görseli çalışma anında harici Unsplash kaynağına bağlıdır; internet olmayan sunumda görsel yüklenmeyebilir. Production öncesi lisansı ve kalıcılığı doğrulanmış yerel/storage asset kullanılmalıdır.
+- Ana sayfa hero görselinin harici Unsplash bağımlılığı kaldırıldı; optimize edilmiş yerel WebP asset ile local ve presentation ortamları offline çalışır. Production görsel kalite incelemesi yine içerik kabulünün parçası olmalıdır.
 - Route smoke HTTP, metadata, görünür teknik metinler, presentation erişimi, temel veri izolasyonu ve hesaplama modu sözleşmelerini kontrol eder; tam tarayıcı E2E, görsel regresyon ve tüm form varyasyonlarının yerini tutmaz.
 - Presentation bypass yalnız local host ve yönetilmeyen runtime için sınırlandırılmıştır. `PRESENTATION_MODE` production secret/config setine taşınmamalı ve production auth kabul testi ayrıca yapılmalıdır.
 - Demo seed gerçek verileri hedeflemeyen ortak işaretle temizlenir; yine de sunumdan önce yerel DB yedeği ve `demo:clear` davranışı operasyonel olarak bilinmelidir.

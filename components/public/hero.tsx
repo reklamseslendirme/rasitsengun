@@ -11,12 +11,13 @@ export async function Hero() {
   return (
     <section className="relative overflow-hidden bg-primary text-primary-foreground">
       <Image
-        src="https://images.unsplash.com/photo-1589829545856-d10d557cf95f?auto=format&fit=crop&w=1800&q=82"
-        alt="Hukuki çalışma masası ve dosyalar"
-        fill
+        src="/images/hero-legal-office.webp"
+        alt="Hukuk ofisinde çalışma masası, dosyalar ve adalet terazisi"
+        width={1920}
+        height={1080}
         priority
         sizes="100vw"
-        className="object-cover opacity-[0.24]"
+        className="absolute inset-0 h-full w-full object-cover opacity-[0.24]"
       />
       <div className="absolute inset-0 bg-primary/72" aria-hidden />
       <div className="container-page relative grid min-h-[calc(92svh-4rem)] content-center gap-6 py-10 sm:min-h-[calc(100svh-4rem)] sm:gap-8 sm:py-16 lg:grid-cols-[1.05fr_0.7fr]">
