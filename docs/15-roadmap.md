@@ -50,3 +50,11 @@ Siralama olarak bir sonraki guvenli faz, staging PostgreSQL uzerinde kontrollu p
 Local disposable pgvector üzerinde resumable mock-write backfill ve 34 soruluk shadow evaluation tamamlandı. Runner idempotency, stale versioning, retry, abort/resume, safe cursor ve rollback sözleşmelerine sahiptir. `provider_write` varsayılan kapalı, production retrieval `lexical` ve presentation mode semantic çağrısız kalır.
 
 Sıradaki güvenli AI/RAG fazı staging readiness kararıdır: provider/model/dimension, maliyet limiti, staging PostgreSQL hedefi, production içerik corpus'u, shadow gözlem süresi ve rollback sorumlusu yazılı olarak onaylanmalıdır. Bu faz production migration veya gerçek provider çağrısı yapmadan planlama ve staging runbook hazırlığıyla başlayabilir.
+
+## 10. Local Kabul ve Demo Kapanışı
+
+FAZ 6A kapsamında public site, admin paneli ve müvekkil panelinin temel sunum rotaları local SQLite ve presentation mode ile deterministik smoke teste bağlandı. Mobil admin navigasyonu, admin ve müvekkil sunum rozetleri, tablo/yatay taşma davranışı, demo bildirim linkleri ve formülü doğrulanmamış hesaplama araçlarının yanıltıcı sonuç üretmesi küçük ve kapsamlı değişiklik olmadan düzeltildi.
+
+Altı araç doğrulanmış uygulama formülüne sahiptir: kıdem tazminatı, ihbar tazminatı, miras payı, kira artışı, tebligat süre kontrolü ve icra itiraz süresi. Diğer araçlar hukuki/mevzuat formülü doğrulanana kadar bilgi ve yönlendirme aracı olarak kalır; sonuç kaydı üretmez.
+
+Bu kapanış yalnız local demo kabulüdür. Sıradaki güvenli production fazı staging readiness ve provider doğrulamasıdır: PostgreSQL migration rehearsal, gerçek bucket/SMTP ayarları, KVKK ve içerik onayı, monitoring ve production smoke planı tamamlanmalıdır. Bu adım production DB'ye doğrudan geçiş veya semantic retrieval aktivasyonu anlamına gelmez.

@@ -385,6 +385,16 @@ async function seedNotifications(clients: number, cases: number, tasks: number, 
   void cases;
   void tasks;
   const recipients = [ids.clients[0], ids.clients[0], ids.clients[1], ids.clients[2], ids.clients[3], adminUserId ?? ids.clients[0], adminUserId ?? ids.clients[1], ids.clients[0]];
+  const actionUrls = [
+    "/panel/dosyalarim",
+    "/panel/randevularim",
+    "/panel/dosyalarim",
+    "/panel/bildirimlerim",
+    "/panel/dosyalarim",
+    adminUserId ? "/admin/leads" : "/panel/bildirimlerim",
+    adminUserId ? "/admin/gorevler" : "/panel/bildirimlerim",
+    "/panel/bildirimlerim"
+  ];
 
   await prisma.notification.createMany({
     data: ids.notifications.map((id, index) => ({
@@ -406,7 +416,7 @@ async function seedNotifications(clients: number, cases: number, tasks: number, 
       channel: "in_app",
       entityType: index % 2 === 0 ? "case" : "task",
       entityId: index % 2 === 0 ? ids.cases[index % ids.cases.length] : ids.tasks[index % ids.tasks.length],
-      actionUrl: index % 2 === 0 ? "/panel/dosyalarim" : "/admin/gorevler",
+      actionUrl: actionUrls[index],
       isArchived: false,
       readAt: index === 2 ? addDays(today, -1) : null,
       createdAt: addHours(addDays(today, -index), index)

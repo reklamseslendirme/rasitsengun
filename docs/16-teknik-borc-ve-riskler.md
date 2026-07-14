@@ -57,3 +57,12 @@ Resumable runner, mock-write persistence, retry/cursor ve rollback sözleşmesi 
 - HNSW/IVFFLAT kararı hâlâ ertelenmiştir.
 
 En güvenli rollback retrieval modunu `lexical` yapmak ve embedding kayıtlarını yerinde bırakmaktır. `vector` extension başka tablolarca kullanılabileceğinden kör biçimde drop edilmemelidir.
+
+## 10. Local Demo Kabulü Sonrası Açık Riskler
+
+- Public ana sayfa hero görseli çalışma anında harici Unsplash kaynağına bağlıdır; internet olmayan sunumda görsel yüklenmeyebilir. Production öncesi lisansı ve kalıcılığı doğrulanmış yerel/storage asset kullanılmalıdır.
+- Route smoke HTTP, metadata, görünür teknik metinler, presentation erişimi, temel veri izolasyonu ve hesaplama modu sözleşmelerini kontrol eder; tam tarayıcı E2E, görsel regresyon ve tüm form varyasyonlarının yerini tutmaz.
+- Presentation bypass yalnız local host ve yönetilmeyen runtime için sınırlandırılmıştır. `PRESENTATION_MODE` production secret/config setine taşınmamalı ve production auth kabul testi ayrıca yapılmalıdır.
+- Demo seed gerçek verileri hedeflemeyen ortak işaretle temizlenir; yine de sunumdan önce yerel DB yedeği ve `demo:clear` davranışı operasyonel olarak bilinmelidir.
+- Formülü doğrulanmamış hesaplama araçları bilgi amaçlıdır. Hukukçu/mevzuat onayı olmadan yeniden hesaplama sonucu üretir hale getirilmemelidir.
+- Mobil taşma için temel iPhone viewport kontrolü yapılmıştır; Safari cihaz matrisi, ekran okuyucu ve fiziksel cihaz form doldurma provası manuel olarak tamamlanmalıdır.

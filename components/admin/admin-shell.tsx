@@ -5,18 +5,20 @@ import { useState } from "react";
 import type { Role } from "@prisma/client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ChevronDown, LogOut, Scale } from "lucide-react";
+import { ChevronDown, LogOut, Menu, Scale } from "lucide-react";
 import type { NavItem } from "@/config/navigation";
 import { adminNavigationGroups } from "@/config/navigation";
 import { siteConfig } from "@/config/site";
 import { canAccessAdmin, canManageAiContent, canManageCases, canManageContent, canManageUsers } from "@/lib/auth/roles";
 
-export function AdminShell({ children, role }: { children: React.ReactNode; role?: Role | null }) {
+const presentationHiddenAdminHrefs = new Set(["/admin/ekip", "/admin/kvkk"]);
+
+export function AdminShell({ children, role, presentationMode = false }: { children: React.ReactNode; role?: Role | null; presentationMode?: boolean }) {
   const pathname = usePathname();
   const navigationGroups = adminNavigationGroups
     .map((group) => ({
       ...group,
-      items: group.items.filter((item) => canSeeAdminItem(item.href, role))
+      items: group.items.filter((item) => canSeeAdminItem(item.href, role) && (!presentationMode || !presentationHiddenAdminHrefs.has(item.href)))
     }))
     .filter((group) => group.items.length > 0);
 
@@ -38,14 +40,32 @@ export function AdminShell({ children, role }: { children: React.ReactNode; role
         </nav>
       </aside>
       <div className="lg:pl-72">
-        <header className="sticky top-0 z-30 flex min-h-16 items-center justify-between border-b bg-white px-5">
-          <p className="font-semibold">Admin Panel</p>
+        <header className="sticky top-0 z-30 flex min-h-16 items-center justify-between gap-3 border-b bg-white px-4 sm:px-5">
+          <div className="flex min-w-0 items-center gap-3">
+            <details className="group relative lg:hidden">
+              <summary className="flex h-11 w-11 cursor-pointer list-none items-center justify-center rounded-md border bg-white text-foreground focus-ring [&::-webkit-details-marker]:hidden">
+                <Menu className="h-5 w-5" aria-hidden />
+                <span className="sr-only">Admin menüsünü aç</span>
+              </summary>
+              <div className="absolute left-0 top-12 z-50 max-h-[calc(100vh-5rem)] w-[min(88vw,22rem)] overflow-y-auto rounded-md border bg-white p-3 shadow-lg">
+                <nav className="text-sm" aria-label="Mobil admin menü">
+                  <div className="grid gap-2">
+                    {navigationGroups.map((group) => (
+                      <AdminNavGroup key={group.title} title={group.title} items={group.items} pathname={pathname} />
+                    ))}
+                  </div>
+                </nav>
+              </div>
+            </details>
+            <p className="truncate font-semibold">Admin Panel</p>
+            {presentationMode ? <span className="shrink-0 rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-900">Yerel sunum</span> : null}
+          </div>
           <Link href="/cikis" prefetch={false} className="flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground">
             <LogOut className="h-4 w-4" aria-hidden />
             Çıkış
           </Link>
         </header>
-        <main className="p-5">{children}</main>
+        <main className="min-w-0 p-4 sm:p-5">{children}</main>
       </div>
     </div>
   );

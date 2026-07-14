@@ -392,13 +392,13 @@ function KpiCardLink({ card, disabled }: { card: KpiCard; disabled: boolean }) {
 
 function OperationsPanel({ title, description, children }: { title: string; description: string; children: React.ReactNode }) {
   return (
-    <section className="rounded-lg border border-white/70 bg-white p-5 shadow-sm">
-      <div>
+    <section className="min-w-0 rounded-lg border border-white/70 bg-white p-5 shadow-sm">
+      <div className="min-w-0">
         <p className="text-xs font-semibold uppercase tracking-[0.18em] text-bronze-700">Operasyon takibi</p>
         <h2 className="mt-1 text-xl font-semibold text-foreground">{title}</h2>
         <p className="mt-1 text-sm text-muted-foreground">{description}</p>
       </div>
-      <div className="mt-5 grid gap-4">{children}</div>
+      <div className="mt-5 grid min-w-0 gap-4">{children}</div>
     </section>
   );
 }
@@ -413,7 +413,7 @@ function CompactList({
   emptyText: string;
 }) {
   return (
-    <div className="rounded-lg border bg-secondary/40 p-4">
+    <div className="min-w-0 rounded-lg border bg-secondary/40 p-4">
       <h3 className="font-semibold text-foreground">{title}</h3>
       {items.length ? (
         <div className="mt-3 grid gap-2">

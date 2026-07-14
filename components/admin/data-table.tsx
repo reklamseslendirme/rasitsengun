@@ -8,8 +8,8 @@ export function DataTable({
   rows: Array<Array<React.ReactNode>>;
 }) {
   return (
-    <div className="overflow-hidden rounded-lg border bg-white">
-      <table className="w-full text-left text-sm">
+    <div className="overflow-x-auto rounded-lg border bg-white">
+      <table className="w-full min-w-[680px] text-left text-sm">
         <thead className="bg-secondary">
           <tr>
             {columns.map((column) => (

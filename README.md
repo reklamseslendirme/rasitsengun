@@ -1,6 +1,6 @@
 # Av. Raşit ŞENGÜN Hukuk Platformu
 
-SEO odaklı, KVKK ve avukatlık reklam yasağı hassasiyetleri gözetilerek hazırlanmış Next.js tabanlı hukuk platformu başlangıç projesidir. İlk sürüm placeholder içeriklerle çalışır; biyografi, iletişim, hizmet alanları ve metinler panelden güncellenmek üzere modellenmiştir.
+SEO odaklı, KVKK ve avukatlık reklam yasağı hassasiyetleri gözetilerek hazırlanmış Next.js tabanlı hukuk platformudur. Public site, CRM, admin ve müvekkil panelleri, hesaplama araçları, AI ön görüşme ve Hukuk Bilgi Merkezi local presentation verisiyle birlikte çalışır; production provider ve hukuki içerik onayları ayrı fazlarda tamamlanır.
 
 ## Kurulum
 
@@ -19,6 +19,10 @@ Uygulama varsayılan olarak `http://localhost:3000` adresinde çalışır. Produ
 
 - `npm run test:rag-quality`: Sentetik fixture corpus ile RAG retrieval kalite metriklerini ve regresyon kapılarını çalıştırır; gerçek DB, OpenAI veya network çağrısı yapmaz.
 - `npm run test:ai-rag`: Grounded AI akışı için provider çağırmadan hedefli güvenlik, kaynak ve CTA testlerini çalıştırır.
+- `npm run test:routes:presentation`: Local SQLite ve geçici `127.0.0.1:3011` sunucusuyla temel public, admin ve panel rotalarını doğrular; test sonunda yalnız kendi açtığı sunucuyu kapatır.
+- `npm run test:presentation-mode`: Presentation bypass'ın yalnız local hostlarda çalıştığını ve managed/production ortamlarda kapalı kaldığını doğrular.
+- `npm run test:auth-roles`: Admin ve müvekkil presentation kimliklerinin rol ve veri kapsamını doğrular.
+- `npm run test:local-workflows`: Demo verisiyle temel local form ve hesaplama akışlarını dış provider çağrısı olmadan doğrular.
 - `npm run test:vector-utils`: Embedding/vector yardımcılarının boyut, finite sayı, sıfır norm ve cosine guard testlerini çalıştırır.
 - `npm run test:rag-hybrid`: Sentetik semantic test sinyaliyle lexical ve hybrid retrieval metriklerini yan yana karşılaştırır; gerçek embedding, DB veya OpenAI çağrısı yapmaz.
 - `npm run test:semantic-store`: pgvector migration SQL'i, PostgreSQL schema temsili ve semantic store guard testlerini çalıştırır; remote DB kullanmaz.
@@ -28,6 +32,14 @@ Uygulama varsayılan olarak `http://localhost:3000` adresinde çalışır. Produ
 - `npm run test:semantic-backfill`: Plan/write, idempotency, stale version, retry, abort/resume ve güvenlik kapılarını bellek içi bağımlılıklarla doğrular.
 - `npm run test:semantic-shadow-evaluation`: 34 soruluk corpus'u disposable pgvector mock embedding kayıtlarıyla lexical/hybrid shadow olarak karşılaştırır.
 - `npm run test:pgvector`: Project-scoped disposable Docker PostgreSQL + pgvector ortamında PostgreSQL migration zincirini, `KnowledgeChunkEmbedding` tablosunu, vector upsert'i, exact cosine query'yi ve ikinci migration deploy no-op davranışını doğrular; test sonunda container ve volume temizlenir.
+
+## Local Presentation
+
+Local sunum verisini hazırlamak için `npm run demo:seed`, yalnız `PRESENTATION_DEMO_2026` işaretli kayıtları temizlemek için `npm run demo:clear` kullanılır. Demo scripti `NODE_ENV=production` veya SQLite dışı `DATABASE_URL` ile güvenli biçimde durur.
+
+`PRESENTATION_MODE=true` yalnız local hostlarda admin ve demo müvekkil sunum akışını kolaylaştırır. Managed runtime, public domain, gerçek OpenAI/embedding, SMTP ve production storage kullanımı bu modda devre dışı kalır; production authentication davranışının yerine geçmez.
+
+Local kabul kapsamı ve manuel sunum kontrol listesi için [docs/22-local-kabul-ve-demo-kapanisi.md](./docs/22-local-kabul-ve-demo-kapanisi.md) belgesine bakın.
 
 ## Environment Variables
 
@@ -240,7 +252,7 @@ Staging deploy sonrası şu URL'leri kontrol edin:
 
 - Admin CRUD ekranlarını hizmet alanı, makale, SSS, sözlük ve SEO ayarları için tamamlamak.
 - NextAuth/Auth.js veya kurumsal SSO gereksinimi varsa mevcut session katmanını genişletmek.
-- S3/R2/MinIO storage provider eklemek.
+- Gerçek S3/R2/MinIO bucket ayarlarını staging ortamında doğrulamak.
 - Pgvector migration/backfill fazını ayrı onayla tasarlayıp uygulamak.
 - Randevu bildirimleri için e-posta/SMS entegrasyonu eklemek.
 - Gerçek biyografi, baro sicil/TBB numarası, iletişim bilgileri ve ofis görsellerini doğrulamak.

@@ -7,7 +7,7 @@ import type { Prisma } from "@prisma/client";
 import { auth } from "@/lib/auth/session";
 import { trackConversionEvent, type ConversionStage } from "@/lib/analytics/conversion";
 import { db } from "@/lib/db/prisma";
-import { getCalculatorDefinition, legalCalculationDisclaimer, type CalculationOutput } from "@/lib/calculators/registry";
+import { getCalculatorDefinition, type CalculationOutput } from "@/lib/calculators/registry";
 
 export type CalculatorActionState = {
   ok: boolean;
@@ -28,9 +28,7 @@ export async function calculateToolAction(_previous: CalculatorActionState, form
     return { ok: false, error: "Bu hesaplama aracı yayında değil." };
   }
   if (!definition) {
-    const result = fallbackResult(tool.title, tool.category);
-    const saved = await saveCalculationResult({ slug, sourcePath, inputData: formDataToRecord(formData), result });
-    return { ok: true, resultId: saved.id, calculatorSlug: slug, sourcePath, result };
+    return { ok: false, error: "Bu araç için doğrulanmış hesaplama formülü henüz aktif değildir." };
   }
 
   const inputData = formDataToRecord(formData);
@@ -115,18 +113,6 @@ function formDataToRecord(formData: FormData) {
     }
   }
   return record;
-}
-
-function fallbackResult(title: string, category: string): CalculationOutput {
-  return {
-    title: `${title} ön bilgilendirme`,
-    summary: "Bu araç için özel formül henüz aktif değil; girilen bilgiler ön değerlendirme kaydı olarak alındı.",
-    leadCategory: category,
-    items: [
-      { label: "Durum", value: "Formül hazırlık aşamasında", tone: "warning" }
-    ],
-    warnings: [legalCalculationDisclaimer]
-  };
 }
 
 function ctaStage(target: string): ConversionStage | null {

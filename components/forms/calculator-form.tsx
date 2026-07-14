@@ -1,7 +1,8 @@
 "use client";
 
 import { useActionState } from "react";
-import { Bot, CalendarCheck, MessageSquareText } from "lucide-react";
+import Link from "next/link";
+import { AlertTriangle, Bot, CalendarCheck, MessageSquareText } from "lucide-react";
 import { calculateToolAction, calculatorCtaRedirectAction, type CalculatorActionState } from "@/app/actions/calculator-actions";
 import type { CalculatorField } from "@/lib/calculators/registry";
 import type { PublicCalculatorTool } from "@/lib/content/public-content";
@@ -14,6 +15,11 @@ import { Field } from "@/components/forms/field";
 const initialState: CalculatorActionState = { ok: false };
 
 export function CalculatorForm({ calculator, fields }: { calculator: PublicCalculatorTool; fields: CalculatorField[] }) {
+  if (!fields.length) return <InformationOnlyCalculator calculator={calculator} />;
+  return <ActiveCalculatorForm calculator={calculator} fields={fields} />;
+}
+
+function ActiveCalculatorForm({ calculator, fields }: { calculator: PublicCalculatorTool; fields: CalculatorField[] }) {
   const [state, formAction, pending] = useActionState(calculateToolAction, initialState);
   const result = state.ok ? state.result : null;
 
@@ -83,6 +89,42 @@ export function CalculatorForm({ calculator, fields }: { calculator: PublicCalcu
             <p className="mt-3">Bilgileri girip hesaplama yaptığınızda yaklaşık sonuç, ön görüşme ve randevu seçenekleri bu alanda listelenir.</p>
           </div>
         )}
+      </aside>
+    </div>
+  );
+}
+
+function InformationOnlyCalculator({ calculator }: { calculator: PublicCalculatorTool }) {
+  const sourcePath = `/hesaplama-araclari/${calculator.slug}`;
+  return (
+    <div className="grid gap-6 lg:grid-cols-[1fr_0.85fr]">
+      <section className="rounded-lg border border-amber-200 bg-amber-50 p-5 text-amber-950">
+        <div className="flex items-start gap-3">
+          <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0" aria-hidden />
+          <div>
+            <h2 className="text-lg font-semibold">Bilgilendirme aracı</h2>
+            <p className="mt-2 text-sm leading-6">
+              Bu başlık için hukukçu tarafından doğrulanmış bir hesaplama formülü henüz aktif değildir. Sayfa genel süreç bilgisi sunar; hesaplama sonucu üretmez veya kayıt oluşturmaz.
+            </p>
+          </div>
+        </div>
+        <LegalDisclaimer className="mt-5 bg-white">{calculator.disclaimer}</LegalDisclaimer>
+      </section>
+      <aside className="rounded-lg border bg-white p-5">
+        <h2 className="text-lg font-semibold">Dosyanıza göre değerlendirme</h2>
+        <p className="mt-2 text-sm leading-6 text-muted-foreground">
+          Tarih, belge ve olay ayrıntılarını ön görüşme veya randevu talebinde iletebilirsiniz.
+        </p>
+        <div className="mt-4 grid gap-2">
+          <Link href={`/on-gorusme?category=${encodeURIComponent(calculator.category)}&sourcePath=${encodeURIComponent(sourcePath)}`} className={buttonVariants({ variant: "default", size: "lg", className: "w-full justify-start" })}>
+            <MessageSquareText className="h-4 w-4" aria-hidden />
+            Ön görüşme başlat
+          </Link>
+          <Link href={`/randevu?sourcePath=${encodeURIComponent(sourcePath)}&calculatorSlug=${encodeURIComponent(calculator.slug)}`} className={buttonVariants({ variant: "accent", size: "lg", className: "w-full justify-start" })}>
+            <CalendarCheck className="h-4 w-4" aria-hidden />
+            Randevu al
+          </Link>
+        </div>
       </aside>
     </div>
   );
