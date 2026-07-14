@@ -3,7 +3,7 @@ import "server-only";
 import { createHash, createHmac } from "node:crypto";
 import type { S3StorageConfig } from "@/lib/storage/config";
 import { readS3StorageConfig } from "@/lib/storage/config";
-import { buildStorageObjectName, validateUploadFile } from "@/lib/storage/file-safety";
+import { assertStorageKey, buildStorageObjectName, validateUploadFile } from "@/lib/storage/file-safety";
 import type { StorageProvider } from "@/lib/storage/types";
 
 const service = "s3";
@@ -37,9 +37,20 @@ class S3CompatibleStorageProvider implements StorageProvider {
     return {
       fileName: objectName.displayName,
       fileUrl: publicFileUrl(this.config.publicBaseUrl, uploadUrl, objectName.key),
+      storageKey: objectName.key,
       mimeType: file.type,
       size: file.size
     };
+  }
+
+  async delete(storageKey: string) {
+    assertStorageKey(storageKey);
+    const deleteUrl = buildObjectUrl(this.config.endpoint, this.config.bucket, storageKey);
+    const headers = this.signedDeleteHeaders(deleteUrl);
+    const response = await fetch(deleteUrl, { method: "DELETE", headers, cache: "no-store" });
+    if (!response.ok && response.status !== 404) {
+      throw new Error(`Storage cleanup failed with status ${response.status}.`);
+    }
   }
 
   private signedPutHeaders(url: URL, contentType: string, payloadHash: string) {
@@ -73,6 +84,41 @@ class S3CompatibleStorageProvider implements StorageProvider {
     return {
       Authorization: `AWS4-HMAC-SHA256 Credential=${this.config.accessKeyId}/${credentialScope}, SignedHeaders=${signedHeaders}, Signature=${signature}`,
       "Content-Type": contentType,
+      "X-Amz-Content-Sha256": payloadHash,
+      "X-Amz-Date": amzDate
+    };
+  }
+
+  private signedDeleteHeaders(url: URL) {
+    const now = new Date();
+    const amzDate = toAmzDate(now);
+    const dateStamp = amzDate.slice(0, 8);
+    const payloadHash = sha256Hex("");
+    const credentialScope = `${dateStamp}/${this.config.region}/${service}/aws4_request`;
+    const canonicalHeaders = [
+      `host:${url.host}`,
+      `x-amz-content-sha256:${payloadHash}`,
+      `x-amz-date:${amzDate}`
+    ].join("\n") + "\n";
+    const signedHeaders = "host;x-amz-content-sha256;x-amz-date";
+    const canonicalRequest = [
+      "DELETE",
+      url.pathname,
+      url.searchParams.toString(),
+      canonicalHeaders,
+      signedHeaders,
+      payloadHash
+    ].join("\n");
+    const stringToSign = [
+      "AWS4-HMAC-SHA256",
+      amzDate,
+      credentialScope,
+      sha256Hex(canonicalRequest)
+    ].join("\n");
+    const signature = hmacHex(signingKey(this.config.secretAccessKey, dateStamp, this.config.region), stringToSign);
+
+    return {
+      Authorization: `AWS4-HMAC-SHA256 Credential=${this.config.accessKeyId}/${credentialScope}, SignedHeaders=${signedHeaders}, Signature=${signature}`,
       "X-Amz-Content-Sha256": payloadHash,
       "X-Amz-Date": amzDate
     };

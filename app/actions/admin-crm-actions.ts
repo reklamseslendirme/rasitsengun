@@ -1,6 +1,6 @@
 "use server";
 
-import { AppointmentStatus, AppointmentType, CaseStatus, ConsentType, Prisma, Role } from "@prisma/client";
+import { AppointmentStatus, AppointmentType, CaseStatus, ConsentType, Prisma, Role, type Appointment } from "@prisma/client";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { auth, type SessionPayload } from "@/lib/auth/session";
@@ -10,6 +10,7 @@ import { canAssignRole, canManageCases, canManageUnassignedIntake, canManageUser
 import { hashPassword } from "@/lib/auth/password";
 import { db } from "@/lib/db/prisma";
 import { storageProvider } from "@/lib/storage/provider";
+import { persistUploadedFile } from "@/lib/storage/compensation";
 import { trackConversionEvent } from "@/lib/analytics/conversion";
 import { createMockDocumentAnalysis } from "@/lib/documents/mock-analysis";
 import { queueEmailEvent } from "@/lib/integrations/email-adapter";
@@ -18,13 +19,30 @@ import { writeAuditLog } from "@/lib/security/audit";
 import { recordConsent } from "@/lib/security/consent";
 import { isPresentationRequest } from "@/lib/presentation-request";
 import {
+  appointmentSlot,
+  assertFutureAppointment,
+  assertTransition,
+  calendarDayRange,
+  canTransitionAppointmentStatus,
+  canTransitionCaseStatus,
+  canTransitionLeadStatus,
+  isOperationalCase,
+  normalizeEmail,
+  normalizePhone,
+  parseCalendarDate
+} from "@/lib/workflows/integrity";
+import {
+  convertLeadToAppointmentRecord,
+  convertLeadToCaseRecord,
+  convertLeadToClientRecord
+} from "@/lib/workflows/lead-conversion";
+import {
   aiConversationAdminSchema,
   appointmentAdminSchema,
   caseAdminSchema,
   clientAdminSchema,
   clientAppointmentSchema,
   clientDocumentUploadSchema,
-  dateOrNull,
   documentAdminSchema,
   emptyToNull,
   leadAdminSchema,
@@ -56,18 +74,21 @@ function path(section: AdminSection, status: "success" | "error", code: string, 
 async function requireCaseManager() {
   const session = await auth();
   if (!session || !canManageCases(session.role)) redirect("/giris");
+  if (await isPresentationRequest()) redirect("/admin?error=presentation");
   return session;
 }
 
 async function requireUserManager() {
   const session = await auth();
   if (!session || !canManageUsers(session.role)) redirect("/giris");
+  if (await isPresentationRequest()) redirect("/admin?error=presentation");
   return session;
 }
 
 async function requireIntakeManager() {
   const session = await auth();
   if (!session || !canManageUnassignedIntake(session.role)) redirect("/giris");
+  if (await isPresentationRequest()) redirect("/admin?error=presentation");
   return session;
 }
 
@@ -76,26 +97,26 @@ async function audit(session: SessionPayload, action: string, entityType: string
 }
 
 async function ensureLeadAccess(session: SessionPayload, leadId?: string | null) {
-  if (!leadId || session.role !== "LAWYER") return;
+  if (!leadId) return;
   const lead = await db.lead.findUnique({ where: { id: leadId }, select: { assignedUserId: true } });
-  if (!lead || lead.assignedUserId !== session.sub) redirect(path("leads", "error", "forbidden"));
+  if (!lead || (session.role === "LAWYER" && lead.assignedUserId !== session.sub)) redirect(path("leads", "error", "forbidden"));
 }
 
 async function ensureAppointmentAccess(session: SessionPayload, appointmentId?: string | null) {
-  if (!appointmentId || session.role !== "LAWYER") return;
+  if (!appointmentId) return;
   const appointment = await db.appointment.findUnique({ where: { id: appointmentId }, select: { assignedLawyerId: true } });
-  if (!appointment || appointment.assignedLawyerId !== session.sub) redirect(path("randevular", "error", "forbidden"));
+  if (!appointment || (session.role === "LAWYER" && appointment.assignedLawyerId !== session.sub)) redirect(path("randevular", "error", "forbidden"));
 }
 
 async function ensureCaseAccess(session: SessionPayload, caseId?: string | null) {
-  if (!caseId || session.role !== "LAWYER") return;
+  if (!caseId) return;
   const clientCase = await db.clientCase.findUnique({ where: { id: caseId }, select: { assignedLawyerId: true } });
-  if (!clientCase || clientCase.assignedLawyerId !== session.sub) redirect(path("dosyalar", "error", "forbidden"));
+  if (!clientCase || (session.role === "LAWYER" && clientCase.assignedLawyerId !== session.sub)) redirect(path("dosyalar", "error", "forbidden"));
 }
 
 async function ensureClientAccess(session: SessionPayload, clientId?: string | null) {
-  if (!clientId || session.role !== "LAWYER") return;
-  const where = clientAccessWhere(session, clientId);
+  if (!clientId) return;
+  const where = session.role === "LAWYER" ? clientAccessWhere(session, clientId) : { id: clientId, role: Role.CLIENT, isActive: true };
   const client = where ? await db.user.findFirst({ where, select: { id: true } }) : null;
   if (!client) redirect(path("dosyalar", "error", "forbidden"));
 }
@@ -132,39 +153,45 @@ function optionalId(value?: string | null) {
   return emptyToNull(value);
 }
 
-async function createClientFromLead(leadId: string) {
-  const lead = await db.lead.findUnique({ where: { id: leadId } });
-  if (!lead) throw new Error("Lead bulunamadı.");
-
-  const email = lead.email || `lead-${lead.id}@local.invalid`;
-  const existing = await db.user.findUnique({ where: { email } });
-  if (existing) {
-    if (existing.role !== "CLIENT") throw new Error("Lead e-posta adresi mevcut bir panel kullanıcısıyla çakışıyor.");
-    return db.user.update({
-      where: { id: existing.id },
-      data: {
-        name: lead.fullName,
-        phone: lead.phone,
-        city: lead.city,
-        district: lead.district,
-        notes: existing.notes || lead.summary,
-        clientStatus: "active"
-      }
-    });
-  }
-
-  return db.user.create({
-    data: {
-      name: lead.fullName,
-      email,
-      phone: lead.phone,
-      city: lead.city,
-      district: lead.district,
-      notes: lead.summary,
-      role: Role.CLIENT,
-      clientStatus: "active"
-    }
+async function ensureAssignableUser(userId?: string | null) {
+  if (!userId) return;
+  const user = await db.user.findFirst({
+    where: { id: userId, isActive: true, role: { in: [Role.SUPER_ADMIN, Role.ADMIN, Role.LAWYER, Role.ASSISTANT] } },
+    select: { id: true }
   });
+  if (!user) throw new Error("invalid_assignment");
+}
+
+async function ensureOperationalCase(caseId?: string | null) {
+  if (!caseId) return null;
+  const clientCase = await db.clientCase.findUnique({ where: { id: caseId }, select: { id: true, clientId: true, isActive: true, status: true } });
+  if (!clientCase || !isOperationalCase(clientCase)) throw new Error("case_not_operational");
+  return clientCase;
+}
+
+async function ensureAppointmentSlotAvailable(input: {
+  id?: string | null;
+  preferredDate: Date;
+  preferredTime: string;
+  assignedLawyerId?: string | null;
+  clientId?: string | null;
+}) {
+  if (!input.assignedLawyerId && !input.clientId) return;
+  const range = calendarDayRange(input.preferredDate);
+  const collision = await db.appointment.findFirst({
+    where: {
+      id: input.id ? { not: input.id } : undefined,
+      preferredDate: { gte: range.start, lt: range.end },
+      preferredTime: input.preferredTime,
+      status: { in: [AppointmentStatus.PENDING, AppointmentStatus.APPROVED] },
+      OR: [
+        ...(input.assignedLawyerId ? [{ assignedLawyerId: input.assignedLawyerId }] : []),
+        ...(input.clientId ? [{ clientId: input.clientId }] : [])
+      ]
+    },
+    select: { id: true }
+  });
+  if (collision) throw new Error("appointment_collision");
 }
 
 export async function updateLeadAdminAction(formData: FormData) {
@@ -174,12 +201,23 @@ export async function updateLeadAdminAction(formData: FormData) {
   await ensureLeadAccess(session, parsed.data.id);
 
   try {
+    const current = await db.lead.findUnique({
+      where: { id: parsed.data.id },
+      select: { status: true, convertedClientId: true, convertedAppointmentId: true, convertedCaseId: true }
+    });
+    if (!current) throw new Error("lead_not_found");
+    assertTransition(current.status, parsed.data.status, canTransitionLeadStatus);
+    if (parsed.data.status === "appointment_scheduled" && !current.convertedAppointmentId) throw new Error("missing_conversion_link");
+    if (parsed.data.status === "client_converted" && !current.convertedClientId) throw new Error("missing_conversion_link");
+    if (parsed.data.status === "case_opened" && !current.convertedCaseId) throw new Error("missing_conversion_link");
+    const assignedUserId = session.role === "LAWYER" ? session.sub : optionalId(parsed.data.assignedUserId);
+    await ensureAssignableUser(assignedUserId);
     const lead = await db.lead.update({
       where: { id: parsed.data.id },
       data: {
-        status: sanitizePlainText(parsed.data.status, 80),
+        status: parsed.data.status,
         urgency: parsed.data.urgency,
-        assignedUserId: session.role === "LAWYER" ? session.sub : optionalId(parsed.data.assignedUserId),
+        assignedUserId,
         internalNote: clean(parsed.data.internalNote, 4000)
       }
     });
@@ -199,13 +237,11 @@ export async function convertLeadToClientAction(formData: FormData) {
   await ensureLeadAccess(session, leadId);
 
   try {
-    const client = await createClientFromLead(leadId);
-    await db.lead.update({
-      where: { id: leadId },
-      data: { status: "client_converted", convertedClientId: client.id }
-    });
-    await trackConversionEvent({ stage: "client", entityType: "User", entityId: client.id, metadata: { leadId } });
-    await audit(session, "lead.convert.client", "Lead", leadId, { clientId: client.id });
+    const result = await convertLeadToClientRecord(db, leadId);
+    if (!result.idempotent) {
+      await trackConversionEvent({ stage: "client", entityType: "User", entityId: result.client.id, metadata: { leadId } });
+      await audit(session, "lead.convert.client", "Lead", leadId, { clientId: result.client.id });
+    }
   } catch {
     redirect(path("leads", "error", "save"));
   }
@@ -222,31 +258,22 @@ export async function convertLeadToAppointmentAction(formData: FormData) {
   await ensureLeadAccess(session, parsed.data.leadId);
 
   try {
-    const lead = await db.lead.findUnique({ where: { id: parsed.data.leadId } });
-    if (!lead) throw new Error("Lead bulunamadı.");
-
-    const appointment = await db.appointment.create({
-      data: {
-        fullName: lead.fullName,
-        phone: lead.phone,
-        email: lead.email,
-        appointmentType: parsed.data.appointmentType,
-        preferredDate: new Date(parsed.data.preferredDate),
-        preferredTime: sanitizePlainText(parsed.data.preferredTime, 20),
-        legalCategory: lead.category,
-        status: AppointmentStatus.APPROVED,
-        assignedLawyerId: session.role === "LAWYER" ? session.sub : optionalId(parsed.data.assignedLawyerId),
-        leadId: lead.id,
-        adminNote: clean(parsed.data.adminNote, 1000),
-        note: lead.summary
-      }
+    const slot = assertFutureAppointment(parsed.data.preferredDate, parsed.data.preferredTime);
+    const assignedLawyerId = session.role === "LAWYER" ? session.sub : optionalId(parsed.data.assignedLawyerId);
+    await ensureAssignableUser(assignedLawyerId);
+    await ensureAppointmentSlotAvailable({ preferredDate: slot.date, preferredTime: slot.time, assignedLawyerId });
+    const result = await convertLeadToAppointmentRecord(db, {
+      leadId: parsed.data.leadId,
+      appointmentType: parsed.data.appointmentType,
+      preferredDate: slot.date,
+      preferredTime: slot.time,
+      assignedLawyerId,
+      adminNote: clean(parsed.data.adminNote, 1000)
     });
-    await db.lead.update({
-      where: { id: lead.id },
-      data: { status: "appointment_scheduled", convertedAppointmentId: appointment.id }
-    });
-    await trackConversionEvent({ stage: "appointment", entityType: "Appointment", entityId: appointment.id, metadata: { leadId: lead.id } });
-    await audit(session, "lead.convert.appointment", "Lead", lead.id, { appointmentId: appointment.id });
+    if (!result.idempotent) {
+      await trackConversionEvent({ stage: "appointment", entityType: "Appointment", entityId: result.appointment.id, metadata: { leadId: parsed.data.leadId } });
+      await audit(session, "lead.convert.appointment", "Lead", parsed.data.leadId, { appointmentId: result.appointment.id });
+    }
   } catch {
     redirect(path("leads", "error", "save"));
   }
@@ -263,32 +290,24 @@ export async function convertLeadToCaseAction(formData: FormData) {
   await ensureLeadAccess(session, parsed.data.leadId);
 
   try {
-    const client = await createClientFromLead(parsed.data.leadId);
-    const lead = await db.lead.findUnique({ where: { id: parsed.data.leadId } });
-    if (!lead) throw new Error("Lead bulunamadı.");
-    const clientCase = await db.clientCase.create({
-      data: {
-        clientId: client.id,
-        title: sanitizePlainText(parsed.data.title, 180),
-        category: lead.category,
-        status: CaseStatus.INTAKE,
-        assignedLawyerId: session.role === "LAWYER" ? session.sub : optionalId(parsed.data.assignedLawyerId),
-        leadId: lead.id,
-        description: sanitizePlainText(parsed.data.description, 5000),
-        courtName: clean(parsed.data.courtName, 160),
-        caseNumber: clean(parsed.data.caseNumber, 120),
-        opposingParty: clean(parsed.data.opposingParty, 160),
-        nextHearingDate: dateOrNull(parsed.data.nextHearingDate),
-        notes: clean(parsed.data.notes, 4000)
-      }
+    const assignedLawyerId = session.role === "LAWYER" ? session.sub : optionalId(parsed.data.assignedLawyerId);
+    await ensureAssignableUser(assignedLawyerId);
+    const result = await convertLeadToCaseRecord(db, {
+      leadId: parsed.data.leadId,
+      title: sanitizePlainText(parsed.data.title, 180),
+      assignedLawyerId,
+      courtName: clean(parsed.data.courtName, 160),
+      caseNumber: clean(parsed.data.caseNumber, 120),
+      opposingParty: clean(parsed.data.opposingParty, 160),
+      description: sanitizePlainText(parsed.data.description, 5000),
+      nextHearingDate: parsed.data.nextHearingDate ? parseCalendarDate(parsed.data.nextHearingDate) : null,
+      notes: clean(parsed.data.notes, 4000)
     });
-    await db.lead.update({
-      where: { id: lead.id },
-      data: { status: "case_opened", convertedClientId: client.id, convertedCaseId: clientCase.id }
-    });
-    await trackConversionEvent({ stage: "client", entityType: "User", entityId: client.id, metadata: { leadId: lead.id } });
-    await trackConversionEvent({ stage: "active_case", entityType: "ClientCase", entityId: clientCase.id, metadata: { leadId: lead.id, status: clientCase.status } });
-    await audit(session, "lead.convert.case", "Lead", lead.id, { caseId: clientCase.id, clientId: client.id });
+    if (!result.idempotent) {
+      await trackConversionEvent({ stage: "client", entityType: "User", entityId: result.clientId, metadata: { leadId: parsed.data.leadId } });
+      await trackConversionEvent({ stage: "active_case", entityType: "ClientCase", entityId: result.clientCase.id, metadata: { leadId: parsed.data.leadId, status: result.clientCase.status } });
+      await audit(session, "lead.convert.case", "Lead", parsed.data.leadId, { caseId: result.clientCase.id, clientId: result.clientId });
+    }
   } catch {
     redirect(path("leads", "error", "save"));
   }
@@ -307,18 +326,38 @@ export async function upsertAppointmentAdminAction(formData: FormData) {
   await ensureLeadAccess(session, optionalId(parsed.data.leadId) ?? "");
 
   try {
+    const existing = parsed.data.id
+      ? await db.appointment.findUnique({ where: { id: parsed.data.id }, select: { status: true } })
+      : null;
+    if (parsed.data.id && !existing) throw new Error("appointment_not_found");
+    if (existing) assertTransition(existing.status, parsed.data.status, canTransitionAppointmentStatus);
+    const activeStatus = parsed.data.status === AppointmentStatus.PENDING || parsed.data.status === AppointmentStatus.APPROVED;
+    const slot = activeStatus
+      ? assertFutureAppointment(parsed.data.preferredDate, parsed.data.preferredTime)
+      : appointmentSlot(parsed.data.preferredDate, parsed.data.preferredTime);
+    const assignedLawyerId = session.role === "LAWYER" ? session.sub : optionalId(parsed.data.assignedLawyerId);
+    const clientId = optionalId(parsed.data.clientId);
+    const leadId = optionalId(parsed.data.leadId);
+    await ensureAssignableUser(assignedLawyerId);
+    if (clientId && leadId) {
+      const lead = await db.lead.findUnique({ where: { id: leadId }, select: { convertedClientId: true } });
+      if (!lead || (lead.convertedClientId && lead.convertedClientId !== clientId)) throw new Error("invalid_relation");
+    }
+    if (activeStatus) {
+      await ensureAppointmentSlotAvailable({ id: parsed.data.id, preferredDate: slot.date, preferredTime: slot.time, assignedLawyerId, clientId });
+    }
     const data = {
       fullName: sanitizePlainText(parsed.data.fullName, 120),
-      phone: sanitizePlainText(parsed.data.phone, 40),
-      email: clean(parsed.data.email, 160),
+      phone: normalizePhone(parsed.data.phone) ?? sanitizePlainText(parsed.data.phone, 40),
+      email: normalizeEmail(parsed.data.email),
       appointmentType: parsed.data.appointmentType,
-      preferredDate: new Date(parsed.data.preferredDate),
-      preferredTime: sanitizePlainText(parsed.data.preferredTime, 20),
+      preferredDate: slot.date,
+      preferredTime: slot.time,
       legalCategory: sanitizePlainText(parsed.data.legalCategory, 120),
       status: parsed.data.status,
-      assignedLawyerId: session.role === "LAWYER" ? session.sub : optionalId(parsed.data.assignedLawyerId),
-      clientId: optionalId(parsed.data.clientId),
-      leadId: optionalId(parsed.data.leadId),
+      assignedLawyerId,
+      clientId,
+      leadId,
       note: clean(parsed.data.note, 2000),
       adminNote: clean(parsed.data.adminNote, 2000)
     };
@@ -345,8 +384,13 @@ export async function updateAppointmentStatusAdminAction(formData: FormData) {
   if (!id || !Object.values(AppointmentStatus).includes(status)) redirect(path("randevular", "error", "validation"));
   await ensureAppointmentAccess(session, id);
 
-  const appointment = await db.appointment.update({ where: { id }, data: { status, adminNote: clean(String(formData.get("adminNote") ?? ""), 1000) } });
-  if (status === AppointmentStatus.APPROVED) {
+  const current = await db.appointment.findUnique({ where: { id }, select: { status: true } });
+  if (!current) redirect(path("randevular", "error", "forbidden"));
+  if (!canTransitionAppointmentStatus(current.status, status)) redirect(path("randevular", "error", "transition"));
+  const appointment = current.status === status
+    ? await db.appointment.findUniqueOrThrow({ where: { id } })
+    : await db.appointment.update({ where: { id }, data: { status, adminNote: clean(String(formData.get("adminNote") ?? ""), 1000) } });
+  if (current.status !== status && status === AppointmentStatus.APPROVED) {
     await queueEmailEvent({
       eventType: "appointment_approved",
       recipient: appointment.email,
@@ -369,10 +413,12 @@ export async function upsertClientAdminAction(formData: FormData) {
   await ensureClientRecord(optionalId(parsed.data.id));
 
   try {
+    const email = normalizeEmail(parsed.data.email);
+    if (!email) throw new Error("invalid_email");
     const data: Prisma.UserUncheckedUpdateInput = {
       name: sanitizePlainText(parsed.data.name, 120),
-      email: parsed.data.email,
-      phone: clean(parsed.data.phone, 40),
+      email,
+      phone: normalizePhone(parsed.data.phone),
       city: clean(parsed.data.city, 80),
       district: clean(parsed.data.district, 80),
       address: clean(parsed.data.address, 1000),
@@ -420,18 +466,40 @@ export async function upsertCaseAdminAction(formData: FormData) {
   await ensureLeadAccess(session, optionalId(parsed.data.leadId) ?? "");
 
   try {
+    const existing = parsed.data.id
+      ? await db.clientCase.findUnique({ where: { id: parsed.data.id }, select: { clientId: true, status: true } })
+      : null;
+    if (parsed.data.id && !existing) throw new Error("case_not_found");
+    if (existing && existing.clientId !== parsed.data.clientId) throw new Error("case_client_change_forbidden");
+    if (existing) assertTransition(existing.status, parsed.data.status, canTransitionCaseStatus);
+    if ((parsed.data.status === CaseStatus.CLOSED) !== !parsed.data.isActive) throw new Error("case_status_mismatch");
+    const assignedLawyerId = session.role === "LAWYER" ? session.sub : optionalId(parsed.data.assignedLawyerId);
+    await ensureAssignableUser(assignedLawyerId);
+    const caseNumber = clean(parsed.data.caseNumber, 120);
+    if (caseNumber) {
+      const duplicate = await db.clientCase.findFirst({
+        where: { caseNumber, id: parsed.data.id ? { not: parsed.data.id } : undefined },
+        select: { id: true }
+      });
+      if (duplicate) throw new Error("duplicate_case_number");
+    }
+    const leadId = optionalId(parsed.data.leadId);
+    if (leadId) {
+      const lead = await db.lead.findUnique({ where: { id: leadId }, select: { convertedClientId: true } });
+      if (!lead || (lead.convertedClientId && lead.convertedClientId !== parsed.data.clientId)) throw new Error("invalid_relation");
+    }
     const data = {
       clientId: parsed.data.clientId,
       title: sanitizePlainText(parsed.data.title, 180),
       category: sanitizePlainText(parsed.data.category, 120),
       status: parsed.data.status,
-      assignedLawyerId: session.role === "LAWYER" ? session.sub : optionalId(parsed.data.assignedLawyerId),
-      leadId: optionalId(parsed.data.leadId),
+      assignedLawyerId,
+      leadId,
       description: sanitizePlainText(parsed.data.description, 5000),
       courtName: clean(parsed.data.courtName, 160),
-      caseNumber: clean(parsed.data.caseNumber, 120),
+      caseNumber,
       opposingParty: clean(parsed.data.opposingParty, 160),
-      nextHearingDate: dateOrNull(parsed.data.nextHearingDate),
+      nextHearingDate: parsed.data.nextHearingDate ? parseCalendarDate(parsed.data.nextHearingDate) : null,
       notes: clean(parsed.data.notes, 4000),
       isActive: parsed.data.isActive
     };
@@ -474,12 +542,20 @@ export async function updateDocumentAdminAction(formData: FormData) {
   }
 
   try {
+    const existing = await db.document.findUnique({ where: { id: parsed.data.id }, select: { caseId: true, clientId: true } });
+    if (!existing) throw new Error("document_not_found");
+    const caseId = optionalId(parsed.data.caseId);
+    const clientId = optionalId(parsed.data.clientId);
+    if (caseId && caseId !== existing.caseId) {
+      const targetCase = await ensureOperationalCase(caseId);
+      if (clientId && targetCase?.clientId !== clientId) throw new Error("invalid_relation");
+    }
     const document = await db.document.update({
       where: { id: parsed.data.id },
       data: {
         leadId: optionalId(parsed.data.leadId),
-        clientId: optionalId(parsed.data.clientId),
-        caseId: optionalId(parsed.data.caseId),
+        clientId,
+        caseId,
         documentType: sanitizePlainText(parsed.data.documentType, 100),
         aiExtractedSummary: clean(parsed.data.aiExtractedSummary, 4000),
         notes: clean(parsed.data.notes, 4000),
@@ -689,6 +765,7 @@ export async function deactivateUserAction(formData: FormData) {
 
 export async function updateClientProfileAction(formData: FormData) {
   const session = await requireClientSession("/panel/profilim");
+  if (await isPresentationRequest()) redirect("/panel/profilim?error=presentation");
   const parsed = profileUpdateSchema.safeParse(toObject(formData));
   if (!parsed.success) redirect("/panel/profilim?error=validation");
 
@@ -715,28 +792,44 @@ export async function clientUploadDocumentAction(formData: FormData) {
   if (!parsed.success || !(file instanceof File) || file.size === 0) redirect("/panel/belgelerim?error=validation");
   const caseId = optionalId(parsed.data.caseId);
   if (caseId) {
-    const ownedCase = await db.clientCase.findFirst({ where: { id: caseId, clientId: session.sub, isActive: true }, select: { id: true } });
+    const ownedCase = await db.clientCase.findFirst({
+      where: { id: caseId, clientId: session.sub, isActive: true, status: { not: CaseStatus.CLOSED } },
+      select: { id: true }
+    });
     if (!ownedCase) redirect("/panel/belgelerim?error=forbidden");
   }
 
   try {
-    const stored = await storageProvider.upload(file, "client-documents");
-    const document = await db.document.create({
-      data: {
-        clientId: session.sub,
-        caseId,
-        fileName: stored.fileName,
-        fileUrl: stored.fileUrl,
-        mimeType: stored.mimeType,
-        size: stored.size,
-        documentType: sanitizePlainText(parsed.data.documentType, 100),
-        notes: clean(parsed.data.note, 1000)
-      }
+    const document = await persistUploadedFile({
+      provider: storageProvider,
+      file,
+      folder: "client-documents",
+      persist: (stored) => db.$transaction(async (tx) => {
+        const created = await tx.document.create({
+          data: {
+            clientId: session.sub,
+            caseId,
+            fileName: stored.fileName,
+            fileUrl: stored.fileUrl,
+            mimeType: stored.mimeType,
+            size: stored.size,
+            documentType: sanitizePlainText(parsed.data.documentType, 100),
+            notes: clean(parsed.data.note, 1000)
+          }
+        });
+        await createMockDocumentAnalysis(created, tx);
+        await recordConsent({ type: ConsentType.KVKK, accepted: true }, tx);
+        await recordConsent({ type: ConsentType.SPECIAL_CATEGORY_DATA, accepted: true }, tx);
+        return created;
+      }),
+      onCleanupFailure: (stored) => writeAuditLog({
+        actorId: session.sub,
+        action: "client.document.upload.compensation.failed",
+        entityType: "Document",
+        metadata: { mimeType: stored.mimeType, size: stored.size }
+      })
     });
-    await createMockDocumentAnalysis(document);
     await Promise.all([
-      recordConsent({ type: ConsentType.KVKK, accepted: true }),
-      recordConsent({ type: ConsentType.SPECIAL_CATEGORY_DATA, accepted: true }),
       writeAuditLog({ actorId: session.sub, action: "client.document.upload", entityType: "Document", entityId: document.id }),
       trackConversionEvent({ stage: "document_upload", entityType: "Document", entityId: document.id, metadata: { clientId: session.sub, caseId: document.caseId } }),
       queueEmailEvent({
@@ -758,28 +851,56 @@ export async function clientUploadDocumentAction(formData: FormData) {
 
 export async function clientCreateAppointmentAction(formData: FormData) {
   const session = await requireClientSession("/panel/randevularim");
+  if (await isPresentationRequest()) redirect("/panel/randevularim?error=presentation");
   const parsed = clientAppointmentSchema.safeParse(toObject(formData));
   if (!parsed.success) redirect("/panel/randevularim?error=validation");
 
   const user = await db.user.findUnique({ where: { id: session.sub } });
   if (!user) redirect("/giris");
-
-  const appointment = await db.appointment.create({
-    data: {
-      clientId: session.sub,
-      fullName: user.name ?? session.email,
-      phone: user.phone ?? "Belirtilmedi",
-      email: user.email,
-      appointmentType: parsed.data.appointmentType,
-      preferredDate: new Date(parsed.data.preferredDate),
-      preferredTime: sanitizePlainText(parsed.data.preferredTime, 20),
-      legalCategory: sanitizePlainText(parsed.data.legalCategory, 120),
-      note: clean(parsed.data.note, 2000),
-      status: AppointmentStatus.PENDING
-    }
-  });
-  await writeAuditLog({ actorId: session.sub, action: "client.appointment.create", entityType: "Appointment", entityId: appointment.id });
-  await Promise.all([
+  let slot: ReturnType<typeof assertFutureAppointment>;
+  try {
+    slot = assertFutureAppointment(parsed.data.preferredDate, parsed.data.preferredTime);
+  } catch {
+    redirect("/panel/randevularim?error=validation");
+  }
+  const legalCategory = sanitizePlainText(parsed.data.legalCategory, 120);
+  let result: { appointment: Appointment; created: boolean };
+  try {
+    result = await db.$transaction(async (tx) => {
+      const range = calendarDayRange(slot.date);
+      const duplicate = await tx.appointment.findFirst({
+        where: {
+          clientId: session.sub,
+          preferredDate: { gte: range.start, lt: range.end },
+          preferredTime: slot.time,
+          status: { in: [AppointmentStatus.PENDING, AppointmentStatus.APPROVED] }
+        }
+      });
+      if (duplicate) return { appointment: duplicate, created: false };
+      const appointment = await tx.appointment.create({
+        data: {
+          clientId: session.sub,
+          fullName: user.name ?? session.email,
+          phone: normalizePhone(user.phone) ?? "Belirtilmedi",
+          email: normalizeEmail(user.email),
+          appointmentType: parsed.data.appointmentType,
+          preferredDate: slot.date,
+          preferredTime: slot.time,
+          legalCategory,
+          note: clean(parsed.data.note, 2000),
+          status: AppointmentStatus.PENDING
+        }
+      });
+      await recordConsent({ type: ConsentType.KVKK, accepted: true }, tx);
+      await recordConsent({ type: ConsentType.LEGAL_DISCLAIMER, accepted: true }, tx);
+      return { appointment, created: true };
+    });
+  } catch {
+    redirect("/panel/randevularim?error=save");
+  }
+  const { appointment, created } = result;
+  if (created) await writeAuditLog({ actorId: session.sub, action: "client.appointment.create", entityType: "Appointment", entityId: appointment.id });
+  if (created) await Promise.all([
     trackConversionEvent({ stage: "appointment", entityType: "Appointment", entityId: appointment.id, metadata: { clientId: session.sub } }),
     queueEmailEvent({
       eventType: "appointment_created",

@@ -258,6 +258,15 @@ Staging deploy sonrası şu URL'leri kontrol edin:
 - `Admin > Sistem Sağlığı` ekranında yalnız SUPER_ADMIN e-posta bağlantı testini çalıştırabilir. SMTP bilgisi yoksa test güvenli şekilde mock mod mesajı verir.
 - `IntegrationEvent` kuyruğundaki e-posta olayları için servis katmanı hazırdır; bu fazda background worker veya cron kurulmamıştır.
 
+### Kritik İş Akışı Bütünlüğü
+
+- Public lead ve randevu formlarında telefon/e-posta normalize edilir; kısa zaman penceresinde aynı içerik ve aynı zaman dilimiyle tekrarlanan gönderimler idempotent no-op olarak ele alınır.
+- Lead -> müvekkil, lead -> randevu ve lead -> dosya dönüşümleri Prisma transaction içinde çalışır. Tekrar çağrıda mevcut hedef kayıt döner; yarım client/case/appointment kaydı bırakılmaz.
+- Randevu, görev ve duruşma durum geçişleri server-side doğrulanır. Kapalı veya arşivli dosyaya yeni görev, duruşma ya da müvekkil belgesi eklenmez.
+- Belge upload akışı storage yazımından sonra DB metadata/analiz/consent transaction'ı başarısız olursa provider `delete` işlemiyle dosyayı geri almaya çalışır. Cleanup başarısızlığı hassas içerik olmadan audit edilir.
+- CLIENT bildirimleri yalnız güvenli `/panel` yollarına ve ilgili müvekkile ait case/document/appointment kayıtlarına bağlanabilir.
+- Local doğrulama komutu: `npm run test:critical-workflows`. Test geçici SQLite kayıtlarını ve sahte storage provider'ını kullanır; production provider çağrısı yapmaz.
+
 ## Sonraki Geliştirme Adımları
 
 - Admin CRUD ekranlarını hizmet alanı, makale, SSS, sözlük ve SEO ayarları için tamamlamak.

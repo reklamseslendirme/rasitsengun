@@ -74,5 +74,14 @@ En güvenli rollback retrieval modunu `lexical` yapmak ve embedding kayıtların
 - Login için mevcut in-memory limiter kullanılır. Çoklu instance/Vercel ortamında Redis/Upstash benzeri dağıtık rate limiting gerekir; iletişim ve upload spam politikası da Faz 6C'de tamamlanmalıdır.
 - JWT session aktif kullanıcı ve güncel rol ile DB'den doğrulanır; merkezi token blacklist/session revocation ve MFA yoktur.
 - AuditLog kritik create/update/archive, export ve download işlemlerini kapsar; audit yazımı best-effort çalışır ve merkezi alarm/immutability/retention politikası yoktur.
-- Upload başarılı olup DB metadata kaydı başarısız olursa orphan dosya temizliği için provider delete/transaction telafisi henüz bulunmaz.
+- Upload başarılı olup DB metadata kaydı başarısız olursa Local/S3 provider `delete` compensation çalışır; gerçek bucket üzerindeki DELETE yetkisi ve cleanup alarmı staging'de ayrıca doğrulanmalıdır.
 - Deterministik testler server-side policy ve local DB izolasyonunu kapsar; production reverse proxy, gerçek S3 ACL ve tam browser E2E ayrıca test edilmelidir.
+
+## 12. İş Akışı Bütünlüğü Sonrası Açık Riskler
+
+- Public duplicate kontrolü kısa zaman penceresinde uygulama seviyesindedir. Çoklu instance yarışını tamamen kapatmak için kalıcı idempotency key veya uygun unique constraint gerekir.
+- Case number duplicate kontrolü schema constraint değildir; eşzamanlı production yazımlarında yarış ihtimali kalır.
+- Randevu modelinde bitiş zamanı/süre alanı yoktur. Çakışma kontrolü aynı gün ve aynı saat slotuyla sınırlıdır; kapsamlı takvim motoru değildir.
+- Task ve Hearing status alanları string olarak kalır. Server action geçiş helper'ları koruma sağlar, ancak DB seviyesinde enum/check constraint yoktur.
+- Audit best-effort çalışır. Merkezi immutable hedef, alarm, retention ve başarısız audit gözlemi Faz 6B-3/6C işidir.
+- Storage compensation gerçek S3/R2 DELETE policy, timeout ve ağ kesintisi altında staging ortamında doğrulanmamıştır.

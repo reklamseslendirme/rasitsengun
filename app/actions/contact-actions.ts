@@ -6,8 +6,10 @@ import { db } from "@/lib/db/prisma";
 import { queueEmailEvent } from "@/lib/integrations/email-adapter";
 import { sanitizePlainText } from "@/lib/security/sanitize";
 import { writeAuditLog } from "@/lib/security/audit";
+import { isPresentationRequest } from "@/lib/presentation-request";
 
 export async function createContactMessageAction(formData: FormData) {
+  if (await isPresentationRequest()) redirect("/iletisim?error=presentation");
   const parsed = contactSchema.safeParse(Object.fromEntries(formData.entries()));
 
   if (!parsed.success) {

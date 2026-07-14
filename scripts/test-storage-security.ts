@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import path from "node:path";
-import { assertPathInside, buildStorageObjectName, safeContentDisposition, validateUploadFile } from "../lib/storage/file-safety";
+import { assertPathInside, assertStorageKey, buildStorageObjectName, safeContentDisposition, validateUploadFile } from "../lib/storage/file-safety";
 
 let assertions = 0;
 const check = (condition: unknown, message: string) => {
@@ -27,6 +27,10 @@ async function main() {
   check(objectName.key.startsWith("client-documents/") && objectName.storedName.endsWith(".pdf"), "Storage key must use server UUID and MIME extension.");
   check(!objectName.key.includes("secret") && !objectName.key.includes(".."), "User file name must not override storage key.");
   check(objectName.displayName === "secret.exe", "Display name must be reduced to a safe leaf name.");
+  assert.doesNotThrow(() => assertStorageKey(objectName.key));
+  assertions += 1;
+  assert.throws(() => assertStorageKey("../../secret.pdf"), /storage/i);
+  assertions += 1;
 
   const root = path.resolve("storage-root");
   assert.doesNotThrow(() => assertPathInside(root, path.join(root, "documents", "safe.pdf")));

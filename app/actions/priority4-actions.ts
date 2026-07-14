@@ -1,19 +1,28 @@
 "use server";
 
-import { Prisma } from "@prisma/client";
+import { Prisma, Role } from "@prisma/client";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { auth, type SessionPayload } from "@/lib/auth/session";
 import { clientAccessWhere, notificationAccessWhere } from "@/lib/auth/ownership";
-import { safeClientActionPath, safeInternalRedirectPath } from "@/lib/auth/redirects";
+import { safeInternalRedirectPath } from "@/lib/auth/redirects";
 import { canAccessAdmin, canManageCases, canManageContent } from "@/lib/auth/roles";
 import { db } from "@/lib/db/prisma";
 import { markKnowledgeSourceIndexed } from "@/lib/knowledge/indexing";
 import { sanitizePlainText } from "@/lib/security/sanitize";
 import { writeAuditLog } from "@/lib/security/audit";
+import { isPresentationRequest } from "@/lib/presentation-request";
+import {
+  assertTransition,
+  canTransitionHearingStatus,
+  canTransitionTaskStatus,
+  isOperationalCase,
+  normalizeTime,
+  parseCalendarDate,
+  safeNotificationActionPath
+} from "@/lib/workflows/integrity";
 import {
   aiSettingAdminSchema,
-  dateOrNull,
   emptyToNull,
   hearingAdminSchema,
   hearingStatusSchema,
@@ -77,6 +86,7 @@ async function requireAdmin() {
 async function requireCaseManager() {
   const session = await requireAdmin();
   if (!canManageCases(session.role)) redirect("/admin?error=forbidden");
+  if (await isPresentationRequest()) redirect("/admin?error=presentation");
   return session;
 }
 
@@ -97,26 +107,26 @@ async function audit(session: SessionPayload, action: string, entityType: string
 }
 
 async function ensureLeadAccess(session: SessionPayload, leadId?: string | null) {
-  if (!leadId || session.role !== "LAWYER") return;
+  if (!leadId) return;
   const lead = await db.lead.findUnique({ where: { id: leadId }, select: { assignedUserId: true } });
-  if (!lead || lead.assignedUserId !== session.sub) redirect("/admin/leads?error=forbidden");
+  if (!lead || (session.role === "LAWYER" && lead.assignedUserId !== session.sub)) redirect("/admin/leads?error=forbidden");
 }
 
 async function ensureAppointmentAccess(session: SessionPayload, appointmentId?: string | null) {
-  if (!appointmentId || session.role !== "LAWYER") return;
+  if (!appointmentId) return;
   const appointment = await db.appointment.findUnique({ where: { id: appointmentId }, select: { assignedLawyerId: true } });
-  if (!appointment || appointment.assignedLawyerId !== session.sub) redirect("/admin/randevular?error=forbidden");
+  if (!appointment || (session.role === "LAWYER" && appointment.assignedLawyerId !== session.sub)) redirect("/admin/randevular?error=forbidden");
 }
 
 async function ensureCaseAccess(session: SessionPayload, caseId?: string | null) {
-  if (!caseId || session.role !== "LAWYER") return;
+  if (!caseId) return;
   const clientCase = await db.clientCase.findUnique({ where: { id: caseId }, select: { assignedLawyerId: true } });
-  if (!clientCase || clientCase.assignedLawyerId !== session.sub) redirect("/admin/dosyalar?error=forbidden");
+  if (!clientCase || (session.role === "LAWYER" && clientCase.assignedLawyerId !== session.sub)) redirect("/admin/dosyalar?error=forbidden");
 }
 
 async function ensureClientAccess(session: SessionPayload, clientId?: string | null) {
-  if (!clientId || session.role !== "LAWYER") return;
-  const where = clientAccessWhere(session, clientId);
+  if (!clientId) return;
+  const where = session.role === "LAWYER" ? clientAccessWhere(session, clientId) : { id: clientId, role: Role.CLIENT, isActive: true };
   const client = where ? await db.user.findFirst({ where, select: { id: true } }) : null;
   if (!client) redirect("/admin/muvekkiller?error=forbidden");
 }
@@ -125,6 +135,35 @@ async function ensureNotificationAccess(session: SessionPayload, notificationId:
   const where = notificationAccessWhere(session, notificationId);
   const notification = where ? await db.notification.findFirst({ where, select: { id: true } }) : null;
   if (!notification) redirect("/admin/bildirimler?error=forbidden");
+}
+
+async function ensureAssignableUser(userId?: string | null) {
+  if (!userId) return;
+  const user = await db.user.findFirst({
+    where: { id: userId, isActive: true, role: { in: [Role.SUPER_ADMIN, Role.ADMIN, Role.LAWYER, Role.ASSISTANT] } },
+    select: { id: true }
+  });
+  if (!user) throw new Error("invalid_assignment");
+}
+
+async function ensureOperationalCase(caseId?: string | null) {
+  if (!caseId) return null;
+  const clientCase = await db.clientCase.findUnique({ where: { id: caseId }, select: { id: true, isActive: true, status: true } });
+  if (!clientCase || !isOperationalCase(clientCase)) throw new Error("case_not_operational");
+  return clientCase;
+}
+
+async function ensureNotificationEntityTarget(userId: string, role: Role, entityType?: string | null, entityId?: string | null) {
+  if (role !== Role.CLIENT || !entityType || !entityId) return;
+  const type = entityType.trim().toLowerCase();
+  const owned = type === "case" || type === "dosya"
+    ? await db.clientCase.findFirst({ where: { id: entityId, clientId: userId }, select: { id: true } })
+    : type === "document" || type === "belge"
+      ? await db.document.findFirst({ where: { id: entityId, clientId: userId }, select: { id: true } })
+      : type === "appointment" || type === "randevu"
+        ? await db.appointment.findFirst({ where: { id: entityId, clientId: userId }, select: { id: true } })
+        : null;
+  if (!owned) throw new Error("invalid_notification_target");
 }
 
 async function addTimeline(caseId: string | null | undefined, session: SessionPayload, eventType: string, title: string, description?: string | null) {
@@ -184,30 +223,59 @@ export async function upsertTaskAction(formData: FormData) {
   if (!parsed.success) redirect(withMessage(returnPath, "error", "validation"));
 
   const relation = relatedIds(parsed.data);
+  let existingTask: { caseId: string | null; leadId: string | null; appointmentId: string | null; assignedUserId: string | null; status: string } | null = null;
   if (parsed.data.id) {
-    const existing = await db.task.findUnique({ where: { id: parsed.data.id }, select: { caseId: true, leadId: true, appointmentId: true } });
-    if (!existing) redirect(withMessage(returnPath, "error", "forbidden"));
-    await ensureCaseAccess(session, existing.caseId);
-    await ensureLeadAccess(session, existing.leadId);
-    await ensureAppointmentAccess(session, existing.appointmentId);
+    existingTask = await db.task.findUnique({
+      where: { id: parsed.data.id },
+      select: { caseId: true, leadId: true, appointmentId: true, assignedUserId: true, status: true }
+    });
+    if (!existingTask) redirect(withMessage(returnPath, "error", "forbidden"));
+    await ensureCaseAccess(session, existingTask.caseId);
+    await ensureLeadAccess(session, existingTask.leadId);
+    await ensureAppointmentAccess(session, existingTask.appointmentId);
+    if (existingTask.caseId !== relation.caseId || existingTask.leadId !== relation.leadId || existingTask.appointmentId !== relation.appointmentId) {
+      redirect(withMessage(returnPath, "error", "relation"));
+    }
   }
   await ensureCaseAccess(session, relation.caseId);
   await ensureLeadAccess(session, relation.leadId);
   await ensureAppointmentAccess(session, relation.appointmentId);
+  if (session.role === "LAWYER" && existingTask && !relation.caseId && !relation.leadId && !relation.appointmentId && existingTask.assignedUserId !== session.sub) {
+    redirect(withMessage(returnPath, "error", "forbidden"));
+  }
 
   try {
+    await ensureOperationalCase(relation.caseId);
+    const assignedUserId = session.role === "LAWYER" ? session.sub : emptyToNull(parsed.data.assignedUserId);
+    await ensureAssignableUser(assignedUserId);
+    if (existingTask) assertTransition(existingTask.status as "open" | "in_progress" | "done" | "cancelled", parsed.data.status, canTransitionTaskStatus);
+    const dueDate = parsed.data.dueDate ? parseCalendarDate(parsed.data.dueDate) : null;
+    if (!parsed.data.id) {
+      const duplicate = await db.task.findFirst({
+        where: {
+          title: cleanRequired(parsed.data.title, 180),
+          caseId: relation.caseId,
+          leadId: relation.leadId,
+          appointmentId: relation.appointmentId,
+          assignedUserId,
+          dueDate
+        },
+        select: { id: true }
+      });
+      if (duplicate) throw new Error("duplicate_task");
+    }
     const data = {
       title: cleanRequired(parsed.data.title, 180),
       description: clean(parsed.data.description, 3000),
       status: parsed.data.status,
       priority: parsed.data.priority,
-      dueDate: dateOrNull(parsed.data.dueDate),
+      dueDate,
       entityType: relation.entityType || null,
       entityId: relation.entityId || null,
       caseId: relation.caseId,
       leadId: relation.leadId,
       appointmentId: relation.appointmentId,
-      assignedUserId: session.role === "LAWYER" ? session.sub : emptyToNull(parsed.data.assignedUserId)
+      assignedUserId
     };
     const task = parsed.data.id
       ? await db.task.update({ where: { id: parsed.data.id }, data })
@@ -229,15 +297,23 @@ export async function updateTaskStatusAction(formData: FormData) {
   const returnPath = safeReturnPath(String(formData.get("returnPath") ?? ""), "/admin/gorevler");
   if (!parsed.success) redirect(withMessage(returnPath, "error", "validation"));
 
-  const task = await db.task.findUnique({ where: { id: parsed.data.id }, select: { caseId: true, leadId: true, appointmentId: true, title: true } });
+  const task = await db.task.findUnique({ where: { id: parsed.data.id }, select: { caseId: true, leadId: true, appointmentId: true, assignedUserId: true, title: true, status: true } });
   if (!task) redirect(withMessage(returnPath, "error", "forbidden"));
   await ensureCaseAccess(session, task?.caseId);
   await ensureLeadAccess(session, task?.leadId);
   await ensureAppointmentAccess(session, task?.appointmentId);
+  if (session.role === "LAWYER" && !task.caseId && !task.leadId && !task.appointmentId && task.assignedUserId !== session.sub) {
+    redirect(withMessage(returnPath, "error", "forbidden"));
+  }
+  if (!canTransitionTaskStatus(task.status as "open" | "in_progress" | "done" | "cancelled", parsed.data.status)) {
+    redirect(withMessage(returnPath, "error", "transition"));
+  }
 
-  await db.task.update({ where: { id: parsed.data.id }, data: { status: parsed.data.status } });
-  await audit(session, "task.status.update", "Task", parsed.data.id, { status: parsed.data.status });
-  await addTimeline(task?.caseId, session, "task.status.update", `Görev durumu: ${task?.title ?? "Görev"}`, parsed.data.status);
+  if (task.status !== parsed.data.status) {
+    await db.task.update({ where: { id: parsed.data.id }, data: { status: parsed.data.status } });
+    await audit(session, "task.status.update", "Task", parsed.data.id, { status: parsed.data.status });
+    await addTimeline(task?.caseId, session, "task.status.update", `Görev durumu: ${task?.title ?? "Görev"}`, parsed.data.status);
+  }
   revalidatePath("/admin/gorevler");
   if (task?.caseId) revalidatePath("/admin/dosyalar");
   redirect(withMessage(returnPath, "success", "status"));
@@ -300,14 +376,38 @@ export async function upsertHearingAction(formData: FormData) {
   if (!parsed.success) redirect(withMessage(returnPath, "error", "validation"));
 
   const caseId = emptyToNull(parsed.data.caseId);
+  if (!caseId) redirect(withMessage(returnPath, "error", "relation"));
+  let existingHearing: { caseId: string | null; status: string } | null = null;
   if (parsed.data.id) {
-    const existing = await db.hearing.findUnique({ where: { id: parsed.data.id }, select: { caseId: true } });
-    if (!existing) redirect(withMessage(returnPath, "error", "forbidden"));
-    await ensureCaseAccess(session, existing.caseId);
+    existingHearing = await db.hearing.findUnique({ where: { id: parsed.data.id }, select: { caseId: true, status: true } });
+    if (!existingHearing) redirect(withMessage(returnPath, "error", "forbidden"));
+    await ensureCaseAccess(session, existingHearing.caseId);
+    if (existingHearing.caseId !== caseId) redirect(withMessage(returnPath, "error", "relation"));
   }
   await ensureCaseAccess(session, caseId);
 
   try {
+    await ensureOperationalCase(caseId);
+    if (existingHearing) {
+      assertTransition(
+        existingHearing.status as "scheduled" | "postponed" | "completed" | "cancelled",
+        parsed.data.status,
+        canTransitionHearingStatus
+      );
+    }
+    const hearingDate = parseCalendarDate(parsed.data.hearingDate);
+    const hearingTime = parsed.data.hearingTime ? normalizeTime(parsed.data.hearingTime) : null;
+    if (parsed.data.hearingTime && !hearingTime) throw new Error("invalid_time");
+    const duplicate = await db.hearing.findFirst({
+      where: {
+        id: parsed.data.id ? { not: parsed.data.id } : undefined,
+        caseId,
+        hearingDate,
+        hearingTime
+      },
+      select: { id: true }
+    });
+    if (duplicate) throw new Error("duplicate_hearing");
     const hearing = parsed.data.id
       ? await db.hearing.update({
           where: { id: parsed.data.id },
@@ -315,8 +415,8 @@ export async function upsertHearingAction(formData: FormData) {
             caseId,
             title: cleanRequired(parsed.data.title, 180),
             courtName: clean(parsed.data.courtName, 180),
-            hearingDate: new Date(parsed.data.hearingDate),
-            hearingTime: clean(parsed.data.hearingTime, 20),
+            hearingDate,
+            hearingTime,
             status: parsed.data.status,
             notes: clean(parsed.data.notes, 3000)
           }
@@ -326,8 +426,8 @@ export async function upsertHearingAction(formData: FormData) {
             caseId,
             title: cleanRequired(parsed.data.title, 180),
             courtName: clean(parsed.data.courtName, 180),
-            hearingDate: new Date(parsed.data.hearingDate),
-            hearingTime: clean(parsed.data.hearingTime, 20),
+            hearingDate,
+            hearingTime,
             status: parsed.data.status,
             notes: clean(parsed.data.notes, 3000)
           }
@@ -349,12 +449,17 @@ export async function updateHearingStatusAction(formData: FormData) {
   const returnPath = safeReturnPath(String(formData.get("returnPath") ?? ""), "/admin/durusmalar");
   if (!parsed.success) redirect(withMessage(returnPath, "error", "validation"));
 
-  const existing = await db.hearing.findUnique({ where: { id: parsed.data.id }, select: { caseId: true, title: true } });
+  const existing = await db.hearing.findUnique({ where: { id: parsed.data.id }, select: { caseId: true, title: true, status: true } });
   if (!existing) redirect(withMessage(returnPath, "error", "forbidden"));
   await ensureCaseAccess(session, existing?.caseId);
-  await db.hearing.update({ where: { id: parsed.data.id }, data: { status: parsed.data.status } });
-  await audit(session, "hearing.status.update", "Hearing", parsed.data.id, { status: parsed.data.status });
-  await addTimeline(existing?.caseId, session, "hearing.status.update", `Duruşma durumu: ${existing?.title ?? "Duruşma"}`, parsed.data.status);
+  if (!canTransitionHearingStatus(existing.status as "scheduled" | "postponed" | "completed" | "cancelled", parsed.data.status)) {
+    redirect(withMessage(returnPath, "error", "transition"));
+  }
+  if (existing.status !== parsed.data.status) {
+    await db.hearing.update({ where: { id: parsed.data.id }, data: { status: parsed.data.status } });
+    await audit(session, "hearing.status.update", "Hearing", parsed.data.id, { status: parsed.data.status });
+    await addTimeline(existing?.caseId, session, "hearing.status.update", `Duruşma durumu: ${existing?.title ?? "Duruşma"}`, parsed.data.status);
+  }
   revalidatePath("/admin/durusmalar");
   if (existing?.caseId) revalidatePath("/admin/dosyalar");
   redirect(withMessage(returnPath, "success", "status"));
@@ -370,10 +475,15 @@ export async function upsertNotificationAction(formData: FormData) {
   const targetUserId = session.role === "LAWYER" ? session.sub : parsed.data.userId;
   const targetUser = await db.user.findUnique({ where: { id: targetUserId }, select: { role: true } });
   if (!targetUser) redirect(withMessage(returnPath, "error", "forbidden"));
-  const requestedActionUrl = clean(parsed.data.actionUrl, 240);
-  const actionUrl = targetUser.role === "CLIENT"
-    ? safeClientActionPath(requestedActionUrl)
-    : safeInternalRedirectPath(requestedActionUrl) || null;
+  const entityType = clean(parsed.data.entityType, 80);
+  const entityId = clean(parsed.data.entityId, 120);
+  let actionUrl: string | null;
+  try {
+    actionUrl = safeNotificationActionPath(clean(parsed.data.actionUrl, 240), targetUser.role);
+    await ensureNotificationEntityTarget(targetUserId, targetUser.role, entityType, entityId);
+  } catch {
+    redirect(withMessage(returnPath, "error", "validation"));
+  }
 
   try {
     const data = {
@@ -383,8 +493,8 @@ export async function upsertNotificationAction(formData: FormData) {
       type: parsed.data.type,
       priority: parsed.data.priority,
       channel: parsed.data.channel,
-      entityType: clean(parsed.data.entityType, 80),
-      entityId: clean(parsed.data.entityId, 120),
+      entityType,
+      entityId,
       actionUrl,
       isArchived: parsed.data.isArchived
     };

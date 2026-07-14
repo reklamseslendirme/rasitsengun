@@ -31,9 +31,12 @@ export function inferDocumentAnalysis(document: DocumentLike) {
   };
 }
 
-export async function createMockDocumentAnalysis(document: DocumentLike) {
+export async function createMockDocumentAnalysis(
+  document: DocumentLike,
+  client: Pick<Prisma.TransactionClient, "documentAnalysis"> = db
+) {
   const analysis = inferDocumentAnalysis(document);
-  return db.documentAnalysis.create({
+  return client.documentAnalysis.create({
     data: {
       documentId: document.id,
       provider: "mock",

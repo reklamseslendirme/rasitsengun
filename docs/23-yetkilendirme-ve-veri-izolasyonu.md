@@ -83,3 +83,11 @@ Audit sistemi best-effort çalışır; merkezi alarm, immutable log hedefi ve re
 - Security headers/CSP production doğrulaması
 - Gerçek reverse proxy ve browser E2E saldırı senaryoları
 - KVKK saklama/imha ve veri sahibi başvuru operasyonu
+
+## 11. Faz 6B-2 ile Korunan Operasyon Sınırları
+
+Yetkilendirme kontrolleri artık kritik mutation öncesinde ilişki varlığını da doğrular. LAWYER yalnız atanmış lead/case/appointment kapsamındaki task ve hearing kayıtlarını işleyebilir; ilişkisiz görevde yalnız kendi ataması kabul edilir. Case client ilişkisi, task/hearing case ilişkisi ve CLIENT notification entity ilişkisi update sırasında kontrolsüz değiştirilemez.
+
+Presentation mode proxy korumasına ek olarak kritik public/admin/client server action girişlerinde de salt okunur kontrol korunur. Bu ek katman auth/cookie mimarisini değiştirmez ve production'da presentation bypass açmaz.
+
+Yeni bütünlük testleri mevcut `test:security-authorization` ve `test:storage-security` setlerini tamamlar. Ayrıntılı transaction, idempotency ve compensation sözleşmesi `docs/24-kritik-is-akislari-ve-veri-butunlugu.md` belgesindedir.

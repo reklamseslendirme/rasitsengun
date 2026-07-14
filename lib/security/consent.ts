@@ -9,10 +9,10 @@ export async function recordConsent(input: {
   type: ConsentType;
   accepted: boolean;
   metadata?: Record<string, unknown>;
-}) {
+}, client: Pick<Prisma.TransactionClient, "consentLog"> = db) {
   const headerStore = await headers();
 
-  await db.consentLog.create({
+  await client.consentLog.create({
     data: {
       leadId: input.leadId,
       type: input.type,

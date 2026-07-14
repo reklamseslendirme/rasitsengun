@@ -61,6 +61,12 @@ export function assertPathInside(baseDir: string, targetPath: string) {
   }
 }
 
+export function assertStorageKey(storageKey: string) {
+  if (!/^[a-z0-9-]+\/[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\.(pdf|jpg|png|doc|docx)$/i.test(storageKey)) {
+    throw new Error("Gecersiz storage anahtari.");
+  }
+}
+
 export function safeContentDisposition(fileName: string) {
   const normalized = fileName.normalize("NFKC").replace(/[\r\n"\\/]/g, "-").trim() || "document";
   const ascii = normalized.replace(/[^\x20-\x7E]/g, "_").slice(0, 120) || "document";

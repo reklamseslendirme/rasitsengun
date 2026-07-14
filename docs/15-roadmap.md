@@ -64,3 +64,9 @@ Bu kapanış yalnız local demo kabulüdür. Sıradaki güvenli production fazı
 Server-side session yeniden doğrulaması, merkezi client guard, müvekkil nesne sahipliği, LAWYER atanmış kayıt kapsamı, kullanıcı rol yükseltme sınırı, güvenli internal redirect ve guarded belge indirme akışları tamamlandı. Presentation mode production'da fail-closed ve localde salt okunur çalışır.
 
 Güvenlik regression seti local SQLite üzerinde 29 auth/ownership ve 13 storage senaryosunu kapsar. Bu faz schema veya migration değiştirmedi. Sıradaki güvenli güvenlik fazı 6C'dir: private production bucket/signed URL, dağıtık rate limiting, malware taraması, audit/alert monitoring, MFA değerlendirmesi ve browser E2E saldırı senaryoları.
+
+## 12. Faz 6B-2 Kritik İş Akışları ve Veri Bütünlüğü
+
+Lead -> client/appointment/case dönüşümleri transaction ve idempotent tekrar davranışıyla sağlamlaştırıldı. Public form duplicate azaltma, iletişim normalizasyonu, case/client ilişki kontrolü, randevu slot çakışması, görev/duruşma terminal durumları, kapalı case yazma engeli, notification ownership ve upload storage compensation eklendi.
+
+Local SQLite üzerinde 55 senaryolu `test:critical-workflows` regression seti vardır. Schema ve migration değiştirilmedi. Sıradaki Faz 6B-3; backup/restore provası, sistem sağlığı, audit/alert izleme ve operasyonel kurtarma runbook'udur. Production rollout yine staging PostgreSQL ve gerçek private storage doğrulamasına bağlıdır.

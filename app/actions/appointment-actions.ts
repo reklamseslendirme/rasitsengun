@@ -1,6 +1,6 @@
 "use server";
 
-import { ConsentType } from "@prisma/client";
+import { ConsentType, type Appointment } from "@prisma/client";
 import { redirect } from "next/navigation";
 import { appointmentSchema } from "@/lib/validations/appointment";
 import { trackConversionEvent } from "@/lib/analytics/conversion";
@@ -10,35 +10,77 @@ import { recordConsent } from "@/lib/security/consent";
 import { checkRateLimit } from "@/lib/security/rate-limit";
 import { sanitizePlainText } from "@/lib/security/sanitize";
 import { writeAuditLog } from "@/lib/security/audit";
+import { isPresentationRequest } from "@/lib/presentation-request";
+import {
+  assertFutureAppointment,
+  isRecentDuplicateAppointment,
+  normalizeEmail,
+  normalizePhone
+} from "@/lib/workflows/integrity";
 
 export async function createAppointmentAction(formData: FormData) {
+  if (await isPresentationRequest()) redirect("/randevu?error=presentation");
   const parsed = appointmentSchema.safeParse(Object.fromEntries(formData.entries()));
 
   if (!parsed.success) {
     redirect("/randevu?error=validation");
   }
 
-  const rate = checkRateLimit(`appointment:${parsed.data.phone}`, 5, 10 * 60_000);
+  const phone = normalizePhone(parsed.data.phone);
+  const email = normalizeEmail(parsed.data.email);
+  if (!phone) redirect("/randevu?error=validation");
+  let slot: ReturnType<typeof assertFutureAppointment>;
+  try {
+    slot = assertFutureAppointment(parsed.data.preferredDate, parsed.data.preferredTime);
+  } catch {
+    redirect("/randevu?error=validation");
+  }
+
+  const rate = checkRateLimit(`appointment:${phone}`, 5, 10 * 60_000);
   if (!rate.allowed) {
     redirect("/randevu?error=rate-limit");
   }
 
-  const appointment = await db.appointment.create({
-    data: {
-      fullName: sanitizePlainText(parsed.data.fullName, 120),
-      phone: sanitizePlainText(parsed.data.phone, 40),
-      email: parsed.data.email || null,
-      appointmentType: parsed.data.appointmentType,
-      preferredDate: new Date(parsed.data.preferredDate),
-      preferredTime: sanitizePlainText(parsed.data.preferredTime, 20),
-      legalCategory: sanitizePlainText(parsed.data.legalCategory, 120),
-      note: parsed.data.note ? sanitizePlainText(parsed.data.note, 2000) : null
-    }
-  });
+  const legalCategory = sanitizePlainText(parsed.data.legalCategory, 120);
+  let result: { appointment: Appointment; created: boolean };
+  try {
+    result = await db.$transaction(async (tx) => {
+      const recent = await tx.appointment.findMany({
+        where: { createdAt: { gte: new Date(Date.now() - 2 * 60_000) } },
+        orderBy: { createdAt: "desc" },
+        take: 25
+      });
+      const duplicate = recent.find((item) => isRecentDuplicateAppointment(item, {
+        phone,
+        email,
+        preferredDate: slot.date,
+        preferredTime: slot.time,
+        legalCategory
+      }));
+      if (duplicate) return { appointment: duplicate, created: false };
 
-  await Promise.all([
-    recordConsent({ type: ConsentType.KVKK, accepted: true }),
-    recordConsent({ type: ConsentType.LEGAL_DISCLAIMER, accepted: true }),
+      const appointment = await tx.appointment.create({
+        data: {
+          fullName: sanitizePlainText(parsed.data.fullName, 120),
+          phone,
+          email,
+          appointmentType: parsed.data.appointmentType,
+          preferredDate: slot.date,
+          preferredTime: slot.time,
+          legalCategory,
+          note: parsed.data.note ? sanitizePlainText(parsed.data.note, 2000) : null
+        }
+      });
+      await recordConsent({ type: ConsentType.KVKK, accepted: true }, tx);
+      await recordConsent({ type: ConsentType.LEGAL_DISCLAIMER, accepted: true }, tx);
+      return { appointment, created: true };
+    });
+  } catch {
+    redirect("/randevu?error=save");
+  }
+
+  const { appointment, created } = result;
+  if (created) await Promise.all([
     writeAuditLog({
       action: "appointment.create",
       entityType: "Appointment",

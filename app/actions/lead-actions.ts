@@ -1,6 +1,6 @@
 "use server";
 
-import { ConsentType } from "@prisma/client";
+import { ConsentType, type Lead } from "@prisma/client";
 import { redirect } from "next/navigation";
 import { leadSchema } from "@/lib/validations/lead";
 import { qualifyLead } from "@/lib/ai/lead-qualification";
@@ -12,15 +12,27 @@ import { recordConsent } from "@/lib/security/consent";
 import { checkRateLimit } from "@/lib/security/rate-limit";
 import { sanitizePlainText } from "@/lib/security/sanitize";
 import { writeAuditLog } from "@/lib/security/audit";
+import { isPresentationRequest } from "@/lib/presentation-request";
+import {
+  isRecentDuplicateLead,
+  normalizeEmail,
+  normalizePhone,
+  parseCalendarDate
+} from "@/lib/workflows/integrity";
 
 export async function createLeadAction(formData: FormData) {
+  if (await isPresentationRequest()) redirect("/on-gorusme?error=presentation");
   const parsed = leadSchema.safeParse(Object.fromEntries(formData.entries()));
 
   if (!parsed.success) {
     redirect("/on-gorusme?error=validation");
   }
 
-  const rate = checkRateLimit(`lead:${parsed.data.phone}`, 5, 10 * 60_000);
+  const phone = normalizePhone(parsed.data.phone);
+  const email = normalizeEmail(parsed.data.email);
+  if (!phone) redirect("/on-gorusme?error=validation");
+
+  const rate = checkRateLimit(`lead:${phone}`, 5, 10 * 60_000);
   if (!rate.allowed) {
     redirect("/on-gorusme?error=rate-limit");
   }
@@ -28,44 +40,66 @@ export async function createLeadAction(formData: FormData) {
   const category = sanitizePlainText(parsed.data.category, 120);
   const summary = sanitizePlainText(parsed.data.summary, 4000);
   const qualification = qualifyLead({ category, message: summary });
+  let eventDate: Date | null = null;
+  try {
+    eventDate = parsed.data.eventDate ? parseCalendarDate(parsed.data.eventDate) : null;
+  } catch {
+    redirect("/on-gorusme?error=validation");
+  }
+  let result: { lead: Lead; created: boolean };
+  try {
+    result = await db.$transaction(async (tx) => {
+      const recent = await tx.lead.findMany({
+        where: { createdAt: { gte: new Date(Date.now() - 2 * 60_000) } },
+        orderBy: { createdAt: "desc" },
+        take: 25
+      });
+      const duplicate = recent.find((item) => isRecentDuplicateLead(item, { phone, email, category, summary }));
+      if (duplicate) return { lead: duplicate, created: false };
 
-  const lead = await db.lead.create({
-    data: {
-      fullName: sanitizePlainText(parsed.data.fullName, 120),
-      phone: sanitizePlainText(parsed.data.phone, 40),
-      email: parsed.data.email || null,
-      city: sanitizePlainText(parsed.data.city, 80),
-      district: parsed.data.district ? sanitizePlainText(parsed.data.district, 80) : null,
-      category,
-      summary,
-      eventDate: parsed.data.eventDate ? new Date(parsed.data.eventDate) : null,
-      hasCaseOrEnforcement: parsed.data.hasCaseOrEnforcement,
-      opposingPartyType: parsed.data.opposingPartyType
-        ? sanitizePlainText(parsed.data.opposingPartyType, 80)
-        : null,
-      wantsDocumentUpload: parsed.data.wantsDocumentUpload,
-      urgency: strongestUrgency(parsed.data.urgency, qualification.urgencyLevel),
-      leadScore: qualification.leadScore,
-      qualification,
-      sourcePath: parsed.data.sourcePath || null,
-      citySlug: parsed.data.citySlug || null,
-      serviceSlug: parsed.data.serviceSlug || null,
-      aiConversationId: parsed.data.aiConversationId || null,
-      calculatorSlug: parsed.data.calculatorSlug || null,
-      kvkkConsent: true,
-      contactConsent: parsed.data.contactConsent === "on",
-      legalDisclaimerConsent: true
-    }
-  });
+      const lead = await tx.lead.create({
+        data: {
+          fullName: sanitizePlainText(parsed.data.fullName, 120),
+          phone,
+          email,
+          city: sanitizePlainText(parsed.data.city, 80),
+          district: parsed.data.district ? sanitizePlainText(parsed.data.district, 80) : null,
+          category,
+          summary,
+          eventDate,
+          hasCaseOrEnforcement: parsed.data.hasCaseOrEnforcement,
+          opposingPartyType: parsed.data.opposingPartyType
+            ? sanitizePlainText(parsed.data.opposingPartyType, 80)
+            : null,
+          wantsDocumentUpload: parsed.data.wantsDocumentUpload,
+          urgency: strongestUrgency(parsed.data.urgency, qualification.urgencyLevel),
+          leadScore: qualification.leadScore,
+          qualification,
+          sourcePath: parsed.data.sourcePath || null,
+          citySlug: parsed.data.citySlug || null,
+          serviceSlug: parsed.data.serviceSlug || null,
+          aiConversationId: parsed.data.aiConversationId || null,
+          calculatorSlug: parsed.data.calculatorSlug || null,
+          kvkkConsent: true,
+          contactConsent: parsed.data.contactConsent === "on",
+          legalDisclaimerConsent: true
+        }
+      });
+      await recordConsent({ leadId: lead.id, type: ConsentType.KVKK, accepted: true }, tx);
+      await recordConsent({ leadId: lead.id, type: ConsentType.LEGAL_DISCLAIMER, accepted: true }, tx);
+      await recordConsent({
+        leadId: lead.id,
+        type: ConsentType.CONTACT_PERMISSION,
+        accepted: parsed.data.contactConsent === "on"
+      }, tx);
+      return { lead, created: true };
+    });
+  } catch {
+    redirect("/on-gorusme?error=save");
+  }
 
-  await Promise.all([
-    recordConsent({ leadId: lead.id, type: ConsentType.KVKK, accepted: true }),
-    recordConsent({ leadId: lead.id, type: ConsentType.LEGAL_DISCLAIMER, accepted: true }),
-    recordConsent({
-      leadId: lead.id,
-      type: ConsentType.CONTACT_PERMISSION,
-      accepted: parsed.data.contactConsent === "on"
-    }),
+  const { lead, created } = result;
+  if (created) await Promise.all([
     writeAuditLog({
       action: "lead.create",
       entityType: "Lead",

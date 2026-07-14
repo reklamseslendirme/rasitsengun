@@ -12,6 +12,7 @@ import { recordConsent } from "@/lib/security/consent";
 import { writeAuditLog } from "@/lib/security/audit";
 import { sanitizePlainText } from "@/lib/security/sanitize";
 import { isPresentationRequest } from "@/lib/presentation-request";
+import { persistUploadedFile } from "@/lib/storage/compensation";
 
 export async function uploadDocumentAction(formData: FormData) {
   if (await isPresentationRequest()) redirect("/belge-yukle?error=presentation");
@@ -23,21 +24,32 @@ export async function uploadDocumentAction(formData: FormData) {
   }
 
   try {
-    const stored = await storageProvider.upload(file);
-    const document = await db.document.create({
-      data: {
-        fileName: stored.fileName,
-        fileUrl: stored.fileUrl,
-        mimeType: stored.mimeType,
-        size: stored.size,
-        documentType: sanitizePlainText(parsed.data.documentType, 100)
-      }
+    const document = await persistUploadedFile({
+      provider: storageProvider,
+      file,
+      persist: (stored) => db.$transaction(async (tx) => {
+        const created = await tx.document.create({
+          data: {
+            fileName: stored.fileName,
+            fileUrl: stored.fileUrl,
+            mimeType: stored.mimeType,
+            size: stored.size,
+            documentType: sanitizePlainText(parsed.data.documentType, 100)
+          }
+        });
+        await createMockDocumentAnalysis(created, tx);
+        await recordConsent({ type: ConsentType.KVKK, accepted: true }, tx);
+        await recordConsent({ type: ConsentType.SPECIAL_CATEGORY_DATA, accepted: true }, tx);
+        return created;
+      }),
+      onCleanupFailure: (stored) => writeAuditLog({
+        action: "document.upload.compensation.failed",
+        entityType: "Document",
+        metadata: { mimeType: stored.mimeType, size: stored.size }
+      })
     });
-    await createMockDocumentAnalysis(document);
 
     await Promise.all([
-      recordConsent({ type: ConsentType.KVKK, accepted: true }),
-      recordConsent({ type: ConsentType.SPECIAL_CATEGORY_DATA, accepted: true }),
       writeAuditLog({
         action: "document.upload",
         entityType: "Document",

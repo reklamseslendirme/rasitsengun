@@ -6,7 +6,7 @@ const optionalText = (max = 2000) => z.string().max(max).optional().or(z.literal
 
 export const leadAdminSchema = z.object({
   id: z.string().min(1),
-  status: z.string().min(2).max(80),
+  status: z.enum(["new", "reviewing", "appointment_scheduled", "client_converted", "case_opened", "rejected", "closed"]),
   urgency: z.nativeEnum(UrgencyLevel),
   assignedUserId: optionalText(120),
   internalNote: optionalText(4000)
