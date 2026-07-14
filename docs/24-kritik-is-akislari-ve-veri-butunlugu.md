@@ -91,3 +91,7 @@ Bu maddeler migration gerektirdiği için Faz 6B-2'de uygulanmadı.
 ## 10. Faz 6B-3
 
 Sıradaki güvenli faz backup/restore ve sistem sağlığıdır: local/staging yedek alma, geri yükleme provası, audit/compensation alarm görünürlüğü, storage orphan tarama planı, kritik servis health göstergeleri ve operasyonel kurtarma runbook'u hazırlanmalıdır. Production DB, gerçek provider veya deploy adımı ayrı onay gerektirir.
+
+## 11. Faz 6B-3 Sonucu
+
+Local backup/restore ve operasyon görünürlüğü `docs/25-local-backup-restore-ve-operasyon-dayanikliligi.md` belgesinde tanımlandı. Storage compensation hataları artık sistem sağlığı audit özetinde sayılabilir; reconciliation metadata/fiziksel dosya farklarını salt okunur raporlar. Gerçek provider cleanup, production backup ve aktif restore apply halen ayrı onay gerektirir.

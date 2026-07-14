@@ -1,0 +1,176 @@
+# Local Backup, Restore ve Operasyon Dayanıklılığı
+
+## 1. Kapsam
+
+Bu faz yalnız local SQLite ve local `public/uploads` storage için güvenli operasyon altyapısı sağlar. Production PostgreSQL, Supabase, S3/R2 backup veya aktif restore apply içermez.
+
+Backup kapsamı:
+
+- SQLite tarafından üretilen tutarlı snapshot
+- Local storage içindeki kullanıcı upload dosyaları
+- Backup manifesti
+- Git commit ve uygulama sürümü
+- Dosya sayısı ve toplam boyutlar
+- Database ve storage SHA-256 checksum'ları
+
+## 2. Hariç Tutulanlar
+
+Backup'a alınmaz:
+
+- `.env`, `.env.local` ve diğer secret dosyaları
+- API key, SMTP password, session secret ve storage credential
+- `.next`, `node_modules`, cache, log ve coverage
+- Git metadata
+- Docker volume verisi
+- Generated Prisma client
+- Test temp klasörleri
+- Production credential veya remote database içeriği
+
+Backup yalnız açıkça tanımlanan SQLite dosyası ve local upload root'undan oluşturulur; proje kökü genel olarak kopyalanmaz.
+
+## 3. SQLite Snapshot Yöntemi
+
+Aktif local database `prisma/dev.db` dosyası doğrudan kopyalanmaz. Prisma SQLite bağlantısı üzerinden `PRAGMA integrity_check` çalıştırılır ve SQLite'ın `VACUUM INTO` komutuyla yeni bir snapshot üretilir. Bu yöntem transactionally consistent yeni bir SQLite dosyası oluşturur ve WAL/SHM dosyalarını manuel birleştirme ihtiyacını kaldırır.
+
+Local database remote URL ise, ortam production/managed runtime ise veya storage provider LOCAL değilse operasyon fail-closed durur. 3010 portu ya da çalışan server process'i kapatılmaz.
+
+## 4. Backup Yapısı ve Manifest
+
+Backup dizini:
+
+`var/backups/<YYYYMMDDTHHMMSSmmmZ>/`
+
+İçerik:
+
+- `manifest.json`
+- `database/app.db`
+- `storage/<relative-storage-key>`
+
+Manifest alanları:
+
+- `formatVersion`
+- `createdAt`
+- `gitCommit`
+- `applicationVersion`
+- `databaseEngine`
+- `databaseFilename`
+- `databaseSize` ve `databaseChecksum`
+- `databaseJournalMode`
+- `requiredTables`
+- `storageFileCount` ve `storageTotalBytes`
+- Her storage dosyası için relative path, size ve checksum
+- `backupMode`
+- `status=complete|incomplete`
+
+Manifest mutlak path, belge içeriği veya secret içermez. Backup checksum doğrulaması geçmeden `complete` kabul edilmez.
+
+## 5. Komutlar
+
+```bash
+npm run ops:backup:plan
+npm run ops:backup:create
+npm run ops:restore:verify
+npm run ops:restore:rehearse
+npm run ops:storage:reconcile
+npm run ops:backup:retention:plan
+```
+
+`ops:backup:plan` yazma yapmaz. `ops:backup:create` bilinçli ve açık create komutudur. Restore komutları son tamamlanmış backup'ı kullanır; belirli backup için `--backup=<backup-id>` verilebilir.
+
+## 6. Verify
+
+Verify şu kontrolleri yapar:
+
+- Desteklenen manifest formatı ve `complete` durumu
+- Beklenen bütün dosyaların varlığı
+- Eklenmiş beklenmeyen/secret dosya olmaması
+- Relative path containment
+- Absolute, traversal, symlink ve junction reddi
+- Database ve storage size/checksum eşleşmesi
+- SQLite integrity ve beklenen tablolar
+
+Doğrulama başarısızsa restore rehearsal başlamaz.
+
+## 7. Restore Rehearsal
+
+Rehearsal backup'ı OS temp altında `rasit-restore-rehearsal-*` disposable klasöre açar. Kopyalanan backup tekrar doğrulanır, SQLite tabloları açılır ve güvenli kayıt sayıları okunur. Sonuçtan sonra temp klasör silinir.
+
+Aktif database URL, aktif DB dosyası ve aktif upload root değiştirilmez. Son başarılı prova özeti `var/operations/last-restore-rehearsal.json` altında secret ve path içermeden saklanabilir.
+
+## 8. Gerçek Restore Apply Ön Koşulları
+
+Bu fazda apply uygulanmamıştır. Gelecekte zorunlu şartlar:
+
+1. Açık `--apply` ve backup ID
+2. Uygulamanın kapalı olduğunun doğrulanması
+3. Otomatik pre-restore backup
+4. İnsan onayı
+5. Aynı disk üzerinde atomik rename/swap
+6. Storage için ayrı staging alanı
+7. Hata halinde otomatik rollback
+8. Restore sonrası integrity, ownership ve route smoke
+
+Bu şartlar olmadan aktif DB veya storage üzerine restore yapılmamalıdır.
+
+## 9. Storage Reconciliation
+
+Reconciliation şu farkları raporlar:
+
+- Metadata var, fiziksel dosya yok
+- Fiziksel dosya var, metadata yok
+- Size veya MIME/extension uyuşmazlığı
+- Güvensiz relative path veya root dışına çıkış
+- Zero-byte dosya
+- Duplicate storage key
+- Aynı fiziksel dosyaya birden fazla metadata
+- Inactive/arşivlenmiş belge dosyası
+
+Rapor referansları hash'lenir; belge adı veya hassas kullanıcı içeriği gösterilmez. Araç dosya silmez, taşımaz ve metadata güncellemez.
+
+## 10. Sistem Sağlığı
+
+`/admin/sistem-sagligi` şu kontrolleri izole biçimde gösterir:
+
+- SQLite erişimi ve integrity
+- Local storage okunabilirliği
+- Son tamamlanmış backup
+- Son restore rehearsal
+- Storage reconciliation özeti
+- Son audit zamanı ve 24 saatlik audit sayısı
+- Compensation cleanup failure sayısı
+- Mail/storage/AI provider yapılandırma özeti
+- Presentation ve retrieval modu
+- Sistem zamanı, timezone ve toplu boş disk bilgisi
+
+Bir kontrol hata verirse diğer kontroller çalışmaya devam eder. Ekranda secret, database URL, mutlak path veya belge adı gösterilmez.
+
+## 11. Retention Planı
+
+Varsayılan plan son 7 günlük, son 4 haftalık ve son 6 aylık backup örneklerini koruma kümesine alır. Diğer tamamlanmış backup'lar silme adayı olarak raporlanır. Incomplete ve bozuk backup'lar ayrı listelenir.
+
+Bu fazda retention yalnız plan üretir. Otomatik veya manuel gerçek silme komutu çalıştırılmaz.
+
+## 12. Testler
+
+```bash
+npm run test:ops-backup
+npm run test:ops-restore
+npm run test:storage:reconciliation
+npm run test:system-health
+```
+
+Testler OS temp altında sentetik SQLite, sentetik storage ve bozuk manifest/checksum fixture'ları kullanır. Gerçek müvekkil DB'sine veya aktif upload klasörüne yazmaz.
+
+## 13. Acil Durum Adımları
+
+1. Yeni yazma işlemlerini durdurun; çalışan process'i körlemesine kapatmayın.
+2. `ops:backup:plan` ile local kapsamı kontrol edin.
+3. Mevcut backup için `ops:restore:verify` çalıştırın.
+4. Verify başarılıysa `ops:restore:rehearse` çalıştırın.
+5. Rehearsal başarısızsa aktif DB/storage'ı değiştirmeyin.
+6. Aktif restore apply henüz desteklenmediği için doğrulanmış dosyaları manuel olarak ezmeyin.
+7. Sorunu, backup ID ve güvenli hata koduyla teknik sorumluya iletin; credential veya belge içeriği paylaşmayın.
+
+## 14. Production Neden Ayrı Fazdır
+
+Production PostgreSQL/Supabase point-in-time recovery, provider snapshot, transaction log, erişim politikası ve farklı restore araçları gerektirir. S3/R2 tarafında versioning, lifecycle, object lock, bölgesel kopya ve bucket policy ayrıca doğrulanmalıdır. Local `VACUUM INTO` ve filesystem kopyası bu ihtiyaçların yerine geçmez.

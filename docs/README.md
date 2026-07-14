@@ -34,6 +34,8 @@ Hedef mimari; SEO, AI, CRM, knowledge graph, müvekkil paneli, içerik fabrikas�
 - [21 - Semantic Backfill ve Shadow Değerlendirme](./21-semantic-backfill-ve-shadow-degerlendirme.md): resumable runner, mock-write, retry/cursor, shadow kabul kapıları ve rollback prosedürü.
 - [22 - Local Kabul ve Demo Kapanışı](./22-local-kabul-ve-demo-kapanisi.md): public, admin ve müvekkil paneli route smoke kapsamı, presentation mode sınırları, demo düzeltmeleri ve production'a bırakılan işler.
 - [23 - Yetkilendirme ve Veri İzolasyonu](./23-yetkilendirme-ve-veri-izolasyonu.md): server-side RBAC, müvekkil ownership, güvenli belge indirme, presentation fail-closed ve saldırı senaryosu testleri.
+- [24 - Kritik İş Akışları ve Veri Bütünlüğü](./24-kritik-is-akislari-ve-veri-butunlugu.md): transaction, idempotency, status geçişleri, storage compensation ve operasyon sınırları.
+- [25 - Local Backup, Restore ve Operasyon Dayanıklılığı](./25-local-backup-restore-ve-operasyon-dayanikliligi.md): local snapshot, verify, restore rehearsal, reconciliation, retention ve sistem sağlığı.
 
 ## 5. Veri Akışı
 Okuma akışı önce vizyon ve sistem mimarisiyle başlar, ardından veritabanı, CRM, SEO, programmatic SEO, AI ve production belgeleriyle derinleşir. Roadmap ve teknik borç belgeleri, uygulama planı ve önceliklendirme için son referans katmanı olarak kullanılmalıdır.

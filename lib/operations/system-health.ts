@@ -1,0 +1,158 @@
+import { access, statfs } from "node:fs/promises";
+import path from "node:path";
+import type { PrismaClient } from "@prisma/client";
+import { findLatestCompleteBackup } from "@/lib/operations/backup";
+import { defaultOperationPaths } from "@/lib/operations/local-safety";
+import { readLastRestoreRehearsal } from "@/lib/operations/restore";
+import { reconcileLocalStorage } from "@/lib/operations/storage-reconciliation";
+import { getRetrievalFeatureMode } from "@/lib/ai/retrieval-mode";
+
+export type HealthStatus = "healthy" | "warning" | "critical" | "not_configured" | "not_checked";
+export type SystemHealthResult = {
+  id: string;
+  title: string;
+  status: HealthStatus;
+  description: string;
+  checkedAt: string;
+  metric?: Record<string, string | number | boolean | null>;
+  remediationCode?: string;
+};
+
+export async function collectSystemHealth(input: {
+  database: PrismaClient;
+  paths?: ReturnType<typeof defaultOperationPaths>;
+  env?: NodeJS.ProcessEnv;
+  mailStatus?: { requestedProvider: string; effectiveProvider: string; smtpConfigured: boolean };
+  aiStatus?: { provider: string; enabled: boolean; credentialConfigured: boolean };
+  now?: Date;
+}) {
+  const checkedAt = (input.now ?? new Date()).toISOString();
+  const paths = input.paths ?? defaultOperationPaths();
+  const env = input.env ?? process.env;
+  const checks = await Promise.all([
+    isolated("database", "Veritabanı", checkedAt, async () => {
+      const startedAt = Date.now();
+      await input.database.user.count();
+      const rows = await input.database.$queryRawUnsafe<Array<Record<string, string>>>("PRAGMA integrity_check");
+      const integrity = Object.values(rows[0] ?? {})[0] ?? "unknown";
+      if (integrity !== "ok") return critical("SQLite bütünlük kontrolü başarısız.", "database_integrity_failed");
+      return healthy("SQLite erişilebilir ve bütünlük kontrolü başarılı.", { latencyMs: Date.now() - startedAt });
+    }),
+    isolated("local_storage", "Local storage", checkedAt, async () => {
+      if ((env.STORAGE_PROVIDER ?? "LOCAL").toUpperCase() !== "LOCAL") return notConfigured("Local storage aktif değil.");
+      await access(paths.storageRoot);
+      return healthy("Local storage okunabilir.");
+    }),
+    isolated("backup", "Son backup", checkedAt, async () => {
+      const latest = await findLatestCompleteBackup(paths.backupRoot);
+      if (!latest) return warning("Doğrulanmış local backup bulunmuyor.", "create_local_backup");
+      return healthy("Tamamlanmış local backup manifesti bulundu.", {
+        createdAt: latest.manifest.createdAt,
+        storageFileCount: latest.manifest.storageFileCount,
+        totalBytes: latest.manifest.databaseSize + latest.manifest.storageTotalBytes
+      });
+    }),
+    isolated("restore_rehearsal", "Restore rehearsal", checkedAt, async () => {
+      const state = await readLastRestoreRehearsal(paths.operationStateRoot);
+      if (!state) return warning("Başarılı restore provası kaydı bulunmuyor.", "run_restore_rehearsal");
+      if (state.status !== "success") return critical("Son restore provası başarısız.", "inspect_restore_rehearsal");
+      return healthy("Son restore provası başarılı.", { completedAt: String(state.completedAt ?? "unknown") });
+    }),
+    isolated("storage_reconciliation", "Storage tutarlılığı", checkedAt, async () => {
+      if ((env.STORAGE_PROVIDER ?? "LOCAL").toUpperCase() !== "LOCAL") return notConfigured("Reconciliation yalnız local storage için çalışır.");
+      const documents = await input.database.document.findMany({ select: { id: true, fileUrl: true, mimeType: true, size: true, isActive: true } });
+      const report = await reconcileLocalStorage({ storageRoot: paths.storageRoot, documents });
+      if (report.counts.unsafe_metadata_path || report.counts.unsafe_physical_path) {
+        return critical("Storage yol güvenliği sorunu raporlandı.", "inspect_storage_paths", { issueCount: report.issueCount });
+      }
+      if (report.issueCount) return warning("Storage metadata ve fiziksel dosyalar arasında fark var.", "run_storage_reconciliation", { issueCount: report.issueCount });
+      return healthy("Storage metadata ve fiziksel dosya sayımı tutarlı.", { metadataCount: report.metadataCount, physicalFileCount: report.physicalFileCount });
+    }),
+    isolated("audit", "Audit görünürlüğü", checkedAt, async () => {
+      const since = new Date((input.now ?? new Date()).getTime() - 24 * 60 * 60 * 1000);
+      const [last, count24h, compensationFailures] = await Promise.all([
+        input.database.auditLog.findFirst({ orderBy: { createdAt: "desc" }, select: { createdAt: true } }),
+        input.database.auditLog.count({ where: { createdAt: { gte: since } } }),
+        input.database.auditLog.count({ where: { action: { in: ["document.upload.compensation.failed", "client.document.upload.compensation.failed"] } } })
+      ]);
+      if (compensationFailures) return warning("Storage cleanup başarısızlığı audit kayıtları mevcut.", "inspect_compensation_audit", { count24h, compensationFailures, lastAuditAt: last?.createdAt.toISOString() ?? null });
+      if (!last) return warning("Audit kaydı bulunmuyor.", "inspect_audit_pipeline", { count24h: 0, compensationFailures: 0 });
+      return healthy("Audit kayıtları sorgulanabiliyor.", { count24h, compensationFailures: 0, lastAuditAt: last.createdAt.toISOString() });
+    }),
+    isolated("providers", "Provider yapılandırması", checkedAt, async () => {
+      const storage = (env.STORAGE_PROVIDER ?? "LOCAL").toUpperCase();
+      const storageConfigured = storage === "LOCAL" || ["S3_ENDPOINT", "S3_REGION", "S3_BUCKET", "S3_ACCESS_KEY_ID", "S3_SECRET_ACCESS_KEY"].every((key) => Boolean(env[key]?.trim()));
+      const requestedMail = input.mailStatus?.requestedProvider ?? "MOCK";
+      const mail = input.mailStatus?.effectiveProvider ?? "MOCK";
+      const ai = input.aiStatus?.provider ?? "mock";
+      const missingConfiguration =
+        !storageConfigured ||
+        (requestedMail === "SMTP" && !input.mailStatus?.smtpConfigured) ||
+        (ai.toLowerCase() === "openai" && input.aiStatus?.enabled && !input.aiStatus.credentialConfigured);
+      if (missingConfiguration) {
+        return warning("İstenen provider için eksik server-side yapılandırma var.", "configure_provider", { storage, mail, ai });
+      }
+      if (storage === "LOCAL" && mail === "MOCK" && ai.toLowerCase() === "mock") {
+        return notConfigured("Local/mock provider modu aktif; production provider testi yapılmadı.", { storage, mail, ai });
+      }
+      return healthy("Provider ayarları secret göstermeden okunabildi.", { storage, mail, ai, aiCredentialConfigured: input.aiStatus?.credentialConfigured ?? false });
+    }),
+    isolated("presentation", "Presentation mode", checkedAt, async () => {
+      const requested = env.PRESENTATION_MODE?.trim().toLowerCase() === "true";
+      return requested
+        ? warning("Yerel presentation mode istendi; kritik yazmalar salt okunur korunmalıdır.", "disable_presentation_for_operations", { enabled: true })
+        : healthy("Presentation mode kapalı.", { enabled: false });
+    }),
+    isolated("runtime", "Çalışma zamanı", checkedAt, async () => {
+      const disk = await statfs(path.parse(process.cwd()).root);
+      const freeBytes = Number(disk.bavail) * Number(disk.bsize);
+      return healthy("Sistem zamanı ve disk özeti okunabildi.", {
+        timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+        systemTime: checkedAt,
+        freeBytes,
+        retrievalMode: getRetrievalFeatureMode({ env })
+      });
+    })
+  ]);
+
+  const riskCount = checks.filter((item) => item.status === "warning" || item.status === "critical").length;
+  checks.push({
+    id: "operations_risk",
+    title: "Kritik operasyon riskleri",
+    status: checks.some((item) => item.status === "critical") ? "critical" : riskCount ? "warning" : "healthy",
+    description: riskCount ? "İncelenmesi gereken operasyon uyarıları var." : "Kritik operasyon uyarısı yok.",
+    checkedAt,
+    metric: { riskCount },
+    remediationCode: riskCount ? "review_operations_health" : undefined
+  });
+  return checks;
+}
+
+async function isolated(
+  id: string,
+  title: string,
+  checkedAt: string,
+  run: () => Promise<Omit<SystemHealthResult, "id" | "title" | "checkedAt">>
+): Promise<SystemHealthResult> {
+  try {
+    return { id, title, checkedAt, ...(await run()) };
+  } catch {
+    return { id, title, checkedAt, status: "not_checked", description: "Kontrol güvenli biçimde tamamlanamadı.", remediationCode: `retry_${id}` };
+  }
+}
+
+function healthy(description: string, metric?: SystemHealthResult["metric"]) {
+  return { status: "healthy" as const, description, metric };
+}
+
+function warning(description: string, remediationCode: string, metric?: SystemHealthResult["metric"]) {
+  return { status: "warning" as const, description, remediationCode, metric };
+}
+
+function critical(description: string, remediationCode: string, metric?: SystemHealthResult["metric"]) {
+  return { status: "critical" as const, description, remediationCode, metric };
+}
+
+function notConfigured(description: string, metric?: SystemHealthResult["metric"]) {
+  return { status: "not_configured" as const, description, metric };
+}

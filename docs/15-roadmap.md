@@ -70,3 +70,9 @@ Güvenlik regression seti local SQLite üzerinde 29 auth/ownership ve 13 storage
 Lead -> client/appointment/case dönüşümleri transaction ve idempotent tekrar davranışıyla sağlamlaştırıldı. Public form duplicate azaltma, iletişim normalizasyonu, case/client ilişki kontrolü, randevu slot çakışması, görev/duruşma terminal durumları, kapalı case yazma engeli, notification ownership ve upload storage compensation eklendi.
 
 Local SQLite üzerinde 55 senaryolu `test:critical-workflows` regression seti vardır. Schema ve migration değiştirilmedi. Sıradaki Faz 6B-3; backup/restore provası, sistem sağlığı, audit/alert izleme ve operasyonel kurtarma runbook'udur. Production rollout yine staging PostgreSQL ve gerçek private storage doğrulamasına bağlıdır.
+
+## 13. Faz 6B-3 Local Operasyon Dayanıklılığı
+
+Local SQLite için `VACUUM INTO` tabanlı snapshot, storage kopyası, SHA-256 manifest, verify ve disposable restore rehearsal akışı hazırlandı. Storage reconciliation ve retention yalnız raporlama yapar; gerçek cleanup veya aktif restore apply içermez.
+
+Admin sistem sağlığı ekranı backup, rehearsal, reconciliation, audit/compensation ve provider durumlarını secret göstermeden özetler. Bu faz schema/migration değiştirmez. Faz 6C'ye production PostgreSQL/Supabase backup, private S3/R2 versiyonlama, gerçek alarm/monitoring, immutable audit ve onaylı restore apply runbook'u bırakılmıştır.

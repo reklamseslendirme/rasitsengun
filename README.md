@@ -267,6 +267,17 @@ Staging deploy sonrası şu URL'leri kontrol edin:
 - CLIENT bildirimleri yalnız güvenli `/panel` yollarına ve ilgili müvekkile ait case/document/appointment kayıtlarına bağlanabilir.
 - Local doğrulama komutu: `npm run test:critical-workflows`. Test geçici SQLite kayıtlarını ve sahte storage provider'ını kullanır; production provider çağrısı yapmaz.
 
+### Local Backup, Restore ve Operasyon Sağlığı
+
+- `npm run ops:backup:plan`: aktif local SQLite ve `public/uploads` kapsamını yalnız raporlar; dosya yazmaz.
+- `npm run ops:backup:create`: açık komutla `var/backups/<backup-id>` altında SQLite `VACUUM INTO` snapshot, storage kopyası ve SHA-256 manifest üretir.
+- `npm run ops:restore:verify`: son tamamlanmış backup'ın manifest, checksum, path ve SQLite bütünlüğünü doğrular.
+- `npm run ops:restore:rehearse`: backup'ı OS temp altında disposable hedefe açar, tabloları okur ve temp alanını temizler. Aktif DB/storage değiştirilmez.
+- `npm run ops:storage:reconcile`: Document metadata ile local fiziksel dosyaları salt okunur karşılaştırır.
+- `npm run ops:backup:retention:plan`: günlük/haftalık/aylık saklama adaylarını raporlar; silme yapmaz.
+- Backup içine `.env*`, credential, `.next`, `node_modules`, log/cache, Git metadata veya generated Prisma client alınmaz. Gerçek restore apply bu fazda kapalıdır.
+- Operasyon testleri: `test:ops-backup`, `test:ops-restore`, `test:storage:reconciliation`, `test:system-health`.
+
 ## Sonraki Geliştirme Adımları
 
 - Admin CRUD ekranlarını hizmet alanı, makale, SSS, sözlük ve SEO ayarları için tamamlamak.

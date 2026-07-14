@@ -85,3 +85,13 @@ En güvenli rollback retrieval modunu `lexical` yapmak ve embedding kayıtların
 - Task ve Hearing status alanları string olarak kalır. Server action geçiş helper'ları koruma sağlar, ancak DB seviyesinde enum/check constraint yoktur.
 - Audit best-effort çalışır. Merkezi immutable hedef, alarm, retention ve başarısız audit gözlemi Faz 6B-3/6C işidir.
 - Storage compensation gerçek S3/R2 DELETE policy, timeout ve ağ kesintisi altında staging ortamında doğrulanmamıştır.
+
+## 13. Local Backup/Restore Sonrası Açık Riskler
+
+- Local SQLite snapshot `VACUUM INTO` ile tutarlıdır; production PostgreSQL/Supabase backup stratejisi değildir.
+- Restore rehearsal disposable hedefte doğrulanır. Aktif restore apply, otomatik pre-restore backup, atomik swap ve insan onayı sözleşmesi uygulanmamıştır.
+- Retention yalnız plan üretir; otomatik silme, cron ve background worker yoktur.
+- Reconciliation yalnız raporlar. Orphan silme, metadata düzeltme veya karantina uygulanmaz.
+- Sağlık ekranı local process içi görünürlük sağlar; harici monitoring, alarm teslim garantisi ve immutable audit yoktur.
+- Gerçek S3/R2 object versioning, lifecycle, cross-region backup ve restore testi Faz 6C işidir.
+- Yerel backup klasörü aynı disk üzerindedir; disk arızasına karşı ikinci fiziksel konum/offline kopya operasyonel olarak ayrıca gerekir.

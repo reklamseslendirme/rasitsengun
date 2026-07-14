@@ -27,3 +27,9 @@ Admin kullanıcı giriş yaptıktan sonra cookie session ve role bilgisiyle pane
 
 ## 7. Sonraki Adımlar
 Action-level RBAC audit'i yapılmalı, kritik aksiyonlara AuditLog eklenmeli, admin E2E testleri yazılmalı ve içerik onay akışı net statü kurallarıyla güçlendirilmelidir.
+
+## 8. Sistem Sağlığı Operasyon Görünümü
+
+`/admin/sistem-sagligi` veritabanı integrity, local storage, son backup, restore rehearsal, storage reconciliation, audit/compensation, provider yapılandırması, presentation mode, retrieval mode, sistem zamanı ve toplu disk bilgisini merkezi health-check katmanından gösterir. Kontroller birbirinden izoledir; bir kontrol hatası ekranın tamamını 500 durumuna düşürmez.
+
+Ekran mutlak local path, database URL, belge adı, bucket credential, SMTP şifresi veya API key göstermez. Presentation mode sırasında gerçek provider testi otomatik çalıştırılmaz; yalnız yapılandırma özeti gösterilir.
