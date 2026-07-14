@@ -24,6 +24,9 @@ Uygulama varsayılan olarak `http://localhost:3000` adresinde çalışır. Produ
 - `npm run test:semantic-store`: pgvector migration SQL'i, PostgreSQL schema temsili ve semantic store guard testlerini çalıştırır; remote DB kullanmaz.
 - `npm run test:semantic-shadow`: lexical, hybrid shadow ve explicit hybrid active sözleşmesini mock semantic store ile doğrular.
 - `npm run semantic:backfill:plan`: fixture tabanlı dry-run backfill planı üretir; provider çağrısı, DB write veya migration uygulaması yapmaz.
+- `npm run semantic:backfill:mock`: Mevcut project-scoped disposable pgvector ortamında deterministik test provider ile resumable backfill smoke çalıştırır; production veya remote DB kullanmaz.
+- `npm run test:semantic-backfill`: Plan/write, idempotency, stale version, retry, abort/resume ve güvenlik kapılarını bellek içi bağımlılıklarla doğrular.
+- `npm run test:semantic-shadow-evaluation`: 34 soruluk corpus'u disposable pgvector mock embedding kayıtlarıyla lexical/hybrid shadow olarak karşılaştırır.
 - `npm run test:pgvector`: Project-scoped disposable Docker PostgreSQL + pgvector ortamında PostgreSQL migration zincirini, `KnowledgeChunkEmbedding` tablosunu, vector upsert'i, exact cosine query'yi ve ikinci migration deploy no-op davranışını doğrular; test sonunda container ve volume temizlenir.
 
 ## Environment Variables
@@ -36,7 +39,7 @@ Uygulama varsayılan olarak `http://localhost:3000` adresinde çalışır. Produ
 - `AI_PROVIDER`: Şimdilik `mock`.
 - `SEMANTIC_RETRIEVAL_ENABLED`: Varsayılan `false`. Production retrieval bu değer açılmadan lexical kalır.
 - `RETRIEVAL_MODE`: Varsayılan `lexical`. İzin verilen güvenli değerler `lexical`, `hybrid_shadow`, `hybrid_active`; active rollout bu fazda açılmamalıdır.
-- `EMBEDDING_PROVIDER`, `EMBEDDING_MODEL`, `EMBEDDING_DIMENSION`, `EMBEDDING_TIMEOUT_MS`, `EMBEDDING_BATCH_SIZE`: Semantic retrieval/pgvector icin hazirlik ayarlari. pgvector storage schema, semantic store ve dry-run backfill planlayici hazirdir; gercek embedding backfill veya production activation yapilmamistir.
+- `EMBEDDING_PROVIDER`, `EMBEDDING_MODEL`, `EMBEDDING_DIMENSION`, `EMBEDDING_TIMEOUT_MS`, `EMBEDDING_BATCH_SIZE`: Semantic retrieval/pgvector hazırlık ayarları. Resumable runner plan ve disposable mock-write modunda doğrulanmıştır; gerçek provider backfill veya production activation yapılmamıştır.
 - `MAIL_PROVIDER`: Varsayılan `MOCK`. SMTP bilgileri eksikse gerçek e-posta gönderimi yapılmaz.
 - `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASSWORD`: SMTP provider için server-side bağlantı alanları.
 - `MAIL_FROM_NAME`, `MAIL_FROM_ADDRESS`, `MAIL_REPLY_TO`: E-posta gönderici ve yanıt adresleri. SMTP şifresi client tarafına çıkarılmaz.
@@ -220,7 +223,7 @@ Staging deploy sonrası şu URL'leri kontrol edin:
 - Lexical retrieval için deterministik kalite baseline'ı vardır: 34 sentetik soru ile Recall@1/3/5, MRR, NO_SOURCES doğruluğu, kaynak sızıntısı ve güvenlik kapıları ölçülür.
 - Hybrid semantic retrieval foundation hazırdır: embedding provider sözleşmesi, vector guard yardımcıları, hybrid lexical-semantic ranker, diversity katmanı ve `npm run test:rag-hybrid` komutu eklenmiştir.
 - PostgreSQL pgvector shadow storage migration dosyası ve `KnowledgeChunkEmbedding` schema temsili hazırdır, ancak migration hiçbir veritabanına uygulanmamıştır.
-- Semantic store repository, exact cosine query, shadow orchestration ve dry-run backfill planner hazırdır. Production retrieval varsayılan olarak hâlâ lexical çalışır.
+- Semantic store repository, exact cosine query, shadow orchestration, resumable backfill runner ve 34 soruluk shadow evaluation hazırdır. Production retrieval varsayılan olarak hâlâ lexical çalışır.
 - `hybrid_shadow` kullanıcı sonucunu değiştirmeden güvenli metadata üretmek için tasarlanmıştır. `hybrid_active` sözleşmesi vardır ama bu fazda kapalıdır.
 - Sentetik semantic test sinyali production embedding kalitesi kanıtı değildir; gerçek embedding backfill yapılmamıştır ve ANN/HNSW/IVFFLAT indeks kararı ertelenmiştir.
 - Production provider doğrulaması, pgvector/embedding migration, OCR ve production RAG kalite doğrulaması ayrı fazlarda tamamlanmalıdır.

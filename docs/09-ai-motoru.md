@@ -36,3 +36,9 @@ Ziyaretçi AI formunda consent verir. Mesaj sanitize edilir, lead qualification 
 
 ## 7. Sonraki Adımlar
 Production OpenAI provider doğrulaması yapılmalı, pgvector migration önce disposable/staging ortamda uygulanmalı, embedding backfill ayrı onayla çalıştırılmalı, OCR ve belge analizi ayrı fazda eklenmeli, KVKK metinleri AI veri işleme açısından hukukçu tarafından onaylanmalı ve RAG kalite seti production içerikle genişletilmelidir.
+
+## 8. Resumable Backfill ve Shadow Durumu
+
+Semantic backfill runner bağımlılıkları ayrılmış `plan`, `mock_write` ve kapalı `provider_write` modlarıyla hazırlanmıştır. Batch size `4`, maksimum retry `2`, deterministik cursor, stale hash versioning, abort/resume ve güvenli rapor sözleşmeleri test edilmiştir. Disposable pgvector üzerinde ilk write, idempotent ikinci koşu, değişen chunk için yeni sürüm ve eski sürümün korunması doğrulanmıştır.
+
+34 soruluk corpus disposable pgvector mock embedding kayıtlarıyla hidden shadow değerlendirmeden geçirilmiştir. Public sonuç lexical kalmış, NO_SOURCES `%100` korunmuş ve shadow failure lexical fallback'i bozmadığı doğrulanmıştır. Mock embedding gerçek semantic kalite kanıtı değildir; production provider ve `hybrid_active` kapalıdır.

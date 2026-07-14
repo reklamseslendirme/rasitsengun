@@ -79,6 +79,7 @@ export interface SemanticStore {
   readiness(): Promise<SemanticStoreReadiness> | SemanticStoreReadiness;
   upsertEmbedding(input: SemanticEmbeddingUpsertInput): Promise<void>;
   getEmbeddingState(input: SemanticEmbeddingStateInput): Promise<SemanticEmbeddingState | null>;
+  getLatestEmbeddingState(input: Omit<SemanticEmbeddingStateInput, "contentHash" | "chunkContentHash">): Promise<SemanticEmbeddingState | null>;
   searchByVector(input: SemanticSearchInput): Promise<SemanticSearchResponse>;
 }
 
@@ -119,6 +120,13 @@ export class UnavailableSemanticStore implements SemanticStore {
   }
 
   async getEmbeddingState(_input: SemanticEmbeddingStateInput): Promise<SemanticEmbeddingState | null> {
+    void _input;
+    return null;
+  }
+
+  async getLatestEmbeddingState(
+    _input: Omit<SemanticEmbeddingStateInput, "contentHash" | "chunkContentHash">
+  ): Promise<SemanticEmbeddingState | null> {
     void _input;
     return null;
   }
@@ -219,21 +227,31 @@ export class PostgresSemanticStore implements SemanticStore {
         AND e."contentHash" = ${input.contentHash}
       LIMIT 1
     `);
-    const row = rows[0];
-    if (!row) return null;
+    return stateFromRow(rows[0], input.chunkContentHash);
+  }
 
-    return {
-      chunkId: row.chunkId,
-      provider: row.provider,
-      model: row.model,
-      dimension: row.dimension,
-      contentHash: row.contentHash,
-      chunkContentHash: row.chunkContentHash,
-      embeddingFormatVersion: row.embeddingFormatVersion,
-      status: row.status,
-      isCurrent: input.chunkContentHash ? input.chunkContentHash === row.chunkContentHash : true,
-      updatedAt: typeof row.updatedAt === "string" ? row.updatedAt : row.updatedAt.toISOString()
-    };
+  async getLatestEmbeddingState(
+    input: Omit<SemanticEmbeddingStateInput, "contentHash" | "chunkContentHash">
+  ): Promise<SemanticEmbeddingState | null> {
+    const rows = await this.client.$queryRaw<SemanticStateRow[]>(Prisma.sql`
+      SELECT
+        e."chunkId",
+        e."provider",
+        e."model",
+        e."dimension",
+        e."contentHash",
+        e."chunkContentHash",
+        e."embeddingFormatVersion",
+        e."status",
+        e."updatedAt"
+      FROM "KnowledgeChunkEmbedding" e
+      WHERE e."chunkId" = ${input.chunkId}
+        AND e."provider" = ${input.provider}
+        AND e."model" = ${input.model}
+      ORDER BY e."updatedAt" DESC, e."contentHash" DESC
+      LIMIT 1
+    `);
+    return stateFromRow(rows[0]);
   }
 
   async searchByVector(input: SemanticSearchInput): Promise<SemanticSearchResponse> {
@@ -300,6 +318,22 @@ export class PostgresSemanticStore implements SemanticStore {
         }))
     };
   }
+}
+
+function stateFromRow(row: SemanticStateRow | undefined, currentChunkContentHash?: string) {
+  if (!row) return null;
+  return {
+    chunkId: row.chunkId,
+    provider: row.provider,
+    model: row.model,
+    dimension: row.dimension,
+    contentHash: row.contentHash,
+    chunkContentHash: row.chunkContentHash,
+    embeddingFormatVersion: row.embeddingFormatVersion,
+    status: row.status,
+    isCurrent: currentChunkContentHash ? currentChunkContentHash === row.chunkContentHash : true,
+    updatedAt: typeof row.updatedAt === "string" ? row.updatedAt : row.updatedAt.toISOString()
+  } satisfies SemanticEmbeddingState;
 }
 
 export function semanticScoresFromResults(results: SemanticSearchResult[]) {

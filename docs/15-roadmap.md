@@ -44,3 +44,9 @@ pgvector semantic shadow storage fazinda PostgreSQL-only migration dosyasi, `Kno
 Ardindan project-scoped disposable Docker PostgreSQL + pgvector ortaminda migration smoke testi tamamlandi. Bos veritabanina 4 PostgreSQL migration uygulandi, pgvector extension, `KnowledgeChunkEmbedding`, unique index, foreign key, exact cosine query, vector upsert ve ikinci migration deploy no-op davranisi dogrulandi. Test container ve volume temizlendi.
 
 Siralama olarak bir sonraki guvenli faz, staging PostgreSQL uzerinde kontrollu pgvector migration rehearsal ve kucuk shadow evaluation planidir. Bu faz production disi/staging ortam gerektirir; production rollout, gercek embedding backfill ve hybrid active hala ayri onay ister.
+
+## 9. Resumable Backfill Durum Güncellemesi
+
+Local disposable pgvector üzerinde resumable mock-write backfill ve 34 soruluk shadow evaluation tamamlandı. Runner idempotency, stale versioning, retry, abort/resume, safe cursor ve rollback sözleşmelerine sahiptir. `provider_write` varsayılan kapalı, production retrieval `lexical` ve presentation mode semantic çağrısız kalır.
+
+Sıradaki güvenli AI/RAG fazı staging readiness kararıdır: provider/model/dimension, maliyet limiti, staging PostgreSQL hedefi, production içerik corpus'u, shadow gözlem süresi ve rollback sorumlusu yazılı olarak onaylanmalıdır. Bu faz production migration veya gerçek provider çağrısı yapmadan planlama ve staging runbook hazırlığıyla başlayabilir.

@@ -157,6 +157,7 @@ function mockSemanticStore(
     readiness: () => readiness,
     upsertEmbedding: async () => undefined,
     getEmbeddingState: async () => null,
+    getLatestEmbeddingState: async () => null,
     searchByVector: async () => search()
   };
 }

@@ -9,10 +9,14 @@ import {
   SEMANTIC_EMBEDDING_CONTENT_FORMAT_VERSION,
   semanticContentHash
 } from "../lib/ai/semantic-content-hash";
+import type { SemanticBackfillCandidate, SemanticBackfillSource } from "../lib/ai/semantic-backfill-runner";
 import type { LegalKnowledgeRetrievalCandidate } from "../lib/ai/retrieval";
 import type { SemanticStore } from "../lib/ai/semantic-store";
+import { ragQualityCandidates, ragQualityDocuments, excludedRagQualityChunkIds } from "../tests/fixtures/rag-quality-corpus";
+import { ragQualityQueryCases } from "../tests/fixtures/rag-quality-queries";
+import { DeterministicMockEmbeddingProvider } from "../tests/fixtures/mock-embedding-provider";
 
-type Mode = "all" | "migration" | "semantic";
+type Mode = "all" | "migration" | "semantic" | "backfill" | "shadow-evaluation";
 
 type CommandResult = {
   stdout: string;
@@ -55,6 +59,43 @@ type SemanticSummary = {
   shadowFallbackOk: boolean;
   lexicalStoreSkipped: boolean;
   presentationStoreSkipped: boolean;
+};
+
+type BackfillSummary = {
+  eligible: number;
+  skipped: number;
+  firstRunWrites: number;
+  secondRunWrites: number;
+  secondRunProviderCalls: number;
+  staleDetected: number;
+  changedChunkWrites: number;
+  changedChunkVersionRows: number;
+  oldVersionPreserved: boolean;
+  resumeFirstRunWrites: number;
+  resumeSecondRunWrites: number;
+  resumeSkippedSuccessfulItems: boolean;
+  retryProviderCalls: number;
+  retrySucceeded: boolean;
+};
+
+type ShadowEvaluationSummary = {
+  cases: number;
+  lexicalRecallAt5: number;
+  hybridRecallAt5: number;
+  lexicalTopSourceAccuracy: number;
+  hybridTopSourceAccuracy: number;
+  lexicalDuplicateRatio: number;
+  hybridDuplicateRatio: number;
+  noSourcesAccuracy: number;
+  topSourceChangedRate: number;
+  topSourceOverlapRate: number;
+  semanticCandidateAvailability: number;
+  shadowFailureRate: number;
+  lexicalFallbackRate: number;
+  averageLexicalDurationMs: number;
+  averageSemanticDurationMs: number;
+  averageHybridDurationMs: number;
+  acceptancePassed: boolean;
 };
 
 const requireForPatch = createRequire(import.meta.url);
@@ -162,6 +203,8 @@ async function runWorker(mode: Mode) {
     dockerImage: string;
     migration: MigrationSummary | null;
     semantic: SemanticSummary | null;
+    backfill: BackfillSummary | null;
+    shadowEvaluation: ShadowEvaluationSummary | null;
     secondDeployNoop: boolean;
     cleanupVerified: boolean;
     sqliteClientRestored: boolean;
@@ -172,6 +215,8 @@ async function runWorker(mode: Mode) {
     dockerImage: CONFIG.image,
     migration: null,
     semantic: null,
+    backfill: null,
+    shadowEvaluation: null,
     secondDeployNoop: false,
     cleanupVerified: false,
     sqliteClientRestored: false
@@ -184,6 +229,12 @@ async function runWorker(mode: Mode) {
     summary.migration = migrationSummary;
     if (mode === "all" || mode === "semantic") {
       summary.semantic = await runSemanticSmoke(db, Prisma);
+    }
+    if (mode === "backfill") {
+      summary.backfill = await runBackfillSmoke(db, Prisma);
+    }
+    if (mode === "shadow-evaluation") {
+      summary.shadowEvaluation = await runShadowEvaluationSmoke(db, Prisma);
     }
 
     const migrationCountBefore = migrationSummary.appliedMigrationCount;
@@ -233,7 +284,7 @@ function runWorkerProcess(mode: Mode, databaseUrl: string, port: number) {
 
 function parseMode(value: string | undefined): Mode {
   if (!value || value === "all") return "all";
-  if (value === "migration" || value === "semantic") return value;
+  if (value === "migration" || value === "semantic" || value === "backfill" || value === "shadow-evaluation") return value;
   throw new Error(`Unsupported pgvector test mode: ${value}`);
 }
 
@@ -752,6 +803,320 @@ async function runSemanticSmoke(db: PgClient, Prisma: PrismaNamespace): Promise<
   };
 }
 
+async function runBackfillSmoke(db: PgClient, Prisma: PrismaNamespace): Promise<BackfillSummary> {
+  const { PostgresSemanticStore } = await import("../lib/ai/semantic-store");
+  const { runSemanticBackfill } = await import("../lib/ai/semantic-backfill-runner");
+  await insertRagQualityFixtures(db, Prisma);
+  const source = new PostgresBackfillSource(db, Prisma);
+  const store = new PostgresSemanticStore(db as never);
+  const baseConfig = {
+    executionMode: "mock_write" as const,
+    provider: "mock-test",
+    model: "deterministic-mock-v1",
+    dimension: 8,
+    batchSize: 4,
+    maxItems: 500,
+    maxRetries: 2,
+    allowMockWrite: true,
+    retrievalMode: "hybrid_shadow" as const
+  };
+
+  const firstProvider = new DeterministicMockEmbeddingProvider();
+  const first = await runSemanticBackfill({ config: baseConfig, dependencies: { source, provider: firstProvider, store } });
+  assert.ok(first.succeeded > 0, "Backfill should write eligible fixture embeddings.");
+  assert.equal(first.failed, 0);
+
+  const secondProvider = new DeterministicMockEmbeddingProvider();
+  const second = await runSemanticBackfill({ config: baseConfig, dependencies: { source, provider: secondProvider, store } });
+  assert.equal(second.storeWriteCount, 0, "Second backfill should be idempotent.");
+  assert.equal(secondProvider.callCount, 0, "Ready content should not call the provider again.");
+
+  const changedCandidate = ragQualityCandidates.find((candidate) => !excludedRagQualityChunkIds.includes(candidate.chunkId));
+  assert.ok(changedCandidate);
+  const oldVersionCount = await countEmbeddingsForChunkProviderModel(db, Prisma, changedCandidate.chunkId, baseConfig.provider, baseConfig.model);
+  await db.$executeRaw(Prisma.sql`
+    UPDATE "KnowledgeChunk"
+    SET "content" = "content" || ' Sentetik stale degisikligi.',
+        "contentHash" = ${`changed-${changedCandidate.chunkId}-v2`},
+        "updatedAt" = CURRENT_TIMESTAMP
+    WHERE "id" = ${changedCandidate.chunkId}
+  `);
+  const changedProvider = new DeterministicMockEmbeddingProvider();
+  const changed = await runSemanticBackfill({ config: baseConfig, dependencies: { source, provider: changedProvider, store } });
+  const changedVersionCount = await countEmbeddingsForChunkProviderModel(db, Prisma, changedCandidate.chunkId, baseConfig.provider, baseConfig.model);
+  assert.equal(changed.stale, 1);
+  assert.equal(changed.storeWriteCount, 1);
+  assert.equal(changedVersionCount, oldVersionCount + 1);
+
+  const resumeProvider = new DeterministicMockEmbeddingProvider({ name: "mock-resume", model: "deterministic-mock-resume-v1" });
+  const resumeConfig = { ...baseConfig, provider: resumeProvider.name, model: resumeProvider.model };
+  const abortController = new AbortController();
+  let resumeWrites = 0;
+  const abortingStore = {
+    readiness: () => store.readiness(),
+    getEmbeddingState: (input: Parameters<typeof store.getEmbeddingState>[0]) => store.getEmbeddingState(input),
+    getLatestEmbeddingState: (input: Parameters<typeof store.getLatestEmbeddingState>[0]) => store.getLatestEmbeddingState(input),
+    upsertEmbedding: async (input: Parameters<typeof store.upsertEmbedding>[0]) => {
+      await store.upsertEmbedding(input);
+      resumeWrites += 1;
+      if (resumeWrites === 1) abortController.abort();
+    }
+  };
+  const partial = await runSemanticBackfill({
+    config: resumeConfig,
+    dependencies: { source, provider: resumeProvider, store: abortingStore, abortSignal: abortController.signal }
+  });
+  assert.equal(partial.aborted, true);
+  assert.equal(partial.succeeded, 1);
+  assert.ok(partial.resumeCursor.retryChunkIds.length > 0);
+
+  const resumedProvider = new DeterministicMockEmbeddingProvider({ name: "mock-resume", model: "deterministic-mock-resume-v1" });
+  const resumed = await runSemanticBackfill({
+    config: resumeConfig,
+    cursor: partial.resumeCursor,
+    dependencies: { source, provider: resumedProvider, store }
+  });
+  assert.equal(partial.succeeded + resumed.succeeded, first.eligible, "Resume should finish all remaining eligible chunks.");
+  const firstResumeChunkId = partial.items.find((item) => item.status === "succeeded")?.chunkId;
+  assert.ok(firstResumeChunkId);
+  const firstResumeRows = await countEmbeddingsForChunkProviderModel(db, Prisma, firstResumeChunkId, resumeConfig.provider, resumeConfig.model);
+  assert.equal(firstResumeRows, 1, "Resume must not duplicate an already successful item.");
+
+  const retryCandidate = (await source.getCandidatesByIds?.([changedCandidate.chunkId]))?.[0];
+  assert.ok(retryCandidate);
+  const retrySource = new ArrayBackfillSource([retryCandidate]);
+  const retryProvider = new DeterministicMockEmbeddingProvider({
+    name: "mock-retry",
+    model: "deterministic-mock-retry-v1",
+    transientBatchFailures: 1
+  });
+  const retry = await runSemanticBackfill({
+    config: { ...baseConfig, provider: retryProvider.name, model: retryProvider.model, maxItems: 1 },
+    dependencies: { source: retrySource, provider: retryProvider, store }
+  });
+  assert.equal(retry.succeeded, 1);
+  assert.equal(retryProvider.callCount, 2);
+
+  return {
+    eligible: first.eligible,
+    skipped: first.skipped,
+    firstRunWrites: first.storeWriteCount,
+    secondRunWrites: second.storeWriteCount,
+    secondRunProviderCalls: secondProvider.callCount,
+    staleDetected: changed.stale,
+    changedChunkWrites: changed.storeWriteCount,
+    changedChunkVersionRows: changedVersionCount,
+    oldVersionPreserved: changedVersionCount === oldVersionCount + 1,
+    resumeFirstRunWrites: partial.storeWriteCount,
+    resumeSecondRunWrites: resumed.storeWriteCount,
+    resumeSkippedSuccessfulItems: firstResumeRows === 1,
+    retryProviderCalls: retryProvider.callCount,
+    retrySucceeded: retry.succeeded === 1
+  };
+}
+
+async function runShadowEvaluationSmoke(db: PgClient, Prisma: PrismaNamespace): Promise<ShadowEvaluationSummary> {
+  const { PostgresSemanticStore } = await import("../lib/ai/semantic-store");
+  const { runSemanticBackfill } = await import("../lib/ai/semantic-backfill-runner");
+  const { evaluateSemanticShadow, evaluateSemanticShadowAcceptance } = await import("../lib/ai/semantic-shadow-evaluation");
+  await insertRagQualityFixtures(db, Prisma);
+  const source = new PostgresBackfillSource(db, Prisma);
+  const store = new PostgresSemanticStore(db as never);
+  const provider = new DeterministicMockEmbeddingProvider();
+  const backfill = await runSemanticBackfill({
+    config: {
+      executionMode: "mock_write",
+      provider: provider.name,
+      model: provider.model,
+      dimension: provider.dimension,
+      batchSize: 4,
+      maxItems: 500,
+      maxRetries: 2,
+      allowMockWrite: true,
+      retrievalMode: "hybrid_shadow"
+    },
+    dependencies: { source, provider, store }
+  });
+  assert.equal(backfill.failed, 0);
+
+  const report = await evaluateSemanticShadow({
+    cases: ragQualityQueryCases,
+    candidates: ragQualityCandidates,
+    embedQuery: async (text) => (await provider.embedBatch([text]))[0].embedding,
+    semanticSearch: (queryVector) => store.searchByVector({
+      queryVector,
+      provider: provider.name,
+      model: provider.model,
+      dimension: provider.dimension,
+      limit: 180,
+      minSimilarity: 0
+    }),
+    excludedChunkIds: excludedRagQualityChunkIds
+  });
+  const acceptance = evaluateSemanticShadowAcceptance(report);
+  assert.equal(acceptance.accepted, true, acceptance.gates.filter((gate) => !gate.pass).map((gate) => `${gate.label}: ${gate.actual}`).join("; "));
+
+  const fallback = await evaluateSemanticShadow({
+    cases: ragQualityQueryCases.slice(0, 1),
+    candidates: ragQualityCandidates,
+    embedQuery: async (text) => (await provider.embedBatch([text]))[0].embedding,
+    semanticSearch: async () => ({ status: "unavailable", reason: "synthetic_store_failure", results: [], durationMs: 0 }),
+    excludedChunkIds: excludedRagQualityChunkIds
+  });
+  assert.equal(fallback.lexicalFallbackRate, 1);
+  assert.deepEqual(fallback.cases[0]?.publicSourceIds, fallback.cases[0]?.lexicalSourceIds);
+
+  return {
+    cases: report.caseCount,
+    lexicalRecallAt5: report.lexical.recallAt5,
+    hybridRecallAt5: report.hybrid.recallAt5,
+    lexicalTopSourceAccuracy: report.lexical.topSourceAccuracy,
+    hybridTopSourceAccuracy: report.hybrid.topSourceAccuracy,
+    lexicalDuplicateRatio: report.lexical.duplicateSameDocumentChunkRatio,
+    hybridDuplicateRatio: report.hybrid.duplicateSameDocumentChunkRatio,
+    noSourcesAccuracy: report.hybrid.noSourcesAccuracy,
+    topSourceChangedRate: report.topSourceChangedRate,
+    topSourceOverlapRate: report.topSourceOverlapRate,
+    semanticCandidateAvailability: report.semanticCandidateAvailability,
+    shadowFailureRate: report.shadowFailureRate,
+    lexicalFallbackRate: fallback.lexicalFallbackRate,
+    averageLexicalDurationMs: report.averageLexicalDurationMs,
+    averageSemanticDurationMs: report.averageSemanticDurationMs,
+    averageHybridDurationMs: report.averageHybridDurationMs,
+    acceptancePassed: acceptance.accepted
+  };
+}
+
+type BackfillRow = {
+  chunkId: string;
+  documentId: string;
+  title: string;
+  heading: string | null;
+  content: string;
+  contentHash: string;
+  isActive: boolean;
+  isPublished: boolean;
+  aiUsable: boolean;
+  assistantUsable: boolean;
+  ragUsable: boolean;
+  indexStatus: string;
+  deletedAt: Date | string | null;
+};
+
+class PostgresBackfillSource implements SemanticBackfillSource {
+  constructor(private readonly db: PgClient, private readonly Prisma: PrismaNamespace) {}
+
+  async listCandidates(input: { afterChunkId: string | null; limit: number }) {
+    const rows = await this.db.$queryRaw<BackfillRow[]>(this.Prisma.sql`
+      SELECT
+        c."id" AS "chunkId",
+        c."knowledgeDocumentId" AS "documentId",
+        d."title",
+        c."heading",
+        c."content",
+        c."contentHash",
+        c."isActive",
+        d."isPublished",
+        d."aiUsable",
+        d."assistantUsable",
+        d."ragUsable",
+        d."indexStatus",
+        d."deletedAt"
+      FROM "KnowledgeChunk" c
+      INNER JOIN "KnowledgeDocument" d ON d."id" = c."knowledgeDocumentId"
+      WHERE (${input.afterChunkId}::text IS NULL OR c."id" > ${input.afterChunkId})
+      ORDER BY c."id" ASC
+      LIMIT ${input.limit}
+    `);
+    return rows.map(backfillCandidateFromRow);
+  }
+
+  async getCandidatesByIds(chunkIds: string[]) {
+    const candidates: SemanticBackfillCandidate[] = [];
+    for (const chunkId of [...chunkIds].sort((left, right) => left.localeCompare(right))) {
+      const rows = await this.db.$queryRaw<BackfillRow[]>(this.Prisma.sql`
+        SELECT
+          c."id" AS "chunkId",
+          c."knowledgeDocumentId" AS "documentId",
+          d."title",
+          c."heading",
+          c."content",
+          c."contentHash",
+          c."isActive",
+          d."isPublished",
+          d."aiUsable",
+          d."assistantUsable",
+          d."ragUsable",
+          d."indexStatus",
+          d."deletedAt"
+        FROM "KnowledgeChunk" c
+        INNER JOIN "KnowledgeDocument" d ON d."id" = c."knowledgeDocumentId"
+        WHERE c."id" = ${chunkId}
+        LIMIT 1
+      `);
+      if (rows[0]) candidates.push(backfillCandidateFromRow(rows[0]));
+    }
+    return candidates;
+  }
+}
+
+class ArrayBackfillSource implements SemanticBackfillSource {
+  constructor(private readonly candidates: SemanticBackfillCandidate[]) {}
+
+  async listCandidates(input: { afterChunkId: string | null; limit: number }) {
+    return this.candidates.filter((candidate) => !input.afterChunkId || candidate.chunkId > input.afterChunkId).slice(0, input.limit);
+  }
+
+  async getCandidatesByIds(chunkIds: string[]) {
+    return this.candidates.filter((candidate) => chunkIds.includes(candidate.chunkId));
+  }
+}
+
+function backfillCandidateFromRow(row: BackfillRow): SemanticBackfillCandidate {
+  return {
+    ...row,
+    deletedAt: row.deletedAt ? (typeof row.deletedAt === "string" ? row.deletedAt : row.deletedAt.toISOString()) : null
+  };
+}
+
+async function insertRagQualityFixtures(db: PgClient, Prisma: PrismaNamespace) {
+  for (const document of ragQualityDocuments) {
+    const content = document.chunks.map((chunk) => chunk.content).join("\n\n");
+    const deletedAt = document.deletedAt ? new Date(document.deletedAt) : null;
+    await db.$executeRaw(Prisma.sql`
+      INSERT INTO "KnowledgeDocument" (
+        "id", "title", "slug", "summary", "content", "sourceType", "sourceName",
+        "language", "version", "confidenceScore", "aiUsable", "seoUsable",
+        "assistantUsable", "ragUsable", "isPublished", "embeddingStatus", "indexStatus",
+        "tokenCount", "chunkCount", "lastIndexedAt", "deletedAt", "createdAt", "updatedAt"
+      ) VALUES (
+        ${document.id}, ${document.title}, ${document.slug}, ${document.summary}, ${content},
+        ${document.sourceType}::"KnowledgeSourceType", 'Sentetik RAG fixture', 'tr', 'v1',
+        ${document.confidenceScore}, ${document.aiUsable}, false, ${document.assistantUsable},
+        ${document.ragUsable}, ${document.isPublished}, 'ready', ${document.indexStatus},
+        0, ${document.chunks.length}, CURRENT_TIMESTAMP, ${deletedAt}, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+      )
+    `);
+  }
+
+  for (const candidate of ragQualityCandidates) {
+    const contentHash = `fixture-${candidate.chunkId}`;
+    await db.$executeRaw(Prisma.sql`
+      INSERT INTO "KnowledgeChunk" (
+        "id", "sourceId", "knowledgeDocumentId", "title", "heading", "content",
+        "contentHash", "order", "chunkIndex", "characterCount", "confidenceScore",
+        "sourceType", "embeddingStatus", "isActive", "createdAt", "updatedAt"
+      ) VALUES (
+        ${candidate.chunkId}, NULL, ${candidate.documentId}, ${candidate.title}, ${candidate.heading},
+        ${candidate.content}, ${contentHash}, ${candidate.chunkIndex}, ${candidate.chunkIndex},
+        ${candidate.content.length}, ${candidate.chunkConfidenceScore},
+        ${candidate.sourceType}::"KnowledgeSourceType", 'NOT_STARTED', ${candidate.isActive},
+        CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+      )
+    `);
+  }
+}
+
 async function insertSmokeKnowledgeFixtures(db: PgClient, Prisma: PrismaNamespace) {
   await db.$executeRaw(Prisma.sql`
     INSERT INTO "KnowledgeDocument" (
@@ -835,6 +1200,7 @@ function countingSemanticStore(store: SemanticStore, onSearch: () => void): Sema
     readiness: () => store.readiness(),
     upsertEmbedding: (input) => store.upsertEmbedding(input),
     getEmbeddingState: (input) => store.getEmbeddingState(input),
+    getLatestEmbeddingState: (input) => store.getLatestEmbeddingState(input),
     searchByVector: (input) => {
       onSearch();
       return store.searchByVector(input);
@@ -949,6 +1315,8 @@ function printSummary(summary: {
   dockerImage: string;
   migration: MigrationSummary | null;
   semantic: SemanticSummary | null;
+  backfill: BackfillSummary | null;
+  shadowEvaluation: ShadowEvaluationSummary | null;
   secondDeployNoop: boolean;
   cleanupVerified: boolean;
   sqliteClientRestored: boolean;
@@ -987,9 +1355,43 @@ function printSummary(summary: {
     console.log(`Lexical store skipped: ${summary.semantic.lexicalStoreSkipped}`);
     console.log(`Presentation store skipped: ${summary.semantic.presentationStoreSkipped}`);
   }
+  if (summary.backfill) {
+    console.log(`Backfill eligible/skipped: ${summary.backfill.eligible}/${summary.backfill.skipped}`);
+    console.log(`Backfill first-run writes: ${summary.backfill.firstRunWrites}`);
+    console.log(`Backfill second-run writes: ${summary.backfill.secondRunWrites}`);
+    console.log(`Backfill second-run provider calls: ${summary.backfill.secondRunProviderCalls}`);
+    console.log(`Backfill stale detected: ${summary.backfill.staleDetected}`);
+    console.log(`Backfill changed chunk writes: ${summary.backfill.changedChunkWrites}`);
+    console.log(`Backfill changed chunk version rows: ${summary.backfill.changedChunkVersionRows}`);
+    console.log(`Backfill old version preserved: ${summary.backfill.oldVersionPreserved}`);
+    console.log(`Backfill resume writes: ${summary.backfill.resumeFirstRunWrites}+${summary.backfill.resumeSecondRunWrites}`);
+    console.log(`Backfill resume skipped successful items: ${summary.backfill.resumeSkippedSuccessfulItems}`);
+    console.log(`Backfill retry provider calls: ${summary.backfill.retryProviderCalls}`);
+    console.log(`Backfill retry succeeded: ${summary.backfill.retrySucceeded}`);
+  }
+  if (summary.shadowEvaluation) {
+    console.log(`Shadow cases: ${summary.shadowEvaluation.cases}`);
+    console.log(`Shadow lexical/hybrid Recall@5: ${percent(summary.shadowEvaluation.lexicalRecallAt5)} / ${percent(summary.shadowEvaluation.hybridRecallAt5)}`);
+    console.log(`Shadow lexical/hybrid top accuracy: ${percent(summary.shadowEvaluation.lexicalTopSourceAccuracy)} / ${percent(summary.shadowEvaluation.hybridTopSourceAccuracy)}`);
+    console.log(`Shadow lexical/hybrid duplicate ratio: ${percent(summary.shadowEvaluation.lexicalDuplicateRatio)} / ${percent(summary.shadowEvaluation.hybridDuplicateRatio)}`);
+    console.log(`Shadow NO_SOURCES accuracy: ${percent(summary.shadowEvaluation.noSourcesAccuracy)}`);
+    console.log(`Shadow top source changed rate: ${percent(summary.shadowEvaluation.topSourceChangedRate)}`);
+    console.log(`Shadow top source overlap rate: ${percent(summary.shadowEvaluation.topSourceOverlapRate)}`);
+    console.log(`Shadow semantic candidate availability: ${percent(summary.shadowEvaluation.semanticCandidateAvailability)}`);
+    console.log(`Shadow failure rate: ${percent(summary.shadowEvaluation.shadowFailureRate)}`);
+    console.log(`Shadow lexical fallback rate: ${percent(summary.shadowEvaluation.lexicalFallbackRate)}`);
+    console.log(`Shadow average lexical duration: ${summary.shadowEvaluation.averageLexicalDurationMs.toFixed(2)} ms`);
+    console.log(`Shadow average semantic duration: ${summary.shadowEvaluation.averageSemanticDurationMs.toFixed(2)} ms`);
+    console.log(`Shadow average hybrid total duration: ${summary.shadowEvaluation.averageHybridDurationMs.toFixed(2)} ms`);
+    console.log(`Shadow acceptance passed: ${summary.shadowEvaluation.acceptancePassed}`);
+  }
   console.log(`Second migration deploy no-op: ${summary.secondDeployNoop}`);
   console.log(`Cleanup verified: ${summary.cleanupVerified}`);
   console.log(`SQLite client restored: ${summary.sqliteClientRestored}`);
+}
+
+function percent(value: number) {
+  return `${(value * 100).toFixed(1)}%`;
 }
 
 main().catch((error: unknown) => {

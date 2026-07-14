@@ -31,6 +31,7 @@ Hedef mimari; SEO, AI, CRM, knowledge graph, müvekkil paneli, içerik fabrikas�
 - [18 - Semantic Retrieval ve pgvector Tasarımı](./18-semantic-retrieval-ve-pgvector-tasarimi.md): hybrid foundation, future pgvector migration ve backfill kararları.
 - [19 - pgvector Shadow ve Backfill Operasyonu](./19-pgvector-shadow-ve-backfill-operasyonu.md): hazirlanan PostgreSQL shadow storage, semantic store, dry-run backfill ve rollout sinirlari.
 - [20 - Local pgvector Smoke Testi](./20-local-pgvector-smoke-testi.md): disposable Docker PostgreSQL + pgvector migration ve semantic store smoke sonucu.
+- [21 - Semantic Backfill ve Shadow Değerlendirme](./21-semantic-backfill-ve-shadow-degerlendirme.md): resumable runner, mock-write, retry/cursor, shadow kabul kapıları ve rollback prosedürü.
 
 ## 5. Veri Akışı
 Okuma akışı önce vizyon ve sistem mimarisiyle başlar, ardından veritabanı, CRM, SEO, programmatic SEO, AI ve production belgeleriyle derinleşir. Roadmap ve teknik borç belgeleri, uygulama planı ve önceliklendirme için son referans katmanı olarak kullanılmalıdır.

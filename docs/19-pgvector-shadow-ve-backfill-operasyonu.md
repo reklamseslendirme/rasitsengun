@@ -121,3 +121,27 @@ Dogrulananlar:
 - Test container ve volume temizlendi.
 
 Bu smoke testi production rollout degildir. Gercek OpenAI embedding cagrisi, gercek backfill ve hybrid active aktivasyonu yapilmadi.
+
+## 12. Resumable Runner
+
+Backfill operasyonu artık yalnız dry-run planından ibaret değildir. `lib/ai/semantic-backfill-runner.ts` şu kontrollü davranışları sağlar:
+
+- Varsayılan `plan`, disposable test için `mock_write`, kapalı `provider_write`
+- Batch size `4`, maksimum retry `2`
+- Eligible/skip kategorileri
+- Provider ve store retry sınıfları
+- Deterministik resume cursor
+- Content hash ile stale/version tespiti
+- Abort sonrası kalan güvenli chunk kimliklerini koruma
+- Ham içerik/vector/secret içermeyen toplu rapor
+
+`npm run semantic:backfill:mock` mevcut project-scoped Docker orchestrator'ı kullanır. Remote DB, production DB ve Supabase hedefi kabul edilmez. Test sonunda container, network, volume temizlenir ve SQLite Prisma client geri üretilir.
+
+## 13. Rollback Sırası
+
+1. Retrieval modunu `lexical` yap; embedding kayıtlarını silme.
+2. Önceki provider/model/dimension filtresine dön; yeni sürümleri kullanma.
+3. Yeni batch başlatma; cursor ve başarılı kayıtları koru.
+4. Migration rollback'i ayrı operasyon olarak değerlendir. `vector` extension'ı başka tablolar kullanabileceği için kör biçimde drop etme.
+
+Ayrıntılı acceptance ve sonuçlar `docs/21-semantic-backfill-ve-shadow-degerlendirme.md` içindedir.

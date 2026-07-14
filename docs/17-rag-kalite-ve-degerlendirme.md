@@ -88,3 +88,20 @@ Semantic store ve shadow orchestration icin ek regression komutlari eklendi:
 - `npm run semantic:backfill:plan`: gercek provider veya DB write olmadan dry-run backfill plani.
 
 Bu testler production semantic kalite kaniti degildir. Hybrid shadow varsayilan kapali, hybrid active kapali, production retrieval varsayilan lexical durumdadir.
+
+## 10. Disposable Shadow Evaluation Sonucu
+
+34 soruluk aynı corpus, gerçek disposable pgvector tablosuna yazılan deterministik mock embedding kayıtlarıyla hidden shadow modunda değerlendirilmiştir:
+
+- Lexical Recall@5: `%96.6`
+- Shadow hybrid Recall@5: `%100.0`
+- Lexical / hybrid ilk kaynak doğruluğu: `%79.3 / %79.3`
+- Lexical / hybrid duplicate same-document chunk oranı: `%40.9 / %23.6`
+- NO_SOURCES: `%100`
+- Top source changed: `%0`
+- Semantic candidate availability: `%100`
+- Shadow failure public sonucu etkileme: `%0`
+- Store unavailable lexical fallback: `%100`
+- Excluded fixture sızıntısı: `0`
+
+Bu sonuç, pgvector persistence ve shadow orkestrasyonunun çalıştığını gösterir. Yakın-sabit deterministik mock vector'ler gerçek semantic kalite iddiası taşımaz. Gerçek provider ile staging shadow yapılmadan production hybrid activation kabul edilemez.

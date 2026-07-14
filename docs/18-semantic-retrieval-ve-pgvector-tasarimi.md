@@ -218,3 +218,18 @@ Project-scoped Docker ortaminda `pgvector/pgvector:pg16` image'i ile disposable 
 - Test sonunda container ve volume temizlendi
 
 Bu test gercek embedding kalitesini kanitlamaz. Production DB, Supabase, OpenAI embedding, gercek backfill, deploy ve push yapilmadi.
+
+## 2026-07-14 Resumable Backfill ve Shadow Sonucu
+
+Tasarımın backfill katmanı schema değişikliği olmadan uygulanmıştır:
+
+- Execution modları: `plan`, `mock_write`, kapalı `provider_write`
+- Varsayılan mod: `plan`
+- Batch size: `4`
+- Maksimum retry: `2`
+- Cursor: sabit chunk kimliği, batch/success/failure sayaçları, retry kimlikleri ve provider/model/dimension/format version
+- Idempotency: aynı `chunkId + provider + model + contentHash` tekrar işlenmez
+- Stale: yeni hash yeni version row üretir, eski sürüm korunur
+- Rollback: önce retrieval `lexical`, sonra provider/model filtresi, sonra backfill durdurma; migration rollback otomatik değildir
+
+Disposable sonuçta 20 eligible chunk yazılmış, ikinci çalıştırmada write/provider çağrısı yapılmamış ve tek içerik değişikliğinde yalnız tek yeni embedding sürümü oluşmuştur. Production/staging rollout yapılmamıştır.

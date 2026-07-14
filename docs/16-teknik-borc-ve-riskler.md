@@ -43,3 +43,17 @@ P0 riskler: KVKK, production secrets, PostgreSQL staging, gerçek storage bucket
 pgvector migration dosyasi ve semantic store kodu hazirdir. Migration zinciri project-scoped disposable Docker PostgreSQL + pgvector ortaminda basariyla uygulanmistir; bu test production veya Supabase dogrulamasi degildir. Mevcut lexical production davranisi korunur ve semantic retrieval varsayilan olarak kapali kalir.
 
 Acik riskler: pgvector extension yetkisi, model/dimension karari, ANN index stratejisi, backfill maliyet limiti, stale embedding temizlik politikasi, latency gozlemi ve rollback proseduru. Gercek embedding backfill yalnizca production disi smoke ve avukat/onayli operasyon plani sonrasinda calistirilmalidir.
+
+## 9. Backfill Sonrası Açık Riskler
+
+Resumable runner, mock-write persistence, retry/cursor ve rollback sözleşmesi local disposable ortamda doğrulanmıştır. Buna rağmen aşağıdaki riskler açık kalır:
+
+- Mock embedding gerçek semantic kaliteyi veya OpenAI maliyet/latency davranışını göstermez.
+- Staging pgvector extension yetkisi ve migration rehearsal yapılmadı.
+- Gerçek provider/model/dimension kararı verilmedi.
+- Maliyet limiti, batch çalışma penceresi ve operasyon owner'ı belirlenmedi.
+- Production içerikle shadow corpus ve hukuki kalite incelemesi yapılmadı.
+- Eski embedding sürümleri korunur; retention/cleanup politikası ayrıca onaylanmalıdır.
+- HNSW/IVFFLAT kararı hâlâ ertelenmiştir.
+
+En güvenli rollback retrieval modunu `lexical` yapmak ve embedding kayıtlarını yerinde bırakmaktır. `vector` extension başka tablolarca kullanılabileceğinden kör biçimde drop edilmemelidir.

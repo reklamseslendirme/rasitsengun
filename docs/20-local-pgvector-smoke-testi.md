@@ -74,3 +74,12 @@ Bu test:
 
 ## 6. Bilinen Eksikler
 Bu smoke testi migration ve repository seviyesinde guven verir; gercek semantic kaliteyi kanitlamaz. Production rollout oncesi staging PostgreSQL, model/dimension karari, maliyet limiti, backfill batch plani, shadow evaluation kabul kriterleri ve rollback proseduru ayrica tamamlanmalidir.
+
+## 7. Backfill ve Shadow Modları
+
+Aynı Docker orchestrator'a iki kontrollü mod eklenmiştir:
+
+- `backfill`: 20 eligible / 5 skipped chunk üzerinde ilk write `20`, ikinci write `0`, ikinci provider çağrısı `0`, stale değişiklik write `1`, version row `2`, retry ve abort/resume başarılı.
+- `shadow-evaluation`: 34 soruluk lexical/hybrid shadow karşılaştırması, Recall@5 `%96.6/%100`, NO_SOURCES `%100`, duplicate oranı `%40.9/%23.6`, acceptance başarılı.
+
+Her iki mod da aynı container/network/volume adlarını kullanır. Ayrı Docker orchestrator veya global cleanup yoktur. Her testin sonunda yalnız proje kaynakları kaldırılır ve SQLite Prisma client geri üretilir.
