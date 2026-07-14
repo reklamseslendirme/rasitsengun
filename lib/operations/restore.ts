@@ -7,6 +7,7 @@ import {
   assertExistingPathContained,
   assertLocalOperationsEnvironment,
   fileExists,
+  isSafeSqlIdentifier,
   OperationSafetyError,
   resolveContainedPath,
   sqliteDatasourceUrl
@@ -47,6 +48,33 @@ export async function rehearseLocalRestore(input: {
   return state;
 }
 
+export async function withDisposableLocalRestore<T>(
+  input: { backupDir: string; enforceEnvironment?: boolean },
+  run: (context: { root: string; databasePath: string; storageRoot: string; backupId: string }) => Promise<T>
+) {
+  if (input.enforceEnvironment !== false) assertLocalOperationsEnvironment();
+  const sourceDir = path.resolve(input.backupDir);
+  const verification = await verifyLocalBackup(sourceDir);
+  const tempRoot = await mkdtemp(path.join(os.tmpdir(), "rasit-restore-rehearsal-"));
+  const activeDatabaseBefore = process.env.DATABASE_URL ?? null;
+  let result: T;
+  try {
+    await copyVerifiedBackup(sourceDir, tempRoot, verification.manifest);
+    const rehearsed = await verifyLocalBackup(tempRoot);
+    result = await run({
+      root: tempRoot,
+      databasePath: resolveContainedPath(tempRoot, rehearsed.manifest.databaseFilename),
+      storageRoot: resolveContainedPath(tempRoot, "storage"),
+      backupId: path.basename(sourceDir)
+    });
+  } finally {
+    await removeDisposableRoot(tempRoot);
+  }
+  if (process.env.DATABASE_URL !== activeDatabaseBefore) throw new OperationSafetyError("active_database_changed");
+  if (await fileExists(tempRoot)) throw new OperationSafetyError("restore_temp_cleanup_failed");
+  return { result, tempCleaned: true, backupId: path.basename(sourceDir) };
+}
+
 export async function readLastRestoreRehearsal(operationStateRoot: string) {
   const filePath = resolveContainedPath(operationStateRoot, "last-restore-rehearsal.json");
   if (!(await fileExists(filePath))) return null;
@@ -85,7 +113,7 @@ async function countTables(databasePath: string, tables: string[]) {
   try {
     const result: Record<string, number> = {};
     for (const table of tables.slice(0, 50)) {
-      if (!/^[A-Za-z][A-Za-z0-9_]*$/.test(table)) throw new OperationSafetyError("unsafe_table_name");
+      if (!isSafeSqlIdentifier(table)) throw new OperationSafetyError("unsafe_table_name");
       const rows = await client.$queryRawUnsafe<Array<{ count: bigint | number }>>(`SELECT COUNT(*) AS count FROM "${table}"`);
       result[table] = Number(rows[0]?.count ?? 0);
     }

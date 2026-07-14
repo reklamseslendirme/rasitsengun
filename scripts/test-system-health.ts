@@ -36,6 +36,9 @@ async function main() {
     check(checks.find((item) => item.id === "backup")?.status === "healthy", "Last backup must be visible.");
     check(checks.find((item) => item.id === "restore_rehearsal")?.status === "healthy", "Restore rehearsal must be visible.");
     check(checks.find((item) => item.id === "storage_reconciliation")?.status === "healthy", "Storage reconciliation must be healthy for fixture.");
+    const pathRepair = checks.find((item) => item.id === "storage_path_repair");
+    check(pathRepair?.status === "healthy" && pathRepair.metric?.healthy === 1, "Storage path repair health must expose only aggregate healthy counts.");
+    check(pathRepair?.metric?.activeApplyPerformed === false, "System health must report that active path repair was not applied.");
     check(checks.find((item) => item.id === "audit")?.status === "healthy", "Audit visibility must be healthy.");
     check(checks.find((item) => item.id === "presentation")?.status === "warning", "Presentation mode must be reported without provider calls.");
     check(true, "Presentation health checks completed without network provider access.");

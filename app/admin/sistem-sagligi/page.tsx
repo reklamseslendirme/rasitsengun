@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { CircleAlert, Database, FolderSearch, HardDrive, RotateCcw } from "lucide-react";
+import { CircleAlert, CircleCheck, Database, Eye, FileWarning, FileX, FolderSearch, HardDrive, RotateCcw } from "lucide-react";
 import { testMailProviderConnectionAction } from "@/app/actions/mail-actions";
 import { createSystemHealthCheckAction } from "@/app/actions/priority4-actions";
 import { auth } from "@/lib/auth/session";
@@ -43,6 +43,7 @@ export default async function SystemHealthAdminPage({ searchParams }: PageProps)
   const backup = byId.get("backup");
   const restore = byId.get("restore_rehearsal");
   const risks = byId.get("operations_risk");
+  const pathRepair = byId.get("storage_path_repair");
 
   return (
     <div className="space-y-6">
@@ -55,6 +56,13 @@ export default async function SystemHealthAdminPage({ searchParams }: PageProps)
         <DashboardCard title="Son backup" value={statusLabel(backup?.status)} icon={FolderSearch} />
         <DashboardCard title="Restore provası" value={statusLabel(restore?.status)} icon={RotateCcw} />
         <DashboardCard title="Operasyon riski" value={String(risks?.metric?.riskCount ?? 0)} icon={CircleAlert} />
+      </div>
+
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <DashboardCard title="Sağlıklı belge path" value={String(pathRepair?.metric?.healthy ?? 0)} icon={CircleCheck} />
+        <DashboardCard title="Problemli belge path" value={String(pathRepair?.metric?.problematic ?? 0)} icon={FileWarning} />
+        <DashboardCard title="Manuel inceleme" value={String(pathRepair?.metric?.manualReview ?? 0)} icon={Eye} />
+        <DashboardCard title="Eksik fiziksel dosya" value={String(pathRepair?.metric?.physicalMissing ?? 0)} icon={FileX} />
       </div>
 
       <FormCard title="Operasyon kontrolleri" description="Kontroller birbirinden izole çalışır; bir hata tüm ekranı durdurmaz.">

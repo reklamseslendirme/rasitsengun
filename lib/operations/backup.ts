@@ -8,6 +8,7 @@ import {
   assertLocalOperationsEnvironment,
   assertSafeRelativePath,
   fileExists,
+  isSafeSqlIdentifier,
   OperationSafetyError,
   resolveContainedPath,
   sanitizeOperationError,
@@ -267,7 +268,7 @@ function validateManifest(manifest: BackupManifest) {
     paths.add(safe);
   }
   if (manifest.storageTotalBytes !== manifest.storageFiles.reduce((sum, item) => sum + item.size, 0)) throw new OperationSafetyError("manifest_invalid");
-  if (!Array.isArray(manifest.requiredTables) || manifest.requiredTables.some((table) => !/^[A-Za-z][A-Za-z0-9_]*$/.test(table))) {
+  if (!Array.isArray(manifest.requiredTables) || manifest.requiredTables.some((table) => !isSafeSqlIdentifier(table))) {
     throw new OperationSafetyError("manifest_invalid");
   }
 }

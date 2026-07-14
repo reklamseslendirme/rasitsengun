@@ -76,3 +76,9 @@ Local SQLite üzerinde 55 senaryolu `test:critical-workflows` regression seti va
 Local SQLite için `VACUUM INTO` tabanlı snapshot, storage kopyası, SHA-256 manifest, verify ve disposable restore rehearsal akışı hazırlandı. Storage reconciliation ve retention yalnız raporlama yapar; gerçek cleanup veya aktif restore apply içermez.
 
 Admin sistem sağlığı ekranı backup, rehearsal, reconciliation, audit/compensation ve provider durumlarını secret göstermeden özetler. Bu faz schema/migration değiştirmez. Faz 6C'ye production PostgreSQL/Supabase backup, private S3/R2 versiyonlama, gerçek alarm/monitoring, immutable audit ve onaylı restore apply runbook'u bırakılmıştır.
+
+## 14. Faz 6B-4A Local Belge Path Onarım Hazırlığı
+
+Manifest identifier doğrulaması `_prisma_migrations` gibi geçerli SQLite/Prisma tablo adlarını güvenli ASCII sözleşmesiyle kabul edecek şekilde düzeltildi. İlk `20260714T195416456Z` backup denemesi fail-closed `incomplete` kaldı; `20260714T200327775Z` backup'ı verify ve disposable restore provasıyla başarıyla kabul edildi.
+
+9 belge metadata kaydının 3'ü sağlıklı, 6'sı fiziksel dosyası eksik/manual review durumundadır. Disposable path-repair provasında 0 kayıt güncellendi; aktif DB apply çalıştırılmadı. Eksik fiziksel dosyalar doğrulanmadan metadata dönüşümü yapılmayacaktır.

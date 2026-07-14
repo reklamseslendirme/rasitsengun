@@ -102,6 +102,10 @@ export function sqliteDatasourceUrl(databasePath: string) {
   return `file:${path.resolve(databasePath).replace(/\\/g, "/")}`;
 }
 
+export function isSafeSqlIdentifier(value: string) {
+  return /^[A-Za-z_][A-Za-z0-9_]*$/.test(value);
+}
+
 export function sanitizeOperationError(error: unknown) {
   return error instanceof OperationSafetyError ? error.code : "operation_failed";
 }

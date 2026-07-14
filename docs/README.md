@@ -36,6 +36,7 @@ Hedef mimari; SEO, AI, CRM, knowledge graph, müvekkil paneli, içerik fabrikas�
 - [23 - Yetkilendirme ve Veri İzolasyonu](./23-yetkilendirme-ve-veri-izolasyonu.md): server-side RBAC, müvekkil ownership, güvenli belge indirme, presentation fail-closed ve saldırı senaryosu testleri.
 - [24 - Kritik İş Akışları ve Veri Bütünlüğü](./24-kritik-is-akislari-ve-veri-butunlugu.md): transaction, idempotency, status geçişleri, storage compensation ve operasyon sınırları.
 - [25 - Local Backup, Restore ve Operasyon Dayanıklılığı](./25-local-backup-restore-ve-operasyon-dayanikliligi.md): local snapshot, verify, restore rehearsal, reconciliation, retention ve sistem sağlığı.
+- [26 - Local Belge Path Onarım Planı](./26-local-belge-path-onarim-plani.md): güvenli normalizasyon, missing-file sınıflandırması, gerçek backup kabulü ve disposable repair rehearsal.
 
 ## 5. Veri Akışı
 Okuma akışı önce vizyon ve sistem mimarisiyle başlar, ardından veritabanı, CRM, SEO, programmatic SEO, AI ve production belgeleriyle derinleşir. Roadmap ve teknik borç belgeleri, uygulama planı ve önceliklendirme için son referans katmanı olarak kullanılmalıdır.

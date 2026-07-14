@@ -5,6 +5,7 @@ import { findLatestCompleteBackup } from "@/lib/operations/backup";
 import { defaultOperationPaths } from "@/lib/operations/local-safety";
 import { readLastRestoreRehearsal } from "@/lib/operations/restore";
 import { reconcileLocalStorage } from "@/lib/operations/storage-reconciliation";
+import { createStoragePathRepairPlan, readStoragePathRepairState } from "@/lib/operations/storage-path-repair";
 import { getRetrievalFeatureMode } from "@/lib/ai/retrieval-mode";
 
 export type HealthStatus = "healthy" | "warning" | "critical" | "not_configured" | "not_checked";
@@ -67,6 +68,28 @@ export async function collectSystemHealth(input: {
       }
       if (report.issueCount) return warning("Storage metadata ve fiziksel dosyalar arasında fark var.", "run_storage_reconciliation", { issueCount: report.issueCount });
       return healthy("Storage metadata ve fiziksel dosya sayımı tutarlı.", { metadataCount: report.metadataCount, physicalFileCount: report.physicalFileCount });
+    }),
+    isolated("storage_path_repair", "Belge path onarım planı", checkedAt, async () => {
+      if ((env.STORAGE_PROVIDER ?? "LOCAL").toUpperCase() !== "LOCAL") return notConfigured("Path onarım planı yalnız local storage için çalışır.");
+      const documents = await input.database.document.findMany({ select: { id: true, fileUrl: true, mimeType: true, size: true, isActive: true } });
+      const [plan, lastPlan, lastRehearsal] = await Promise.all([
+        createStoragePathRepairPlan({ storageRoot: paths.storageRoot, documents }),
+        readStoragePathRepairState(paths.operationStateRoot, "last-storage-path-repair-plan.json"),
+        readStoragePathRepairState(paths.operationStateRoot, "last-storage-path-repair-rehearsal.json")
+      ]);
+      const metric = {
+        healthy: plan.summary.healthy,
+        problematic: plan.summary.problematic,
+        manualReview: plan.summary.manualReview,
+        physicalMissing: plan.summary.physicalMissing,
+        applicableUpdates: plan.summary.applicableUpdates,
+        lastPlanStatus: lastPlan ? "available" : "not_run",
+        lastRehearsalStatus: String(lastRehearsal?.status ?? "not_run"),
+        activeApplyPerformed: false
+      };
+      if (plan.summary.rootEscapeRisk || plan.summary.unrepairable) return critical("Reddedilen veya root kaçış riski taşıyan belge path kaydı var.", "review_document_paths", metric);
+      if (plan.summary.problematic) return warning("Belge path kayıtlarında manuel inceleme veya eksik fiziksel dosya var.", "review_document_paths", metric);
+      return healthy("Belge path kayıtları fiziksel local storage ile uyumlu.", metric);
     }),
     isolated("audit", "Audit görünürlüğü", checkedAt, async () => {
       const since = new Date((input.now ?? new Date()).getTime() - 24 * 60 * 60 * 1000);

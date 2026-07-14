@@ -174,3 +174,13 @@ Testler OS temp altında sentetik SQLite, sentetik storage ve bozuk manifest/che
 ## 14. Production Neden Ayrı Fazdır
 
 Production PostgreSQL/Supabase point-in-time recovery, provider snapshot, transaction log, erişim politikası ve farklı restore araçları gerektirir. S3/R2 tarafında versioning, lifecycle, object lock, bölgesel kopya ve bucket policy ayrıca doğrulanmalıdır. Local `VACUUM INTO` ve filesystem kopyası bu ihtiyaçların yerine geçmez.
+
+## 15. Faz 6B-4A Gerçek Local Kabul Sonucu
+
+İlk gerçek backup `20260714T195416456Z`, geçerli `_prisma_migrations` tablosunun identifier doğrulamasında yanlış reddedilmesi nedeniyle `manifest_invalid` ile fail-closed durdu ve `incomplete` kaldı. Bu backup restore kaynağı olarak kabul edilmez; retention planında incomplete olarak ayrı görünür.
+
+Identifier sözleşmesi `^[A-Za-z_][A-Za-z0-9_]*$` sınırına getirildi. Böylece `_prisma_migrations` ve normal Prisma tabloları kabul edilirken boşluk, nokta, quote, backtick, slash, kontrol karakteri ve SQL metacharacter'ları reddedilmeye devam eder. Restore tablo sayımı aynı merkezi doğrulamayı ve çift tırnaklı identifier kullanımını korur.
+
+Yeni `20260714T200327775Z` backup'ı `complete` oldu: SQLite snapshot, 43 tablo, 3 storage dosyası, DB/storage checksum ve manifest containment kontrolleri geçti. Disposable restore 43 tabloyu okuyarak tamamlandı; temp klasörü temizlendi ve aktif DB/storage checksum özetleri değişmedi.
+
+Path-repair rehearsal sonucu 9 toplam, 3 sağlıklı, 6 problemli/missing-file, 3 safe, 6 manual review, 0 unrepairable ve 0 uygulanabilir update oldu. Aktif DB apply çalıştırılmadı.

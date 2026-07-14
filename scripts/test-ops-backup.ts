@@ -3,13 +3,14 @@ import { cp, mkdir, readFile, readdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { createLocalBackup, planLocalBackup, readBackupManifest, verifyLocalBackup } from "../lib/operations/backup";
 import { planBackupRetention } from "../lib/operations/backup-retention";
-import { assertLocalOperationsEnvironment, fileExists, resolveActiveSqlitePath, sha256File } from "../lib/operations/local-safety";
+import { assertLocalOperationsEnvironment, fileExists, isSafeSqlIdentifier, resolveActiveSqlitePath, sha256File } from "../lib/operations/local-safety";
 import { cleanupOperationsFixture, createOperationsFixture } from "./operations-test-fixture";
 
 let assertions = 0;
 const check = (condition: unknown, message: string) => { assert.ok(condition, message); assertions += 1; };
 
 async function main() {
+  testSqlIdentifiers();
   const fixture = await createOperationsFixture();
   try {
     assert.throws(() => resolveActiveSqlitePath({ databaseUrl: "postgresql://example.invalid/database" }), /safety/i);
@@ -37,6 +38,8 @@ async function main() {
     check(!backupFiles.some((item) => item.includes(".env") || item.includes(".next")), "Sensitive and cache files must be excluded.");
     const verification = await verifyLocalBackup(created.backupDir);
     check(verification.sqliteIntegrity === "ok" && verification.verifiedFiles === 3, "Created backup must verify.");
+    check(verification.manifest.requiredTables.includes("_prisma_migrations"), "Prisma migration table must remain in the verified manifest.");
+    await testUnsafeTableManifest(fixture.root, created.backupDir);
     await assert.rejects(() => createLocalBackup({ ...fixture, backupId, enforceEnvironment: false }), /safety/i);
     assertions += 1;
 
@@ -72,6 +75,25 @@ async function main() {
     console.log(`Backup operation tests passed (${assertions} scenarios).`);
   } finally {
     await cleanupOperationsFixture(fixture.root);
+  }
+}
+
+async function testUnsafeTableManifest(root: string, source: string) {
+  const target = path.join(root, "unsafe-table-manifest");
+  await cp(source, target, { recursive: true });
+  const manifest = await readBackupManifest(target);
+  manifest.requiredTables.push('table";DROP TABLE');
+  await writeFile(path.join(target, "manifest.json"), `${JSON.stringify(manifest, null, 2)}\n`);
+  await assert.rejects(() => verifyLocalBackup(target), /safety/i);
+  assertions += 1;
+}
+
+function testSqlIdentifiers() {
+  for (const value of ["_prisma_migrations", "_leading_underscore", "normal_table_123", "User", "KnowledgeDocument", "audit_log"]) {
+    check(isSafeSqlIdentifier(value), `${value} must be accepted as a safe SQLite identifier.`);
+  }
+  for (const value of ["", "1invalid", "table-name", "table name", "table;DROP TABLE", "schema.table", "table\"name", "table`name", "table/name", "table\\name", `table${String.fromCharCode(0)}name`, `table${String.fromCharCode(10)}name`]) {
+    check(!isSafeSqlIdentifier(value), "Unsafe SQLite identifier must be rejected.");
   }
 }
 

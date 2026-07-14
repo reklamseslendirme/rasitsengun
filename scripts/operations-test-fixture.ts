@@ -20,6 +20,7 @@ export async function createOperationsFixture() {
     await client.$executeRawUnsafe('CREATE TABLE "Lead" ("id" TEXT PRIMARY KEY, "fullName" TEXT NOT NULL)');
     await client.$executeRawUnsafe('CREATE TABLE "Document" ("id" TEXT PRIMARY KEY, "fileUrl" TEXT NOT NULL, "mimeType" TEXT NOT NULL, "size" INTEGER NOT NULL, "isActive" INTEGER NOT NULL DEFAULT 1)');
     await client.$executeRawUnsafe('CREATE TABLE "AuditLog" ("id" TEXT PRIMARY KEY, "action" TEXT NOT NULL, "createdAt" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP)');
+    await client.$executeRawUnsafe('CREATE TABLE "_prisma_migrations" ("id" TEXT PRIMARY KEY)');
     await client.$executeRawUnsafe('INSERT INTO "User" ("id", "email", "isActive") VALUES (\'fixture-user\', \'fixture@example.test\', 1)');
     await client.$executeRawUnsafe('INSERT INTO "Lead" ("id", "fullName") VALUES (\'fixture-lead\', \'Sentetik Başvuru\')');
     await client.$executeRawUnsafe('INSERT INTO "AuditLog" ("id", "action") VALUES (\'fixture-audit\', \'fixture.created\')');

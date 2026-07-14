@@ -95,3 +95,10 @@ En güvenli rollback retrieval modunu `lexical` yapmak ve embedding kayıtların
 - Sağlık ekranı local process içi görünürlük sağlar; harici monitoring, alarm teslim garantisi ve immutable audit yoktur.
 - Gerçek S3/R2 object versioning, lifecycle, cross-region backup ve restore testi Faz 6C işidir.
 - Yerel backup klasörü aynı disk üzerindedir; disk arızasına karşı ikinci fiziksel konum/offline kopya operasyonel olarak ayrıca gerekir.
+
+## 14. Belge Path Onarımı Sonrası Açık Riskler
+
+- Altı metadata kaydının karşılık gelen local fiziksel dosyası bulunmamaktadır. Dosyanın kaynağı ve checksum'u doğrulanmadan otomatik path güncellemesi yapılmamalıdır.
+- Eksik dosya kayıtları eski demo/import kaynağından gelmiş olabilir; müvekkil adı veya dosya adından tahmin yapılarak eşleştirme yasaktır.
+- Production S3/R2 geçişinde önce normalize storage key envanteri çıkarılmalı, object existence ve checksum doğrulanmalı, yalnız kesin eşleşmeler transaction içinde güncellenmelidir.
+- Aktif repair apply hâlen kapalıdır. İnsan onayı, doğrulanmış backup, başarılı rehearsal, plan ID, kayıt limiti ve rollback olmadan açılmamalıdır.

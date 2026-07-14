@@ -33,3 +33,5 @@ Action-level RBAC audit'i yapılmalı, kritik aksiyonlara AuditLog eklenmeli, ad
 `/admin/sistem-sagligi` veritabanı integrity, local storage, son backup, restore rehearsal, storage reconciliation, audit/compensation, provider yapılandırması, presentation mode, retrieval mode, sistem zamanı ve toplu disk bilgisini merkezi health-check katmanından gösterir. Kontroller birbirinden izoledir; bir kontrol hatası ekranın tamamını 500 durumuna düşürmez.
 
 Ekran mutlak local path, database URL, belge adı, bucket credential, SMTP şifresi veya API key göstermez. Presentation mode sırasında gerçek provider testi otomatik çalıştırılmaz; yalnız yapılandırma özeti gösterilir.
+
+Belge path onarım görünümü yalnız sağlıklı, problemli, manual-review ve missing-file sayılarını; son plan/prova durumunu ve aktif apply yapılmadığını gösterir. Hash'lenmemiş record ID, dosya adı veya local path ekrana çıkmaz.

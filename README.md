@@ -277,6 +277,9 @@ Staging deploy sonrası şu URL'leri kontrol edin:
 - `npm run ops:backup:retention:plan`: günlük/haftalık/aylık saklama adaylarını raporlar; silme yapmaz.
 - Backup içine `.env*`, credential, `.next`, `node_modules`, log/cache, Git metadata veya generated Prisma client alınmaz. Gerçek restore apply bu fazda kapalıdır.
 - Operasyon testleri: `test:ops-backup`, `test:ops-restore`, `test:storage:reconciliation`, `test:system-health`.
+- Belge path analizi: `npm run ops:storage:path-repair:plan`. Bu komut metadata veya dosya değiştirmez; record ID'lerini hash'ler ve path'leri maskeler.
+- Disposable path onarım provası: `npm run ops:storage:path-repair:rehearse`. Yalnız doğrulanmış backup kopyasında güvenli kayıtları prova eder; aktif apply kapalıdır.
+- Faz 6B-4A kabulünde 9 metadata kaydının 3'ü fiziksel dosyayla sağlıklı, 6'sı fiziksel dosyası eksik/manual review olarak sınıflandırıldı. Aktif DB için uygulanabilir güncelleme sayısı `0` kaldı.
 
 ## Sonraki Geliştirme Adımları
 
