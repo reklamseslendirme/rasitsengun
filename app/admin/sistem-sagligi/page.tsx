@@ -44,6 +44,7 @@ export default async function SystemHealthAdminPage({ searchParams }: PageProps)
   const restore = byId.get("restore_rehearsal");
   const risks = byId.get("operations_risk");
   const pathRepair = byId.get("storage_path_repair");
+  const missingRemediation = byId.get("missing_documents_remediation");
 
   return (
     <div className="space-y-6">
@@ -63,6 +64,14 @@ export default async function SystemHealthAdminPage({ searchParams }: PageProps)
         <DashboardCard title="Problemli belge path" value={String(pathRepair?.metric?.problematic ?? 0)} icon={FileWarning} />
         <DashboardCard title="Manuel inceleme" value={String(pathRepair?.metric?.manualReview ?? 0)} icon={Eye} />
         <DashboardCard title="Eksik fiziksel dosya" value={String(pathRepair?.metric?.physicalMissing ?? 0)} icon={FileX} />
+      </div>
+
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
+        <DashboardCard title="Kesin kurtarılabilir" value={String(missingRemediation?.metric?.recoverableExact ?? 0)} icon={CircleCheck} />
+        <DashboardCard title="Aday dosya" value={String(missingRemediation?.metric?.recoverableCandidate ?? 0)} icon={FolderSearch} />
+        <DashboardCard title="Demo stale kayıt" value={String(missingRemediation?.metric?.demoStaleRecord ?? 0)} icon={FileWarning} />
+        <DashboardCard title="Manuel yeniden yükleme" value={String(missingRemediation?.metric?.manualFileRequired ?? 0)} icon={FileX} />
+        <DashboardCard title="Çözülemeyen" value={String(missingRemediation?.metric?.unresolved ?? 0)} icon={CircleAlert} />
       </div>
 
       <FormCard title="Operasyon kontrolleri" description="Kontroller birbirinden izole çalışır; bir hata tüm ekranı durdurmaz.">

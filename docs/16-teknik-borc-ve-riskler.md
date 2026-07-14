@@ -102,3 +102,10 @@ En güvenli rollback retrieval modunu `lexical` yapmak ve embedding kayıtların
 - Eksik dosya kayıtları eski demo/import kaynağından gelmiş olabilir; müvekkil adı veya dosya adından tahmin yapılarak eşleştirme yasaktır.
 - Production S3/R2 geçişinde önce normalize storage key envanteri çıkarılmalı, object existence ve checksum doğrulanmalı, yalnız kesin eşleşmeler transaction içinde güncellenmelidir.
 - Aktif repair apply hâlen kapalıdır. İnsan onayı, doğrulanmış backup, başarılı rehearsal, plan ID, kayıt limiti ve rollback olmadan açılmamalıdır.
+
+## 15. Eksik Local Demo Belgeler Sonrası Açık Riskler
+
+- Faz 6B-4B analizinde altı missing-file kaydın tamamı `PRESENTATION_DEMO_2026` kaynaklı demo metadata olarak sınıflandırıldı; ancak aktif DB temizliği bilerek yapılmadı.
+- Disposable rehearsal başarılıdır, fakat aktif demo metadata cleanup için hâlâ açık kullanıcı onayı, yeni backup, plan ID doğrulaması ve rollback prosedürü gerekir.
+- Bu sonuç gerçek iş belgeleri için genel bir otomatik silme kuralı değildir. Demo kanıtı olmayan her metadata kaydı business/manual review kabul edilmelidir.
+- Production storage geçişinde demo/local bulgular S3/R2 object existence doğrulamasının yerine geçmez.

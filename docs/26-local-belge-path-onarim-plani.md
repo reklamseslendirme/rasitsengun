@@ -79,3 +79,18 @@ npm run ops:storage:path-repair:rehearse
 ```
 
 Gerçek aktif apply komutu bu fazda mevcut değildir.
+
+## 8. Faz 6B-4B Eksik Dosya Remediation Sonucu
+
+Altı missing-file kaydı için ikinci analiz `ops:storage:missing-documents:plan` ile yapıldı. Arama yalnız mevcut `public/uploads` kökü ve doğrulanmış `20260714T200327775Z` backup storage snapshot'ı ile sınırlandı.
+
+Sonuç:
+
+- `recoverable_exact`: 0
+- `recoverable_candidate`: 0
+- `demo_stale_record`: 6
+- `business_record_missing_file`: 0
+- `manual_file_required`: 0
+- `unresolved`: 0
+
+Disposable prova, yalnız demo olduğu yüksek güvenle doğrulanan metadata kayıtlarını kopya DB'de kaldırdı. Problem sayısı `6 -> 0` oldu; aktif DB/storage değişmedi. Aktif apply için ayrı kullanıcı onayı ve yeni guarded faz gerekir.

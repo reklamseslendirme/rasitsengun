@@ -6,6 +6,7 @@ import { defaultOperationPaths } from "@/lib/operations/local-safety";
 import { readLastRestoreRehearsal } from "@/lib/operations/restore";
 import { reconcileLocalStorage } from "@/lib/operations/storage-reconciliation";
 import { createStoragePathRepairPlan, readStoragePathRepairState } from "@/lib/operations/storage-path-repair";
+import { createMissingDocumentsRemediationPlan, defaultMissingDocumentSearchRoots, loadMissingDocumentRecords, readMissingDocumentRemediationState } from "@/lib/operations/missing-documents-remediation";
 import { getRetrievalFeatureMode } from "@/lib/ai/retrieval-mode";
 
 export type HealthStatus = "healthy" | "warning" | "critical" | "not_configured" | "not_checked";
@@ -90,6 +91,28 @@ export async function collectSystemHealth(input: {
       if (plan.summary.rootEscapeRisk || plan.summary.unrepairable) return critical("Reddedilen veya root kaçış riski taşıyan belge path kaydı var.", "review_document_paths", metric);
       if (plan.summary.problematic) return warning("Belge path kayıtlarında manuel inceleme veya eksik fiziksel dosya var.", "review_document_paths", metric);
       return healthy("Belge path kayıtları fiziksel local storage ile uyumlu.", metric);
+    }),
+    isolated("missing_documents_remediation", "Eksik belge remediation", checkedAt, async () => {
+      if ((env.STORAGE_PROVIDER ?? "LOCAL").toUpperCase() !== "LOCAL") return notConfigured("Eksik belge remediation yalnız local storage için çalışır.");
+      const latest = await findLatestCompleteBackup(paths.backupRoot);
+      const documents = await loadMissingDocumentRecords(input.database);
+      const searchRoots = await defaultMissingDocumentSearchRoots({ storageRoot: paths.storageRoot, backupDir: latest?.backupDir });
+      const [plan, lastRehearsal] = await Promise.all([
+        createMissingDocumentsRemediationPlan({ storageRoot: paths.storageRoot, documents, searchRoots }),
+        readMissingDocumentRemediationState(paths.operationStateRoot, "last-missing-documents-rehearsal.json")
+      ]);
+      const metric = {
+        recoverableExact: plan.summary.recoverableExact,
+        recoverableCandidate: plan.summary.recoverableCandidate,
+        demoStaleRecord: plan.summary.demoStaleRecord,
+        manualFileRequired: plan.summary.manualFileRequired + plan.summary.businessRecordMissingFile,
+        unresolved: plan.summary.unresolved,
+        lastRehearsalStatus: String(lastRehearsal?.status ?? "not_run"),
+        activeApplyPerformed: false
+      };
+      if (plan.summary.unresolved) return warning("Bazı eksik belge kayıtları çözümlenemedi; manuel inceleme gerekir.", "review_missing_documents", metric);
+      if (plan.summary.missingDocuments) return warning("Eksik fiziksel belge kayıtları için remediation planı hazır.", "review_missing_documents", metric);
+      return healthy("Eksik fiziksel belge metadata kaydı bulunmadı.", metric);
     }),
     isolated("audit", "Audit görünürlüğü", checkedAt, async () => {
       const since = new Date((input.now ?? new Date()).getTime() - 24 * 60 * 60 * 1000);

@@ -16,13 +16,15 @@ export async function createOperationsFixture() {
 
   const client = new PrismaClient({ datasources: { db: { url: sqliteDatasourceUrl(databasePath) } } });
   try {
-    await client.$executeRawUnsafe('CREATE TABLE "User" ("id" TEXT PRIMARY KEY, "email" TEXT, "isActive" INTEGER NOT NULL DEFAULT 1)');
-    await client.$executeRawUnsafe('CREATE TABLE "Lead" ("id" TEXT PRIMARY KEY, "fullName" TEXT NOT NULL)');
-    await client.$executeRawUnsafe('CREATE TABLE "Document" ("id" TEXT PRIMARY KEY, "fileUrl" TEXT NOT NULL, "mimeType" TEXT NOT NULL, "size" INTEGER NOT NULL, "isActive" INTEGER NOT NULL DEFAULT 1)');
-    await client.$executeRawUnsafe('CREATE TABLE "AuditLog" ("id" TEXT PRIMARY KEY, "action" TEXT NOT NULL, "createdAt" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP)');
+    await client.$executeRawUnsafe('CREATE TABLE "User" ("id" TEXT PRIMARY KEY, "email" TEXT, "notes" TEXT, "isActive" INTEGER NOT NULL DEFAULT 1)');
+    await client.$executeRawUnsafe('CREATE TABLE "Lead" ("id" TEXT PRIMARY KEY, "fullName" TEXT NOT NULL, "internalNote" TEXT, "sourcePath" TEXT)');
+    await client.$executeRawUnsafe('CREATE TABLE "ClientCase" ("id" TEXT PRIMARY KEY, "clientId" TEXT NOT NULL, "description" TEXT NOT NULL DEFAULT \'\', "notes" TEXT, "leadId" TEXT)');
+    await client.$executeRawUnsafe('CREATE TABLE "Document" ("id" TEXT PRIMARY KEY, "leadId" TEXT, "clientId" TEXT, "caseId" TEXT, "fileName" TEXT NOT NULL DEFAULT \'fixture.pdf\', "fileUrl" TEXT NOT NULL, "mimeType" TEXT NOT NULL, "size" INTEGER NOT NULL, "documentType" TEXT NOT NULL DEFAULT \'Fixture\', "aiExtractedSummary" TEXT, "notes" TEXT, "isActive" INTEGER NOT NULL DEFAULT 1, "uploadedAt" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP)');
+    await client.$executeRawUnsafe('CREATE TABLE "AuditLog" ("id" TEXT PRIMARY KEY, "actorId" TEXT, "action" TEXT NOT NULL, "entityType" TEXT NOT NULL DEFAULT \'Fixture\', "entityId" TEXT, "metadata" TEXT, "ipAddress" TEXT, "createdAt" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP)');
     await client.$executeRawUnsafe('CREATE TABLE "_prisma_migrations" ("id" TEXT PRIMARY KEY)');
     await client.$executeRawUnsafe('INSERT INTO "User" ("id", "email", "isActive") VALUES (\'fixture-user\', \'fixture@example.test\', 1)');
     await client.$executeRawUnsafe('INSERT INTO "Lead" ("id", "fullName") VALUES (\'fixture-lead\', \'Sentetik Başvuru\')');
+    await client.$executeRawUnsafe('INSERT INTO "ClientCase" ("id", "clientId", "description", "leadId") VALUES (\'fixture-case\', \'fixture-user\', \'Synthetic case\', \'fixture-lead\')');
     await client.$executeRawUnsafe('INSERT INTO "AuditLog" ("id", "action") VALUES (\'fixture-audit\', \'fixture.created\')');
   } finally {
     await client.$disconnect();

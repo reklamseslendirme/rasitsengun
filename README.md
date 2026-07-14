@@ -280,6 +280,9 @@ Staging deploy sonrası şu URL'leri kontrol edin:
 - Belge path analizi: `npm run ops:storage:path-repair:plan`. Bu komut metadata veya dosya değiştirmez; record ID'lerini hash'ler ve path'leri maskeler.
 - Disposable path onarım provası: `npm run ops:storage:path-repair:rehearse`. Yalnız doğrulanmış backup kopyasında güvenli kayıtları prova eder; aktif apply kapalıdır.
 - Faz 6B-4A kabulünde 9 metadata kaydının 3'ü fiziksel dosyayla sağlıklı, 6'sı fiziksel dosyası eksik/manual review olarak sınıflandırıldı. Aktif DB için uygulanabilir güncelleme sayısı `0` kaldı.
+- Eksik local belge remediation analizi: `npm run ops:storage:missing-documents:plan`. Yalnız izinli local upload ve doğrulanmış backup storage köklerinde arama yapar; belge adı, absolute path veya müvekkil bilgisi yazmaz.
+- Eksik local belge disposable provası: `npm run ops:storage:missing-documents:rehearse`. Faz 6B-4B kabulünde altı eksik kaydın tamamı açık presentation/demo metadata olarak sınıflandırıldı; disposable kopyada altı demo metadata kaldırılınca reconciliation `6 -> 0` oldu. Aktif DB/storage değişmedi ve aktif apply hâlâ yoktur.
+- İlgili test: `npm run test:storage:missing-documents`.
 
 ## Sonraki Geliştirme Adımları
 

@@ -82,3 +82,9 @@ Admin sistem sağlığı ekranı backup, rehearsal, reconciliation, audit/compen
 Manifest identifier doğrulaması `_prisma_migrations` gibi geçerli SQLite/Prisma tablo adlarını güvenli ASCII sözleşmesiyle kabul edecek şekilde düzeltildi. İlk `20260714T195416456Z` backup denemesi fail-closed `incomplete` kaldı; `20260714T200327775Z` backup'ı verify ve disposable restore provasıyla başarıyla kabul edildi.
 
 9 belge metadata kaydının 3'ü sağlıklı, 6'sı fiziksel dosyası eksik/manual review durumundadır. Disposable path-repair provasında 0 kayıt güncellendi; aktif DB apply çalıştırılmadı. Eksik fiziksel dosyalar doğrulanmadan metadata dönüşümü yapılmayacaktır.
+
+## 15. Faz 6B-4B Eksik Local Belgeler Remediation
+
+Altı eksik fiziksel belge kaydı yalnız local upload ve doğrulanmış backup storage köklerinde arandı. Tamamı açık presentation/demo metadata olarak sınıflandırıldı; fiziksel dosya kurtarma adayı, business missing file veya unresolved kayıt bulunmadı.
+
+Disposable restore kopyasında altı demo metadata kaldırma provası başarıyla tamamlandı ve reconciliation `6 -> 0` oldu. Aktif DB/storage değişmedi, aktif apply komutu yoktur. Sıradaki güvenli operasyon fazı, kullanıcı açık onayı olmadan gerçek veri temizliği değil; production staging/provider doğrulama ve Faz 6C güvenlik/monitoring hazırlığıdır.

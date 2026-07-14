@@ -184,3 +184,11 @@ Identifier sözleşmesi `^[A-Za-z_][A-Za-z0-9_]*$` sınırına getirildi. Böyle
 Yeni `20260714T200327775Z` backup'ı `complete` oldu: SQLite snapshot, 43 tablo, 3 storage dosyası, DB/storage checksum ve manifest containment kontrolleri geçti. Disposable restore 43 tabloyu okuyarak tamamlandı; temp klasörü temizlendi ve aktif DB/storage checksum özetleri değişmedi.
 
 Path-repair rehearsal sonucu 9 toplam, 3 sağlıklı, 6 problemli/missing-file, 3 safe, 6 manual review, 0 unrepairable ve 0 uygulanabilir update oldu. Aktif DB apply çalıştırılmadı.
+
+## 16. Faz 6B-4B Eksik Local Belge Remediation
+
+Eksik fiziksel dosyaya sahip altı metadata kaydı yalnız izinli local upload kökü ve `20260714T200327775Z` backup storage snapshot'ı içinde arandı. Genel kullanıcı klasörü, masaüstü, OneDrive, network drive veya internet araması yapılmadı.
+
+Plan ID `af43b810d7896d983f4a` sonucunda altı kaydın tamamı açık `PRESENTATION_DEMO_2026` işaretli `demo_stale_record` olarak sınıflandırıldı. `recoverable_exact`, `recoverable_candidate`, `business_record_missing_file`, `manual_file_required` ve `unresolved` sayıları `0` kaldı.
+
+Disposable remediation rehearsal aynı backup üzerinden çalıştı; kopya DB'de altı demo metadata kaldırıldı, reconciliation `6 -> 0` oldu, duplicate/root escape oluşmadı ve sağlıklı üç kayıt korundu. Aktif DB/storage checksum'ları değişmedi; aktif apply hâlâ kapalıdır.
