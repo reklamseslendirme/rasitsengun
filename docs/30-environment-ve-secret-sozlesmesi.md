@@ -12,6 +12,7 @@ Bu sozlesme `.env.example` ve `lib/config/production-readiness.ts` ile uyumlu st
 | Storage | `STORAGE_PROVIDER`, `S3_ENDPOINT`, `S3_REGION`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`, `S3_BUCKET_PUBLIC`, `S3_SIGNED_URL_TTL_SECONDS`, `S3_KEY_PREFIX` | Production upload icin zorunlu | Access/secret evet | Hayir | Production LOCAL reddedilir | Evet |
 | Mail | `MAIL_PROVIDER`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASSWORD`, `MAIL_FROM_NAME`, `MAIL_FROM_ADDRESS`, `MAIL_REPLY_TO` | Production mail icin zorunlu | SMTP user/password evet | Hayir | SMTP eksikse mock'a duser; production readiness reddeder | Evet |
 | OpenAI/RAG | `AI_PROVIDER`, `AI_CREDENTIALS_ENCRYPTION_KEY`, `SEMANTIC_RETRIEVAL_ENABLED`, `RETRIEVAL_MODE`, `HYBRID_ACTIVE_READINESS_CONFIRMED`, `EMBEDDING_PROVIDER`, `EMBEDDING_MODEL`, `EMBEDDING_DIMENSION`, `EMBEDDING_TIMEOUT_MS`, `EMBEDDING_BATCH_SIZE` | AI/semantic rollout icin kosullu | Key/encryption evet | Hayir | Default mock/lexical fail-safe | Evet |
+| Seed | `SEED_PROFILE`, `SEED_DEMO_DATA`, `ADMIN_EMAIL`, `ADMIN_PASSWORD` | Staging seed icin kosullu | Password evet | Hayir | Staging profili demo verisini kapatir | Evet |
 | Operasyon | backup root, monitoring provider envleri, rate limit provider envleri | Provider secimine bagli | Kosullu | Hayir | Provider yoksa local/manuel gorunurluk | Evet |
 
 ## Fail-Closed Kurallari
@@ -57,3 +58,7 @@ Staging ve production secret setleri farkli olmalidir. Staging production bucket
 ## Raporlama
 
 Environment raporlari secret degerlerini `[REDACTED]` olarak gosterir. Log, AuditLog, health check, test ciktilari veya dokumanlarda gercek credential bulunmamalidir.
+
+## Staging Seed Profili
+
+`SEED_PROFILE=staging` yalniz staging/disposable kabul icindir. Demo/presentation kayitlarini olusturmaz, reserved `.test` e-posta domaini kullanir ve admin sifresini terminale yazmaz. Production seed icin ayrica gercek guclu `ADMIN_EMAIL` ve `ADMIN_PASSWORD` gerekir.

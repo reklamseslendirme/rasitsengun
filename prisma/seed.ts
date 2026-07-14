@@ -10,6 +10,12 @@ const prisma = new PrismaClient();
 
 const defaultAdminEmail = "admin@example.com";
 const defaultAdminPassword = "ChangeMe!2026";
+const stagingAdminEmail = "staging-admin@example.test";
+const stagingAdminPassword = "StagingAdmin!2026-change";
+
+function seedProfile() {
+  return (process.env.SEED_PROFILE ?? "").trim().toLowerCase();
+}
 
 function deploymentEnvironment() {
   return process.env.VERCEL_ENV ?? process.env.APP_ENV ?? process.env.NODE_ENV ?? "development";
@@ -19,9 +25,13 @@ function isProductionSeed() {
   return deploymentEnvironment() === "production";
 }
 
+function isStagingSeed() {
+  return seedProfile() === "staging";
+}
+
 function seedAdminCredentials() {
-  const email = process.env.ADMIN_EMAIL ?? defaultAdminEmail;
-  const password = process.env.ADMIN_PASSWORD ?? defaultAdminPassword;
+  const email = process.env.ADMIN_EMAIL ?? (isStagingSeed() ? stagingAdminEmail : defaultAdminEmail);
+  const password = process.env.ADMIN_PASSWORD ?? (isStagingSeed() ? stagingAdminPassword : defaultAdminPassword);
 
   if (isProductionSeed()) {
     if (!process.env.ADMIN_EMAIL || !process.env.ADMIN_PASSWORD) {
@@ -35,13 +45,22 @@ function seedAdminCredentials() {
     }
   }
 
+  if (isStagingSeed()) {
+    if (!email.endsWith(".test")) {
+      throw new Error("Staging seed ADMIN_EMAIL must use a reserved .test domain.");
+    }
+    if (password.length < 12) {
+      throw new Error("Staging seed ADMIN_PASSWORD must be at least 12 characters.");
+    }
+  }
+
   return { email, password };
 }
 
 async function main() {
   const { email: adminEmail, password: adminPassword } = seedAdminCredentials();
   const passwordHash = await bcrypt.hash(adminPassword, 12);
-  const shouldSeedDemoData = process.env.SEED_DEMO_DATA === "true" || !isProductionSeed();
+  const shouldSeedDemoData = !isStagingSeed() && (process.env.SEED_DEMO_DATA === "true" || !isProductionSeed());
 
   const admin = await prisma.user.upsert({
     where: { email: adminEmail },
@@ -780,7 +799,7 @@ async function main() {
     }
   });
 
-  console.log(`Seed tamamlandı. Admin: ${adminEmail}${isProductionSeed() ? "" : ` / ${adminPassword}`}`);
+  console.log(`Seed tamamlandı. Admin: ${adminEmail}${isProductionSeed() || isStagingSeed() ? "" : ` / ${adminPassword}`}`);
 }
 
 main()

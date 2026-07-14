@@ -42,6 +42,8 @@ Hedef mimari; SEO, AI, CRM, knowledge graph, müvekkil paneli, içerik fabrikas�
 - [29 - Staging ve Production Readiness](./29-staging-production-readiness.md): ortam topolojisi, readiness sınıflandırması, PostgreSQL/storage/mail/auth/backup/domain rollout planı.
 - [30 - Environment ve Secret Sözleşmesi](./30-environment-ve-secret-sozlesmesi.md): env kategorileri, fail-closed kontroller, secret redaction ve staging/production ayrımı.
 - [31 - Staging Kabul Matrisi](./31-staging-kabul-matrisi.md): staging'e geçildiğinde çalıştırılacak DB, storage, mail, auth, workflow, public ve AI kabul testleri.
+- [32 - PostgreSQL Migration Kabul Provası](./32-postgresql-migration-kabul-provasi.md): disposable PostgreSQL migration, drift, seed, workflow, pgvector ve backup/restore sonucu.
+- [33 - Staging PostgreSQL Runbook](./33-staging-postgresql-runbook.md): gerçek staging credential sözleşmesi, migration sırası, durdurma ve rollback kriterleri.
 
 ## 5. Veri Akışı
 Okuma akışı önce vizyon ve sistem mimarisiyle başlar, ardından veritabanı, CRM, SEO, programmatic SEO, AI ve production belgeleriyle derinleşir. Roadmap ve teknik borç belgeleri, uygulama planı ve önceliklendirme için son referans katmanı olarak kullanılmalıdır.

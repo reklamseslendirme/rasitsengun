@@ -744,7 +744,7 @@ model KnowledgeChunkEmbedding {
   lastErrorAt            DateTime?
   metadata               Json?
   createdAt              DateTime            @default(now())
-  updatedAt              DateTime            @updatedAt
+  updatedAt              DateTime            @default(now()) @updatedAt
   chunk                  KnowledgeChunk      @relation(fields: [chunkId], references: [id], onDelete: Cascade)
 
   @@unique([chunkId, provider, model, contentHash])

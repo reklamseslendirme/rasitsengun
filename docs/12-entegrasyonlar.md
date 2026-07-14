@@ -44,3 +44,7 @@ Gerçek storage bucket ve SMTP bilgileri güvenli env ile bağlanmalı, mail wor
 Staging ve production entegrasyonları `docs/29-staging-production-readiness.md` ve `docs/30-environment-ve-secret-sozlesmesi.md` belgelerindeki environment sözleşmesine bağlandı. Production readiness testi `MAIL_PROVIDER=MOCK`, `STORAGE_PROVIDER=LOCAL`, public bucket işareti, HTTP canonical URL ve readiness onayı olmadan `hybrid_active` kullanımını reddeder.
 
 Bu fazda gerçek SMTP, S3/R2, OpenAI, Supabase, Vercel veya production DB bağlantısı yapılmadı. Storage ve mail provider katmanları yalnız staging kabul matrisindeki kontrollü doğrulama fazlarında gerçek provider bilgisiyle çalıştırılmalıdır.
+
+## 9. Faz 6C-2A-1A PostgreSQL Kabul Notu
+
+Disposable PostgreSQL + pgvector kabul provası gerçek provider entegrasyonu kullanmadan tamamlandı. `KnowledgeChunkEmbedding` pgvector tablosu, mock vector insert/read, migration no-op, drift, seed ve backup/restore kontrolleri local Docker ortamında geçti. Gerçek Supabase/staging entegrasyonu için hâlâ staging-only credential, backup/PITR ve açık remote migration onayı gerekir.

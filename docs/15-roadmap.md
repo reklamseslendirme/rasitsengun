@@ -100,3 +100,9 @@ Belge metadata sayısı `9 -> 3`, reconciliation `6 -> 0`, path problemi `6 -> 0
 Staging/production ortam topolojisi, env/secret sözleşmesi, fail-closed production readiness testi ve staging kabul matrisi hazırlandı. Bu faz production DB, Supabase, S3/R2, SMTP, OpenAI, Vercel, DNS, deploy veya push işlemi yapmaz; yalnız statik/config doğrulama ve dokümantasyon üretir.
 
 Sıradaki güvenli faz 6C-2A'dır: staging PostgreSQL hazırlığı ve migration smoke. Bu faz staging credential, backup/PITR planı ve direct migration URL gerektirir; production rollout, gerçek storage/SMTP ve `hybrid_active` aktivasyonu ayrı onay bekler.
+
+## 18. Faz 6C-2A-1A Disposable PostgreSQL Kabul Provası
+
+Disposable `pgvector/pgvector:pg16` PostgreSQL üzerinde 4 migration sıfırdan uygulandı, ikinci deploy no-op doğrulandı, drift sıfırlandı, staging seed profili idempotent çalıştı, workflow smoke, pgvector insert/read, failure proof ve pg_dump/restore kabulü geçti.
+
+İlk denemede `KnowledgeChunkEmbedding.updatedAt` DB default'u migration SQL'de olmasına rağmen PostgreSQL Prisma schema temsilinde yoktu. Yeni migration veya migration SQL değişikliği yapılmadan yalnız `prisma/postgresql/schema.prisma` hizalandı. Sıradaki güvenli adım 6C-2A-2 gerçek staging PostgreSQL smoke'tur; kullanıcıdan staging-only credential, backup/PITR durumu ve açık remote migration onayı gerekir.

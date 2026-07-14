@@ -125,3 +125,11 @@ En güvenli rollback retrieval modunu `lexical` yapmak ve embedding kayıtların
 - Storage için private bucket, signed/proxy download, versioning, lifecycle, delete compensation ve orphan reconciliation staging'de gerçek provider ile test edilmelidir.
 - Mail için test SMTP allowlist, SPF/DKIM/DMARC, timeout/retry ve duplicate koruması staging'de doğrulanmalıdır.
 - Monitoring, dağıtık rate limiting, KVKK/onay metinleri, production backup/PITR ve incident runbook hâlâ production blocker olarak kalır.
+
+## 18. Disposable PostgreSQL Kabul Sonrası Açık Riskler
+
+- Disposable PostgreSQL kabulü gerçek staging/Supabase kabulü değildir; yalnız local Docker `127.0.0.1` üzerinde doğrulama sağlar.
+- `KnowledgeChunkEmbedding.updatedAt` drift'i Prisma PostgreSQL schema temsili hizalanarak kapatıldı; migration SQL dosyaları değiştirilmedi.
+- Staging migration için hâlâ gerçek `DIRECT_URL`, backup/PITR, restore yetkisi ve açık kullanıcı onayı gerekir.
+- Workflow smoke PostgreSQL davranışını kapsar; tam browser E2E, gerçek Vercel runtime ve provider failure senaryoları ayrı kalır.
+- pg_dump/restore disposable DB'de geçti; production backup stratejisi, retention, encryption ve erişim yetkileri ayrıca tasarlanmalıdır.

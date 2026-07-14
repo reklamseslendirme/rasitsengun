@@ -35,6 +35,7 @@ Uygulama varsayılan olarak `http://localhost:3000` adresinde çalışır. Produ
 - `npm run test:semantic-backfill`: Plan/write, idempotency, stale version, retry, abort/resume ve güvenlik kapılarını bellek içi bağımlılıklarla doğrular.
 - `npm run test:semantic-shadow-evaluation`: 34 soruluk corpus'u disposable pgvector mock embedding kayıtlarıyla lexical/hybrid shadow olarak karşılaştırır.
 - `npm run test:pgvector`: Project-scoped disposable Docker PostgreSQL + pgvector ortamında PostgreSQL migration zincirini, `KnowledgeChunkEmbedding` tablosunu, vector upsert'i, exact cosine query'yi ve ikinci migration deploy no-op davranışını doğrular; test sonunda container ve volume temizlenir.
+- `npm run test:postgres:acceptance`: Disposable `pgvector/pgvector:pg16` PostgreSQL üzerinde 4 migration, ikinci deploy no-op, drift, staging seed, workflow smoke, pg_dump/restore ve failure provasını doğrular.
 
 ## Local Presentation
 
@@ -71,6 +72,7 @@ Local kabul kapsamı ve manuel sunum kontrol listesi için [docs/22-local-kabul-
 - `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASSWORD`: SMTP provider için server-side bağlantı alanları.
 - `MAIL_FROM_NAME`, `MAIL_FROM_ADDRESS`, `MAIL_REPLY_TO`: E-posta gönderici ve yanıt adresleri. SMTP şifresi client tarafına çıkarılmaz.
 - `STORAGE_PROVIDER`, `S3_ENDPOINT`, `S3_REGION`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`, `S3_BUCKET_PUBLIC`, `S3_SIGNED_URL_TTL_SECONDS`, `S3_KEY_PREFIX`: Production belge yükleme için private S3/R2/MinIO sözleşmesi. `S3_BUCKET_PUBLIC=true` production readiness tarafından reddedilir.
+- `SEED_PROFILE`: Varsayılan `local`. Staging PostgreSQL kabulünde `staging` profili demo/presentation kayıtlarını üretmeden reserved `.test` kullanıcıları ve sistem verilerini kurar.
 
 Production/staging hazırlık belgeleri için [docs/29-staging-production-readiness.md](./docs/29-staging-production-readiness.md), [docs/30-environment-ve-secret-sozlesmesi.md](./docs/30-environment-ve-secret-sozlesmesi.md) ve [docs/31-staging-kabul-matrisi.md](./docs/31-staging-kabul-matrisi.md) dosyalarına bakın.
 

@@ -40,12 +40,15 @@ Embedding ve `hybrid_active` rollout opsiyonel/deferred kabul edilir. Default pr
 
 - PostgreSQL migration zinciri: `20260621100000_init`, `20260713010000_legal_knowledge_center`, `20260713020000_knowledge_document_chunking`, `20260714010000_pgvector_semantic_shadow_storage`.
 - Toplam migration sayisi: 4.
+- Faz 6C-2A-1A disposable kabulunde 4 migration temiz PostgreSQL 16 + pgvector ortamina uygulandi, ikinci deploy no-op oldu ve drift sifirlandi.
 - `DIRECT_URL` migration icin zorunludur; pooler URL ile migration yapilmamalidir.
 - SQLite migration gecmisi production'a uygulanmaz.
 - Demo veriler production'a tasinmaz.
 - Seed yaklasimi: yalniz gercek admin/site ayarlari ve avukat onayli icerikler; demo/presentation seed kesinlikle haric.
 - Rollback: deploy oncesi DB backup/PITR noktasi, migration logu, gerekirse uygulama rollback; vector extension kor kullanilarak drop edilmez.
 - pgvector migration dosyasi hazirdir fakat production/Supabase uzerinde uygulanmamistir.
+
+Disposable kabul detayi: `docs/32-postgresql-migration-kabul-provasi.md`. Gercek staging sirasi: `docs/33-staging-postgresql-runbook.md`.
 
 ## Storage Readiness
 

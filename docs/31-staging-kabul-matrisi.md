@@ -6,6 +6,7 @@ Bu matris staging ortami hazir oldugunda calistirilacak kabul testlerini tanimla
 
 | Kontrol | Beklenen |
 | --- | --- |
+| Disposable kabul | Faz 6C-2A-1A'da local Docker PostgreSQL + pgvector kabul komutu tamamen gecmis olmalidir. |
 | Migration deploy | 4 PostgreSQL migration temiz staging DB'ye uygulanir. |
 | Ikinci deploy no-op | Ayni migration komutu ikinci kez degisiklik yapmadan biter. |
 | Seed | Demo veri olmadan yalniz guvenli admin/site ayarlari kurulur. |
@@ -82,3 +83,11 @@ Bu matris staging ortami hazir oldugunda calistirilacak kabul testlerini tanimla
 ## Kabul Kriteri
 
 Staging kabul icin tum P0 kontroller gecmeli, P1 eksikler owner ve tarih ile kayit altina alinmalidir. KVKK/onay bekleyen maddeler tamamlanmadan production acilmaz.
+
+Disposable kabul komutu:
+
+```bash
+npm run test:postgres:acceptance
+```
+
+Bu komut gercek staging yerine local disposable PostgreSQL kullanir ve staging remote migration onayinin yerine gecmez.
