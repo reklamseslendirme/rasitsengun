@@ -39,6 +39,9 @@ Hedef mimari; SEO, AI, CRM, knowledge graph, müvekkil paneli, içerik fabrikas�
 - [26 - Local Belge Path Onarım Planı](./26-local-belge-path-onarim-plani.md): güvenli normalizasyon, missing-file sınıflandırması, gerçek backup kabulü ve disposable repair rehearsal.
 - [27 - Eksik Local Belgeler Remediation Planı](./27-eksik-local-belgeler-remediation-plani.md): eksik demo belge metadata sınıflandırması, güvenli arama kökleri ve disposable cleanup provası.
 - [28 - Tam Yerel Ürün Kapanışı](./28-tam-yerel-urun-kapanisi.md): onaylı aktif local demo metadata cleanup, backup/rollback bilgisi ve temiz local belge/storage kabul sonucu.
+- [29 - Staging ve Production Readiness](./29-staging-production-readiness.md): ortam topolojisi, readiness sınıflandırması, PostgreSQL/storage/mail/auth/backup/domain rollout planı.
+- [30 - Environment ve Secret Sözleşmesi](./30-environment-ve-secret-sozlesmesi.md): env kategorileri, fail-closed kontroller, secret redaction ve staging/production ayrımı.
+- [31 - Staging Kabul Matrisi](./31-staging-kabul-matrisi.md): staging'e geçildiğinde çalıştırılacak DB, storage, mail, auth, workflow, public ve AI kabul testleri.
 
 ## 5. Veri Akışı
 Okuma akışı önce vizyon ve sistem mimarisiyle başlar, ardından veritabanı, CRM, SEO, programmatic SEO, AI ve production belgeleriyle derinleşir. Roadmap ve teknik borç belgeleri, uygulama planı ve önceliklendirme için son referans katmanı olarak kullanılmalıdır.
@@ -47,4 +50,4 @@ Okuma akışı önce vizyon ve sistem mimarisiyle başlar, ardından veritabanı
 Belgeler hedef mimariyi tarif ederken mevcut eksikleri saklamaz. OpenAI production doğrulaması, OCR, pgvector/semantic embedding migration ve backfill, gerçek storage bucket, mail worker/cron, WhatsApp, monitoring, gerçek KVKK metinleri ve production PostgreSQL doğrulaması henüz tamamlanmış kabul edilmemelidir. RAG kalite baseline'ı ve hybrid test sentetik fixture ile çalışır; production içerik doğrulaması ayrıca yapılmalıdır.
 
 ## 7. Sonraki Adımlar
-Blueprint dokümanları ekip ve avukat tarafından okunup onaylanmalıdır. Ardından staging PostgreSQL kurulmalı, gerçek storage/SMTP/WhatsApp provider bilgileri güvenli şekilde bağlanmalı, pgvector migration/backfill fazı ayrıca onaylanmalı, mevcut AI RAG kalite seti production içerikle genişletilmeli, production blocker entegrasyonları planlanmalı ve her faz için kabul kriterleri yazılmalıdır.
+Blueprint dokümanları ekip ve avukat tarafından okunup onaylanmalıdır. Ardından staging PostgreSQL kurulmalı, gerçek storage/SMTP/WhatsApp provider bilgileri güvenli şekilde bağlanmalı, pgvector migration/backfill fazı ayrıca onaylanmalı, mevcut AI RAG kalite seti production içerikle genişletilmeli, production blocker entegrasyonları planlanmalı ve her faz için kabul kriterleri yazılmalıdır. Faz 6C-1 sonrası ilk referans belgeleri `29`, `30` ve `31` numaralı staging/production readiness dokümanlarıdır.

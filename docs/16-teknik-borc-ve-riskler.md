@@ -116,3 +116,12 @@ En güvenli rollback retrieval modunu `lexical` yapmak ve embedding kayıtların
 - Fiziksel storage dosyaları değişmedi ve backup `20260714T213553342Z` rollback kaynağı olarak tutulur. Backup aynı diskte olduğu için disk arızasına karşı offline kopya hâlâ operasyonel ihtiyaçtır.
 - Bu local cleanup production veri temizliği veya production storage migration kanıtı değildir. Production PostgreSQL/Supabase ve S3/R2 için ayrı backup, rehearsal, object existence ve checksum doğrulaması gerekir.
 - Aktif restore apply hâlâ genel kullanım komutu değildir; rollback gerekirse mevcut runbook dışında doğaçlama DB dosyası değiştirilmemelidir.
+
+## 17. Faz 6C-1 Production Readiness Sonrası Açık Riskler
+
+- Staging/production env sözleşmesi ve statik readiness testi eklendi; ancak bu test gerçek PostgreSQL, Supabase, S3/R2, SMTP, Vercel veya DNS doğrulaması değildir.
+- `test:production-readiness` production'da presentation mode, SQLite, local storage, mock mail, default auth secret, public bucket, HTTP canonical, public secret env ve readiness onaysız `hybrid_active` kullanımını reddeder.
+- PostgreSQL migration zinciri halen staging ortamda uygulanmalı ve ikinci deploy no-op davranışı doğrulanmalıdır.
+- Storage için private bucket, signed/proxy download, versioning, lifecycle, delete compensation ve orphan reconciliation staging'de gerçek provider ile test edilmelidir.
+- Mail için test SMTP allowlist, SPF/DKIM/DMARC, timeout/retry ve duplicate koruması staging'de doğrulanmalıdır.
+- Monitoring, dağıtık rate limiting, KVKK/onay metinleri, production backup/PITR ve incident runbook hâlâ production blocker olarak kalır.

@@ -9,6 +9,7 @@
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "test:ai-rag": "tsx scripts/test-grounded-ai.ts",
+    "test:production-readiness": "tsx scripts/test-production-readiness.ts",
     "test:presentation-mode": "tsx scripts/test-presentation-mode.ts",
     "test:auth-roles": "tsx scripts/test-auth-roles.ts",
     "test:security-authorization": "tsx scripts/test-security-authorization.ts",

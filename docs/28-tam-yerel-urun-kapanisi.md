@@ -72,3 +72,9 @@ Yerel urun artik demo belge metadata kiriklari olmadan temiz local storage durum
 - 0 path repair problemi
 
 Bu kapanis production readiness anlamina gelmez. Production icin PostgreSQL/Supabase, private S3/R2, SMTP, OpenAI, monitoring, KVKK ve staging smoke ayrica dogrulanmalidir.
+
+## 7. Faz 6C-1'e Devir
+
+Yerel urun kapanisindan sonraki ilk guvenli adim staging/production readiness envanteridir. Bu devir icin ortam topolojisi, env/secret sozlesmesi ve staging kabul matrisi `docs/29-staging-production-readiness.md`, `docs/30-environment-ve-secret-sozlesmesi.md` ve `docs/31-staging-kabul-matrisi.md` belgelerine tasindi.
+
+Production DB, Supabase, S3/R2, SMTP, Vercel, DNS, deploy, push ve 3010 portu bu devirde kapsam disi kalir. Ilk uygulama fazi yalniz staging PostgreSQL migration smoke icin ayrica onaylandiginda baslamalidir.

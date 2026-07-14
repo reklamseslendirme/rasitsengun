@@ -33,3 +33,9 @@ Form gönderimlerinde consent checkboxları doğrulanır ve ConsentLog yazılır
 
 ## 7. Sonraki Adımlar
 KVKK/çerez/kullanım metinleri hukukçu tarafından onaylanmalı, saklama/imha politikası yazılmalı, production S3 erişim politikası ve signed download doğrulanmalı, dağıtık rate limiting/monitoring kurulmalı, production secret ve admin credential standardı uygulanmalıdır.
+
+## 8. Faz 6C-1 Production Güvenlik Sözleşmesi
+
+Production environment artık statik readiness testiyle değerlendirilir. Test; production'da presentation mode, SQLite, local storage, mock mail, default auth secret, HTTP canonical URL, public env secret sızıntısı, public bucket işareti, debug log seviyesi ve readiness onayı olmayan `hybrid_active` kullanımını fail-closed kabul eder.
+
+Kalan production güvenlik işleri: dağıtık rate limiting, malware taraması, merkezi session revocation/MFA değerlendirmesi, immutable audit/alerting, private bucket signed/proxy download doğrulaması, KVKK saklama-imha kararları ve alt işleyen onaylarıdır.

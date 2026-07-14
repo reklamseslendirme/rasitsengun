@@ -38,3 +38,9 @@ AI tarafında OpenAI credential server-side saklanır; public asistan yalnızca 
 
 ## 7. Sonraki Adımlar
 Gerçek storage bucket ve SMTP bilgileri güvenli env ile bağlanmalı, mail worker/cron tasarlanmalı, WhatsApp provider seçilmeli, OpenAI provider production doğrulaması yapılmalı, pgvector migration önce disposable/staging ortamda denenmeli, backfill ayrı onayla uygulanmalı, RAG kalite test seti production içerikle genişletilmeli, monitoring ve alerting kurulmalıdır.
+
+## 8. Faz 6C-1 Staging/Production Entegrasyon Sözleşmesi
+
+Staging ve production entegrasyonları `docs/29-staging-production-readiness.md` ve `docs/30-environment-ve-secret-sozlesmesi.md` belgelerindeki environment sözleşmesine bağlandı. Production readiness testi `MAIL_PROVIDER=MOCK`, `STORAGE_PROVIDER=LOCAL`, public bucket işareti, HTTP canonical URL ve readiness onayı olmadan `hybrid_active` kullanımını reddeder.
+
+Bu fazda gerçek SMTP, S3/R2, OpenAI, Supabase, Vercel veya production DB bağlantısı yapılmadı. Storage ve mail provider katmanları yalnız staging kabul matrisindeki kontrollü doğrulama fazlarında gerçek provider bilgisiyle çalıştırılmalıdır.

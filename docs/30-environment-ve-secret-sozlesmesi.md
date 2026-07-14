@@ -1,0 +1,59 @@
+# Environment ve Secret Sozlesmesi
+
+Bu sozlesme `.env.example` ve `lib/config/production-readiness.ts` ile uyumlu staging/production env sinirlarini tanimlar. Gercek secret degeri bu belgede tutulmaz.
+
+## Kategoriler
+
+| Kategori | Degiskenler | Zorunluluk | Secret | Client'a cikar mi | Eksikse davranis | Restart |
+| --- | --- | --- | --- | --- | --- | --- |
+| Uygulama | `APP_ENV`, `NODE_ENV`, `NEXT_PUBLIC_SITE_URL`, `PRESENTATION_MODE`, `LOG_LEVEL` | Production/staging icin zorunlu | Hayir | Yalniz `NEXT_PUBLIC_SITE_URL` | Production'da fail-closed | Evet |
+| Database | `DATABASE_URL`, `DIRECT_URL` | Production/staging PostgreSQL icin zorunlu | Evet | Hayir | Migration/runtime fail-closed | Evet |
+| Auth | `AUTH_SECRET` | Production/staging zorunlu | Evet | Hayir | Production'da fail-closed | Evet, session etkiler |
+| Storage | `STORAGE_PROVIDER`, `S3_ENDPOINT`, `S3_REGION`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`, `S3_BUCKET_PUBLIC`, `S3_SIGNED_URL_TTL_SECONDS`, `S3_KEY_PREFIX` | Production upload icin zorunlu | Access/secret evet | Hayir | Production LOCAL reddedilir | Evet |
+| Mail | `MAIL_PROVIDER`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASSWORD`, `MAIL_FROM_NAME`, `MAIL_FROM_ADDRESS`, `MAIL_REPLY_TO` | Production mail icin zorunlu | SMTP user/password evet | Hayir | SMTP eksikse mock'a duser; production readiness reddeder | Evet |
+| OpenAI/RAG | `AI_PROVIDER`, `AI_CREDENTIALS_ENCRYPTION_KEY`, `SEMANTIC_RETRIEVAL_ENABLED`, `RETRIEVAL_MODE`, `HYBRID_ACTIVE_READINESS_CONFIRMED`, `EMBEDDING_PROVIDER`, `EMBEDDING_MODEL`, `EMBEDDING_DIMENSION`, `EMBEDDING_TIMEOUT_MS`, `EMBEDDING_BATCH_SIZE` | AI/semantic rollout icin kosullu | Key/encryption evet | Hayir | Default mock/lexical fail-safe | Evet |
+| Operasyon | backup root, monitoring provider envleri, rate limit provider envleri | Provider secimine bagli | Kosullu | Hayir | Provider yoksa local/manuel gorunurluk | Evet |
+
+## Fail-Closed Kurallari
+
+`npm run test:production-readiness` asagidaki durumlari reddeder:
+
+- Production'da `PRESENTATION_MODE=true`.
+- Production'da SQLite `DATABASE_URL`.
+- Production'da `STORAGE_PROVIDER=LOCAL`.
+- Production'da default veya bos `AUTH_SECRET`.
+- Production canonical URL'nin HTTPS olmamasi.
+- `NEXT_PUBLIC_*` icinde secret/pasword/token/key benzeri alan.
+- Production'da `MAIL_PROVIDER=MOCK`.
+- Production bucket public olarak isaretlenmesi.
+- Production'da `LOG_LEVEL=debug|trace`.
+- `hybrid_active` icin yazili readiness onayi olmamasi.
+
+## Ortam Ayrimi
+
+| Ortam | `APP_ENV` | `NODE_ENV` | DB | Storage | Mail | Presentation |
+| --- | --- | --- | --- | --- | --- | --- |
+| Local presentation | `local` | `development` | SQLite | LOCAL | MOCK | Acik olabilir |
+| Local development | `local` | `development` | SQLite | LOCAL | MOCK/SMTP test | Kapali |
+| Staging | `staging` | `production` veya platform default | PostgreSQL | S3 private test | SMTP allowlist | Kapali |
+| Production | `production` | `production` | PostgreSQL | S3 private production | SMTP production | Kapali |
+
+Staging ve production secret setleri farkli olmalidir. Staging production bucket, SMTP mailbox veya production OpenAI credential kullanmamalidir.
+
+## Public Env Yasagi
+
+`NEXT_PUBLIC_` prefix'i client bundle'a cikar. Bu prefix altinda asla password, token, secret, private key, access key, API key, database URL veya SMTP bilgisi tutulmaz. Canonical URL gibi public bilgiler disinda yeni `NEXT_PUBLIC_*` degeri eklenirse code review'da ayrica onaylanir.
+
+## PostgreSQL Migration Preflight
+
+`inspectPostgresMigrationPreflight` yalniz URL semasini ve local migration zincirini inceler. Remote DB baglantisi kurmaz, migration uygulamaz, Supabase/Vercel credential istemez. Gercek migration deploy yalniz staging fazinda, backup ve rollback hazirken calistirilir.
+
+## Secret Rotasyonu
+
+- `AUTH_SECRET` rotasyonu mevcut JWT session'lari etkiler; planli logout veya gecis penceresi gerekir.
+- SMTP/S3/OpenAI secret rotasyonunda eski credential iptal edilmeden once staging smoke gecmelidir.
+- `AI_CREDENTIALS_ENCRYPTION_KEY` degisimi panelde saklanan provider credential'larini etkileyebilir; migration/reencrypt runbook olmadan degistirilmemelidir.
+
+## Raporlama
+
+Environment raporlari secret degerlerini `[REDACTED]` olarak gosterir. Log, AuditLog, health check, test ciktilari veya dokumanlarda gercek credential bulunmamalidir.

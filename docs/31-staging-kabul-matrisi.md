@@ -1,0 +1,84 @@
+# Staging Kabul Matrisi
+
+Bu matris staging ortami hazir oldugunda calistirilacak kabul testlerini tanimlar. Faz 6C-1 kapsaminda bu testler remote ortama baglanmadan sadece planlandi.
+
+## Database
+
+| Kontrol | Beklenen |
+| --- | --- |
+| Migration deploy | 4 PostgreSQL migration temiz staging DB'ye uygulanir. |
+| Ikinci deploy no-op | Ayni migration komutu ikinci kez degisiklik yapmadan biter. |
+| Seed | Demo veri olmadan yalniz guvenli admin/site ayarlari kurulur. |
+| Connection pooling | Runtime pooled `DATABASE_URL`, migration direct `DIRECT_URL` kullanir. |
+| Transaction | Lead, appointment, case, task ve upload compensation akislari atomik kalir. |
+| Backup | Migration oncesi backup/PITR noktasi alinabilir. |
+| Restore rehearsal | Disposable/staging hedefte restore provalanir. |
+
+## Storage
+
+| Kontrol | Beklenen |
+| --- | --- |
+| Upload | MIME/signature ve boyut limitleriyle kabul edilen dosya yuklenir. |
+| Download | Yetkili kullanici download route/proxy veya signed URL ile erisir. |
+| Yetkisiz erisim | Baska client veya anonim erisim reddedilir. |
+| Delete compensation | DB metadata hatasinda object cleanup denenir ve auditlenir. |
+| Private bucket | Public object URL dogrudan belge acmaz. |
+| Orphan reconciliation | Metadata/object farklari raporlanir; otomatik silme yoktur. |
+
+## Mail
+
+| Kontrol | Beklenen |
+| --- | --- |
+| Allowlisted gonderim | Sadece test allowlist adreslerine mail gider. |
+| SPF/DKIM/DMARC | From domain kayitlari dogrulanir. |
+| Timeout/retry | Provider timeout'u failed/retry metadata'sina duser. |
+| Duplicate protection | `sent` event tekrar calisinca ikinci mail gitmez. |
+| Delivery visibility | Message ID ve provider sonucu hassas icerik olmadan izlenir. |
+
+## Auth
+
+| Kontrol | Beklenen |
+| --- | --- |
+| Admin/Lawyer/Client | Her rol kendi route ve veri kapsaminda kalir. |
+| Logout | Cookie silinir ve korumali route giris ister. |
+| Secure cookie | HTTPS altinda secure/httpOnly/sameSite calisir. |
+| Role refresh | Rol degisimi sonraki request'te DB'den yansir. |
+| Rate limiting | Login ve public form limitleri IP/user temelli isler. |
+
+## Is Akislari
+
+| Akis | Beklenen |
+| --- | --- |
+| Lead | Duplicate azaltma, audit ve mail event olusur. |
+| Client | Client ownership ve panel izolasyonu korunur. |
+| Case | Case number ve atama kontrolleri calisir. |
+| Document | Upload, metadata, download ve compensation dogrulanir. |
+| Appointment | Slot cakismasi ve status gecisleri korunur. |
+| Task | Geciken/tamamlanan durumlari dashboard'u besler. |
+| Hearing | Yaklasan durusmalar dogru siralanir. |
+| Notification | Client yalniz kendi bildirimlerini gorur. |
+
+## Public
+
+| Kontrol | Beklenen |
+| --- | --- |
+| Forms | Iletisim, randevu ve on gorusme validation/success verir. |
+| SEO | Title, description, canonical ve schema staging URL ile tutarlidir. |
+| Sitemap/robots | Noindex sayfalar sitemap disinda kalir. |
+| Mobile | Header, CTA bar, formlar ve hesaplama araclari iPhone'da tasmaz. |
+| Placeholder | Public rotalarda mock/demo/placeholder gorunmez. |
+
+## AI/RAG
+
+| Kontrol | Beklenen |
+| --- | --- |
+| Provider kapali fallback | Kaynak/provider yoksa guvenli insan yonlendirmesi yapar. |
+| Provider acik test | Yalniz staging key ve sinirli test promptlariyla calisir. |
+| Kaynakli cevap | Cevap yalniz getirilen kaynak baglami ile uretilir. |
+| Secret redaction | API key, vector, SQL veya raw provider request loglanmaz. |
+| Lexical davranis | Embedding kapaliyken mevcut lexical baseline korunur. |
+| Hybrid shadow | Opsiyonelse kullanici cevabini degistirmeden metadata uretir. |
+
+## Kabul Kriteri
+
+Staging kabul icin tum P0 kontroller gecmeli, P1 eksikler owner ve tarih ile kayit altina alinmalidir. KVKK/onay bekleyen maddeler tamamlanmadan production acilmaz.

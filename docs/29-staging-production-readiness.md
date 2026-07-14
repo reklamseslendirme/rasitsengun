@@ -1,0 +1,104 @@
+# Staging ve Production Readiness
+
+## Kapsam
+
+Bu belge Faz 6C-1 icin production veya staging sistemlerine baglanmadan hazirlanan envanter ve rollout planidir. Production DB, Supabase, S3/R2, SMTP, OpenAI, Vercel, DNS, deploy veya push islemi yapilmadi.
+
+## Ortam Topolojisi
+
+| Ortam | Database | Storage | Mail | AI | Amac |
+| --- | --- | --- | --- | --- | --- |
+| Local presentation | SQLite | Local | Mock/no-send | Mock/no-call | iPhone ve panel sunumu |
+| Local development | SQLite | Local | Mock veya lokal test | Opsiyonel/mock | Gelistirme |
+| Staging | PostgreSQL | Private test bucket | Test SMTP + allowlist | Kontrollu | Kabul testi |
+| Production | PostgreSQL | Private production bucket | Production SMTP | Kontrollu | Canli kullanim |
+
+Production ayarlari local presentation'a sizmamalidir. `PRESENTATION_MODE=true` yalniz local ve yonetilmeyen runtime icin gecerlidir.
+
+## Readiness Siniflandirmasi
+
+| Alan | Durum | Not |
+| --- | --- | --- |
+| PostgreSQL | needs_staging_validation | PostgreSQL schema ve migration zinciri hazir; staging deploy smoke bekler. |
+| Migrations | needs_staging_validation | 4 PostgreSQL migration var; bos DB ve ikinci deploy no-op staging'de tekrarlanacak. |
+| Storage | ready_with_configuration | LOCAL ve S3 provider katmani var; private bucket/signed veya proxy download staging'de dogrulanmali. |
+| Mail | ready_with_configuration | MOCK ve SMTP provider katmani var; test SMTP allowlist ve domain kayitlari bekler. |
+| Auth | ready_with_configuration | Cookie/JWT/RBAC mevcut; production secret, HTTPS cookie ve MFA/revocation kararlari bekler. |
+| Rate limiting | needs_staging_validation | In-memory limiter local icin yeterli; multi-instance icin dagitik limiter gerekir. |
+| Monitoring | blocked | Harici alarm/uptime/error tracking provider karari ve kurulum yok. |
+| Backup/restore | needs_staging_validation | Local SQLite backup var; production PostgreSQL PITR ve object versioning gerekir. |
+| Domain/DNS | needs_staging_validation | Hedef domain `rasitsengun.av.tr`; DNS degisikligi bu fazda yapilmadi. |
+| Vercel | needs_staging_validation | Build stratejisi var; staging env ayrimi ve function limitleri dogrulanmali. |
+| KVKK | blocked | Aydinlatma, acik riza, saklama/imha ve alt isleyen onaylari hukukcu karari bekler. |
+| AI | ready_with_configuration | Provider-backed grounded generation var; production provider dogrulamasi ve kalite kabul bekler. |
+| OCR | deferred | Bu fazda yok. |
+| SaaS | deferred | Coklu ofis/multi-tenant bu asamada ertelendi. |
+
+Embedding ve `hybrid_active` rollout opsiyonel/deferred kabul edilir. Default production davranisi lexical retrieval olarak kalmalidir.
+
+## PostgreSQL Readiness
+
+- PostgreSQL migration zinciri: `20260621100000_init`, `20260713010000_legal_knowledge_center`, `20260713020000_knowledge_document_chunking`, `20260714010000_pgvector_semantic_shadow_storage`.
+- Toplam migration sayisi: 4.
+- `DIRECT_URL` migration icin zorunludur; pooler URL ile migration yapilmamalidir.
+- SQLite migration gecmisi production'a uygulanmaz.
+- Demo veriler production'a tasinmaz.
+- Seed yaklasimi: yalniz gercek admin/site ayarlari ve avukat onayli icerikler; demo/presentation seed kesinlikle haric.
+- Rollback: deploy oncesi DB backup/PITR noktasi, migration logu, gerekirse uygulama rollback; vector extension kor kullanilarak drop edilmez.
+- pgvector migration dosyasi hazirdir fakat production/Supabase uzerinde uygulanmamistir.
+
+## Storage Readiness
+
+- Production bucket private olmali, public object URL ana download modeli olmamalidir.
+- Tercih: uygulama proxy download veya kisitli sureli signed URL.
+- Upload limitleri, MIME allowlist, file-signature kontrolu, UUID storage key ve path traversal guard korunur.
+- Kararlar: R2/AWS/MinIO secimi, prefix, lifecycle, retention, encryption, versioning, delete policy, orphan cleanup ve backup/export.
+- Staging testleri: upload, download, yetkisiz erisim, delete compensation, MIME/signature, orphan reconciliation, private ACL, signed/proxy download.
+
+## Mail Readiness
+
+- Staging'de gercek musteriye mail gitmemelidir.
+- Test recipient allowlist zorunlu olmalidir.
+- From domain icin SPF, DKIM, DMARC ve TLS dogrulanmalidir.
+- Retry ve duplicate korumasi IntegrationEvent uzerinden izlenmelidir.
+- Log ve audit kayitlari hassas mail icerigi saklamamalidir.
+
+## Auth, Cookie ve Rate Limit
+
+- Production `AUTH_SECRET` uzun, rastgele ve staging'den farkli olmalidir.
+- Cookie `HttpOnly`, `SameSite=Lax`, HTTPS altinda `Secure` olmalidir.
+- Trusted origin ve canonical URL HTTPS olmali, open redirect guard korunmalidir.
+- Eksikler: merkezi session revocation, MFA, dagitik rate limiting, proxy IP guveni.
+- Endpoint siniflari: login fail-closed ve daha siki; public formlar/IP+email; upload user+IP; AI user/IP; admin mutation user/role; mail test SUPER_ADMIN+rate limit.
+
+## Monitoring ve Backup
+
+- Izlenecekler: uptime, unhandled error, API error rate, login failure, storage/mail failure, backup failure, reconciliation issue, audit anomaly, DB health, slow request, quota, migration state, commit/version.
+- Local backup sistemi production backup degildir.
+- Production icin PostgreSQL otomatik backup, PITR, restore rehearsal, retention, storage versioning, encryption, yetkili erisim ve RPO/RTO hedefleri gerekir.
+
+## Domain ve Vercel
+
+- Preview: `https://rasitsengun.vercel.app/`.
+- Production hedef: `https://rasitsengun.av.tr`.
+- Kararlar: staging URL, `www` tercihi, redirect politikalari, preview secret siniri, branch/deploy politikasi, rollback deployment, Vercel function/upload/long-running task limitleri.
+
+## Kullanici Kararlari
+
+- Staging PostgreSQL saglayicisi ve `DIRECT_URL` temini.
+- Storage saglayicisi ve private bucket politikasi.
+- SMTP saglayicisi, allowlist ve From domain DNS kayitlari.
+- Monitoring/alerting saglayicisi.
+- KVKK, cookie, saklama/imha ve alt isleyen onaylari.
+- Production icerik ve RAG kalite kabul sahibi.
+- `hybrid_active` rollout ertelenecek mi, yoksa staging shadow sonrasi mi degerlendirilecek?
+
+## Sonraki Alt Fazlar
+
+| Faz | Amac | On kosul | Risk | Durdurma kosulu | Basari kriteri | Rollback |
+| --- | --- | --- | --- | --- | --- | --- |
+| 6C-2A | Staging PostgreSQL migration smoke | Staging DB ve direct URL | Migration/extension yetkisi | DB backup veya credential yok | Bos DB deploy + ikinci no-op | DB restore/drop staging |
+| 6C-2B | Private storage dogrulama | Test bucket | ACL/signed URL hatasi | Public bucket zorunlulugu | Yetkili download, yetkisiz 403 | Provider env LOCAL'e doner |
+| 6C-2C | SMTP/mail dogrulama | Test SMTP allowlist | Gercek kisiye mail | Allowlist yok | Test mail, retry, duplicate kontrol | MAIL_PROVIDER=MOCK |
+| 6C-2D | Vercel staging kabul | Ayrik staging env | Secret/canonical karisikligi | Production secret kullanimi | Staging URL smoke | Onceki deploy rollback |
+| 6C-3 | Private beta operasyon kabul | 6C-2 tamam | KVKK/monitoring eksigi | Hukukcu onayi yok | Sinirli kullanici kabul | Beta kapatma/env rollback |

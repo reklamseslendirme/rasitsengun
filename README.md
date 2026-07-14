@@ -19,6 +19,7 @@ Uygulama varsayılan olarak `http://localhost:3000` adresinde çalışır. Produ
 
 - `npm run test:rag-quality`: Sentetik fixture corpus ile RAG retrieval kalite metriklerini ve regresyon kapılarını çalıştırır; gerçek DB, OpenAI veya network çağrısı yapmaz.
 - `npm run test:ai-rag`: Grounded AI akışı için provider çağırmadan hedefli güvenlik, kaynak ve CTA testlerini çalıştırır.
+- `npm run test:production-readiness`: Staging/production env sözleşmesini statik olarak doğrular; remote DB, SMTP, S3/R2, OpenAI veya Vercel bağlantısı yapmaz.
 - `npm run test:routes:presentation`: Local SQLite ve geçici `127.0.0.1:3011` sunucusuyla temel public, admin ve panel rotalarını doğrular; test sonunda yalnız kendi açtığı sunucuyu kapatır.
 - `npm run test:presentation-mode`: Presentation bypass'ın yalnız local hostlarda çalıştığını ve managed/production ortamlarda kapalı kaldığını doğrular.
 - `npm run test:auth-roles`: Admin ve müvekkil presentation kimliklerinin rol ve veri kapsamını doğrular.
@@ -55,16 +56,23 @@ Local kabul kapsamı ve manuel sunum kontrol listesi için [docs/22-local-kabul-
 
 - `DATABASE_URL`: PostgreSQL bağlantı adresi.
 - `DIRECT_URL`: Prisma migration için doğrudan PostgreSQL adresi.
+- `APP_ENV`: `local`, `staging` veya `production` ortam adı. Staging/production ayrımı için `NODE_ENV` ile birlikte değerlendirilir.
 - `AUTH_SECRET`: JWT oturum imzalama anahtarı. Production ortamında uzun ve rastgele olmalıdır.
 - `NEXT_PUBLIC_SITE_URL`: Canonical, sitemap, OpenGraph ve schema URL’leri için site URL’si. Production: `https://rasitsengun.av.tr`.
+- `PRESENTATION_MODE`: Yalnız local sunum için kullanılabilir; production ve staging readiness bunu reddeder.
+- `LOG_LEVEL`: Production'da `debug` veya `trace` kullanılmamalıdır.
 - `MAX_UPLOAD_SIZE_MB`: Dosya yükleme üst limiti.
 - `AI_PROVIDER`: Şimdilik `mock`.
 - `SEMANTIC_RETRIEVAL_ENABLED`: Varsayılan `false`. Production retrieval bu değer açılmadan lexical kalır.
 - `RETRIEVAL_MODE`: Varsayılan `lexical`. İzin verilen güvenli değerler `lexical`, `hybrid_shadow`, `hybrid_active`; active rollout bu fazda açılmamalıdır.
+- `HYBRID_ACTIVE_READINESS_CONFIRMED`: `hybrid_active` için ayrı staging/production onay bayrağıdır; varsayılan `false`.
 - `EMBEDDING_PROVIDER`, `EMBEDDING_MODEL`, `EMBEDDING_DIMENSION`, `EMBEDDING_TIMEOUT_MS`, `EMBEDDING_BATCH_SIZE`: Semantic retrieval/pgvector hazırlık ayarları. Resumable runner plan ve disposable mock-write modunda doğrulanmıştır; gerçek provider backfill veya production activation yapılmamıştır.
 - `MAIL_PROVIDER`: Varsayılan `MOCK`. SMTP bilgileri eksikse gerçek e-posta gönderimi yapılmaz.
 - `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASSWORD`: SMTP provider için server-side bağlantı alanları.
 - `MAIL_FROM_NAME`, `MAIL_FROM_ADDRESS`, `MAIL_REPLY_TO`: E-posta gönderici ve yanıt adresleri. SMTP şifresi client tarafına çıkarılmaz.
+- `STORAGE_PROVIDER`, `S3_ENDPOINT`, `S3_REGION`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`, `S3_BUCKET_PUBLIC`, `S3_SIGNED_URL_TTL_SECONDS`, `S3_KEY_PREFIX`: Production belge yükleme için private S3/R2/MinIO sözleşmesi. `S3_BUCKET_PUBLIC=true` production readiness tarafından reddedilir.
+
+Production/staging hazırlık belgeleri için [docs/29-staging-production-readiness.md](./docs/29-staging-production-readiness.md), [docs/30-environment-ve-secret-sozlesmesi.md](./docs/30-environment-ve-secret-sozlesmesi.md) ve [docs/31-staging-kabul-matrisi.md](./docs/31-staging-kabul-matrisi.md) dosyalarına bakın.
 
 ## Database
 

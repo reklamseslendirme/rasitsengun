@@ -94,3 +94,9 @@ Disposable restore kopyasında altı demo metadata kaldırma provası başarıyl
 Kullanıcının açık onayıyla, yalnız Faz 6B-4B'de doğrulanmış altı `PRESENTATION_DEMO_2026` demo metadata kaydı aktif local SQLite veritabanından transaction içinde kaldırıldı. Pre-apply backup `20260714T213553342Z` complete/verified durumdadır; restore rehearsal ve missing-document rehearsal başarılıdır.
 
 Belge metadata sayısı `9 -> 3`, reconciliation `6 -> 0`, path problemi `6 -> 0` oldu. Fiziksel dosya silinmedi veya taşınmadı; storage checksum değişmedi. Bu kapanış local ürün temizliğidir, production DB/Supabase/S3/R2 geçişi değildir.
+
+## 17. Faz 6C-1 Staging ve Production Readiness
+
+Staging/production ortam topolojisi, env/secret sözleşmesi, fail-closed production readiness testi ve staging kabul matrisi hazırlandı. Bu faz production DB, Supabase, S3/R2, SMTP, OpenAI, Vercel, DNS, deploy veya push işlemi yapmaz; yalnız statik/config doğrulama ve dokümantasyon üretir.
+
+Sıradaki güvenli faz 6C-2A'dır: staging PostgreSQL hazırlığı ve migration smoke. Bu faz staging credential, backup/PITR planı ve direct migration URL gerektirir; production rollout, gerçek storage/SMTP ve `hybrid_active` aktivasyonu ayrı onay bekler.
