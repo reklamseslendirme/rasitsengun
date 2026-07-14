@@ -94,3 +94,17 @@ Sonuç:
 - `unresolved`: 0
 
 Disposable prova, yalnız demo olduğu yüksek güvenle doğrulanan metadata kayıtlarını kopya DB'de kaldırdı. Problem sayısı `6 -> 0` oldu; aktif DB/storage değişmedi. Aktif apply için ayrı kullanıcı onayı ve yeni guarded faz gerekir.
+
+## 9. Faz 6B-4C Sonrası Path Durumu
+
+Kullanıcı onayı sonrası aktif local SQLite DB'den yalnız altı demo metadata kaydı kaldırıldı. Son path planı:
+
+- Toplam metadata: 3
+- Sağlıklı path: 3
+- Problemli path: 0
+- Fiziksel dosyası mevcut: 3
+- Fiziksel dosyası eksik: 0
+- Manual review: 0
+- Duplicate/root escape: 0
+
+Kalan üç kayıt `/uploads/<relative-key>` sözleşmesiyle fiziksel local storage dosyalarına bağlıdır. Fiziksel dosya operasyonu yapılmamıştır.

@@ -1,7 +1,9 @@
 import { createHash } from "node:crypto";
+import { execFileSync } from "node:child_process";
 import { copyFile, lstat, mkdir, readFile, readdir, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { PrismaClient } from "@prisma/client";
+import { verifyLocalBackup } from "@/lib/operations/backup";
 import {
   assertLocalOperationsEnvironment,
   assertSafeRelativePath,
@@ -13,7 +15,7 @@ import {
 } from "@/lib/operations/local-safety";
 import { withDisposableLocalRestore } from "@/lib/operations/restore";
 import { reconcileLocalStorage } from "@/lib/operations/storage-reconciliation";
-import { normalizeStoragePath, type StoragePathCategory } from "@/lib/operations/storage-path-repair";
+import { createStoragePathRepairPlan, normalizeStoragePath, type StoragePathCategory } from "@/lib/operations/storage-path-repair";
 
 const DEMO_MARKER = "PRESENTATION_DEMO_2026";
 
@@ -110,6 +112,35 @@ export type MissingDocumentRemediationPlan = {
   };
   allowedSearchRootKinds: SearchRootKind[];
   writesPerformed: false;
+};
+
+export type MissingDocumentApplyResult = {
+  formatVersion: "1";
+  status: "success";
+  completedAt: string;
+  planId: string;
+  backupId: string;
+  removedDemoMetadata: number;
+  beforeDocumentCount: number;
+  afterDocumentCount: number;
+  beforeMissing: number;
+  afterMissing: number;
+  beforeReconciliationIssues: number;
+  afterReconciliationIssues: number;
+  beforeHealthyPathCount: number;
+  afterHealthyPathCount: number;
+  physicalFileCountBefore: number;
+  physicalFileCountAfter: number;
+  duplicateStorageKeys: number;
+  unsafePaths: number;
+  activeDatabaseChecksumBefore: string;
+  activeDatabaseChecksumAfter: string;
+  activeStorageChecksumBefore: string;
+  activeStorageChecksumAfter: string;
+  activeStorageUnchanged: boolean;
+  auditCreated: boolean;
+  fileOperationsPerformed: false;
+  activeApplyPerformed: true;
 };
 
 type PhysicalCandidate = {
@@ -350,6 +381,132 @@ export async function rehearseMissingDocumentRemediation(input: {
   return state;
 }
 
+export async function applyApprovedMissingDocumentDemoCleanup(input: {
+  backupDir: string;
+  backupId: string;
+  activeDatabasePath: string;
+  activeStorageRoot: string;
+  operationStateRoot?: string;
+  expectedPlanId: string;
+  expectedRecordIds: string[];
+  expectedTotalDocuments?: number;
+  expectedDeleteCount?: number;
+  expectedBranch: string;
+  expectedHead: string;
+  userApproval: "6 demo kaydının temizlenmesini onaylıyorum.";
+  enforceEnvironment?: boolean;
+}): Promise<MissingDocumentApplyResult> {
+  if (input.enforceEnvironment !== false) assertLocalOperationsEnvironment();
+  if (input.enforceEnvironment !== false) assertGitGuard(input.expectedBranch, input.expectedHead);
+  await verifyLocalBackup(input.backupDir);
+  const expectedTotalDocuments = input.expectedTotalDocuments ?? 9;
+  const expectedDeleteCount = input.expectedDeleteCount ?? 6;
+  if (input.expectedRecordIds.length !== expectedDeleteCount) throw new OperationSafetyError("missing_document_expected_record_count_invalid");
+  const database = new PrismaClient({ datasources: { db: { url: sqliteDatasourceUrl(input.activeDatabasePath) } } });
+  const activeDatabaseChecksumBefore = await sha256File(input.activeDatabasePath);
+  const activeStorageChecksumBefore = await storageTreeChecksum(input.activeStorageRoot);
+  try {
+    const beforeDocuments = await loadMissingDocumentRecords(database);
+    const beforePlan = await createMissingDocumentsRemediationPlan({
+      storageRoot: input.activeStorageRoot,
+      documents: beforeDocuments,
+      searchRoots: [
+        { kind: "active_uploads", root: input.activeStorageRoot },
+        { kind: "backup_storage", root: resolveContainedPath(input.backupDir, "storage") }
+      ]
+    });
+    assertApprovedPlan(beforePlan, input.expectedPlanId, input.expectedRecordIds, expectedTotalDocuments, expectedDeleteCount);
+    const beforeReconciliation = await reconcileLocalStorage({ storageRoot: input.activeStorageRoot, documents: reconciliationDocuments(beforeDocuments) });
+    const beforePathPlan = await createStoragePathRepairPlanForApply(input.activeStorageRoot, beforeDocuments);
+    const protectedFingerprints = fingerprintProtectedDocuments(beforeDocuments, new Set(beforePlan.entries.map((entry) => entry.documentId)));
+
+    const deleted = await database.$transaction(async (tx) => {
+      const transactionRecords = await loadMissingDocumentRecords(tx as unknown as PrismaClient);
+      const transactionPlan = await createMissingDocumentsRemediationPlan({
+        storageRoot: input.activeStorageRoot,
+        documents: transactionRecords,
+        searchRoots: [
+          { kind: "active_uploads", root: input.activeStorageRoot },
+          { kind: "backup_storage", root: resolveContainedPath(input.backupDir, "storage") }
+        ]
+      });
+      assertApprovedPlan(transactionPlan, input.expectedPlanId, input.expectedRecordIds, expectedTotalDocuments, expectedDeleteCount);
+      const result = await tx.document.deleteMany({ where: { id: { in: transactionPlan.entries.map((entry) => entry.documentId) } } });
+      if (result.count !== expectedDeleteCount) throw new OperationSafetyError("missing_document_apply_delete_count_mismatch");
+      await tx.auditLog.create({
+        data: {
+          action: "missing_document.demo_metadata.cleanup.applied",
+          entityType: "Document",
+          entityId: null,
+          metadata: {
+            operationType: "demo_metadata_cleanup",
+            recordCount: result.count,
+            planId: input.expectedPlanId,
+            backupId: input.backupId,
+            category: "demo_stale_record",
+            fileOperationsPerformed: false
+          }
+        }
+      });
+      return result.count;
+    });
+
+    const afterDocuments = await loadMissingDocumentRecords(database);
+    assertProtectedDocumentsUnchanged(afterDocuments, protectedFingerprints);
+    const afterPlan = await createMissingDocumentsRemediationPlan({
+      storageRoot: input.activeStorageRoot,
+      documents: afterDocuments,
+      searchRoots: [
+        { kind: "active_uploads", root: input.activeStorageRoot },
+        { kind: "backup_storage", root: resolveContainedPath(input.backupDir, "storage") }
+      ]
+    });
+    const afterReconciliation = await reconcileLocalStorage({ storageRoot: input.activeStorageRoot, documents: reconciliationDocuments(afterDocuments) });
+    const afterPathPlan = await createStoragePathRepairPlanForApply(input.activeStorageRoot, afterDocuments);
+    const activeDatabaseChecksumAfter = await sha256File(input.activeDatabasePath);
+    const activeStorageChecksumAfter = await storageTreeChecksum(input.activeStorageRoot);
+    if (activeStorageChecksumAfter !== activeStorageChecksumBefore) throw new OperationSafetyError("active_storage_changed");
+    if (activeDatabaseChecksumAfter === activeDatabaseChecksumBefore) throw new OperationSafetyError("active_database_unchanged_after_apply");
+    if (afterDocuments.length !== beforeDocuments.length - expectedDeleteCount || deleted !== expectedDeleteCount) throw new OperationSafetyError("missing_document_apply_post_count_mismatch");
+    if (afterPlan.summary.missingDocuments !== 0 || afterReconciliation.issueCount !== 0 || afterPathPlan.summary.problematic !== 0) {
+      throw new OperationSafetyError("missing_document_apply_post_validation_failed");
+    }
+    const auditCreated = await database.auditLog.count({ where: { action: "missing_document.demo_metadata.cleanup.applied" } });
+    const state: MissingDocumentApplyResult = {
+      formatVersion: "1",
+      status: "success",
+      completedAt: new Date().toISOString(),
+      planId: input.expectedPlanId,
+      backupId: input.backupId,
+      removedDemoMetadata: deleted,
+      beforeDocumentCount: beforeDocuments.length,
+      afterDocumentCount: afterDocuments.length,
+      beforeMissing: beforePlan.summary.missingDocuments,
+      afterMissing: afterPlan.summary.missingDocuments,
+      beforeReconciliationIssues: beforeReconciliation.issueCount,
+      afterReconciliationIssues: afterReconciliation.issueCount,
+      beforeHealthyPathCount: beforePathPlan.summary.healthy,
+      afterHealthyPathCount: afterPathPlan.summary.healthy,
+      physicalFileCountBefore: beforeReconciliation.physicalFileCount,
+      physicalFileCountAfter: afterReconciliation.physicalFileCount,
+      duplicateStorageKeys: afterReconciliation.counts.duplicate_storage_key ?? 0,
+      unsafePaths: (afterReconciliation.counts.unsafe_metadata_path ?? 0) + (afterReconciliation.counts.unsafe_physical_path ?? 0),
+      activeDatabaseChecksumBefore,
+      activeDatabaseChecksumAfter,
+      activeStorageChecksumBefore,
+      activeStorageChecksumAfter,
+      activeStorageUnchanged: true,
+      auditCreated: auditCreated > 0,
+      fileOperationsPerformed: false,
+      activeApplyPerformed: true
+    };
+    if (input.operationStateRoot) await writeMissingDocumentState(input.operationStateRoot, "last-missing-documents-apply.json", publicMissingDocumentApplyState(state));
+    return state;
+  } finally {
+    await database.$disconnect();
+  }
+}
+
 export function publicMissingDocumentRemediationPlan(plan: MissingDocumentRemediationPlan) {
   return {
     formatVersion: plan.formatVersion,
@@ -387,7 +544,7 @@ export async function writeMissingDocumentRemediationPlanState(operationStateRoo
   await writeMissingDocumentState(operationStateRoot, "last-missing-documents-plan.json", publicMissingDocumentRemediationPlan(plan));
 }
 
-export async function readMissingDocumentRemediationState(operationStateRoot: string, fileName: "last-missing-documents-plan.json" | "last-missing-documents-rehearsal.json") {
+export async function readMissingDocumentRemediationState(operationStateRoot: string, fileName: "last-missing-documents-plan.json" | "last-missing-documents-rehearsal.json" | "last-missing-documents-apply.json") {
   const target = resolveContainedPath(operationStateRoot, fileName);
   if (!(await fileExists(target))) return null;
   try {
@@ -411,6 +568,33 @@ export function assertActiveMissingDocumentApplyDisabled() {
   throw new OperationSafetyError("active_missing_document_apply_disabled");
 }
 
+function publicMissingDocumentApplyState(state: MissingDocumentApplyResult) {
+  return {
+    formatVersion: state.formatVersion,
+    status: state.status,
+    completedAt: state.completedAt,
+    planId: state.planId,
+    backupId: state.backupId,
+    removedDemoMetadata: state.removedDemoMetadata,
+    beforeDocumentCount: state.beforeDocumentCount,
+    afterDocumentCount: state.afterDocumentCount,
+    beforeMissing: state.beforeMissing,
+    afterMissing: state.afterMissing,
+    beforeReconciliationIssues: state.beforeReconciliationIssues,
+    afterReconciliationIssues: state.afterReconciliationIssues,
+    beforeHealthyPathCount: state.beforeHealthyPathCount,
+    afterHealthyPathCount: state.afterHealthyPathCount,
+    physicalFileCountBefore: state.physicalFileCountBefore,
+    physicalFileCountAfter: state.physicalFileCountAfter,
+    duplicateStorageKeys: state.duplicateStorageKeys,
+    unsafePaths: state.unsafePaths,
+    activeStorageUnchanged: state.activeStorageUnchanged,
+    auditCreated: state.auditCreated,
+    fileOperationsPerformed: state.fileOperationsPerformed,
+    activeApplyPerformed: state.activeApplyPerformed
+  };
+}
+
 async function loadDocumentAuditCounts(database: PrismaClient, ids: string[]) {
   if (!ids.length) return new Map<string, number>();
   const rows = await database.auditLog.groupBy({
@@ -419,6 +603,91 @@ async function loadDocumentAuditCounts(database: PrismaClient, ids: string[]) {
     _count: { _all: true }
   });
   return new Map(rows.flatMap((row) => row.entityId ? [[row.entityId, row._count._all]] : []));
+}
+
+function assertApprovedPlan(plan: MissingDocumentRemediationPlan, expectedPlanId: string, expectedRecordIds: string[], expectedTotalDocuments: number, expectedDeleteCount: number) {
+  const expected = [...expectedRecordIds].sort();
+  const actual = plan.entries.map((entry) => entry.recordId).sort();
+  if (plan.planId !== expectedPlanId) throw new OperationSafetyError("missing_document_plan_id_changed");
+  if (plan.summary.totalDocuments !== expectedTotalDocuments || plan.summary.missingDocuments !== expectedDeleteCount) throw new OperationSafetyError("missing_document_apply_unexpected_total");
+  if (
+    plan.summary.demoStaleRecord !== expectedDeleteCount ||
+    plan.summary.recoverableExact !== 0 ||
+    plan.summary.recoverableCandidate !== 0 ||
+    plan.summary.businessRecordMissingFile !== 0 ||
+    plan.summary.orphanMetadata !== 0 ||
+    plan.summary.manualFileRequired !== 0 ||
+    plan.summary.unresolved !== 0 ||
+    plan.summary.userApprovalEligible !== expectedDeleteCount ||
+    plan.summary.automaticApplyEligible !== 0
+  ) {
+    throw new OperationSafetyError("missing_document_apply_plan_not_approved_shape");
+  }
+  if (JSON.stringify(actual) !== JSON.stringify(expected)) throw new OperationSafetyError("missing_document_record_set_changed");
+  if (plan.entries.some((entry) => entry.class !== "demo_stale_record" || entry.action !== "remove_demo_metadata" || entry.confidence !== "high")) {
+    throw new OperationSafetyError("missing_document_apply_non_demo_record");
+  }
+  if (plan.entries.some((entry) => entry.candidateCount !== 0 || entry.exactCandidateCount !== 0 || entry.physicalFileRequired || entry.fileOperationRequired)) {
+    throw new OperationSafetyError("missing_document_apply_file_operation_required");
+  }
+}
+
+async function createStoragePathRepairPlanForApply(storageRoot: string, documents: MissingDocumentRecord[]) {
+  return createStoragePathRepairPlan({ storageRoot, documents: reconciliationDocuments(documents) });
+}
+
+function reconciliationDocuments(documents: MissingDocumentRecord[]) {
+  return documents.map((document) => ({
+    id: document.id,
+    fileUrl: document.fileUrl,
+    mimeType: document.mimeType,
+    size: document.size,
+    isActive: document.isActive
+  }));
+}
+
+function fingerprintProtectedDocuments(documents: MissingDocumentRecord[], deletedIds: Set<string>) {
+  const result = new Map<string, string>();
+  for (const document of documents) {
+    if (deletedIds.has(document.id)) continue;
+    result.set(document.id, createHash("sha256").update(JSON.stringify({
+      id: document.id,
+      leadId: document.leadId,
+      clientId: document.clientId,
+      caseId: document.caseId,
+      fileUrl: document.fileUrl,
+      mimeType: document.mimeType,
+      size: document.size,
+      documentType: document.documentType,
+      notes: document.notes,
+      aiExtractedSummary: document.aiExtractedSummary,
+      isActive: document.isActive,
+      uploadedAt: document.uploadedAt.toISOString()
+    })).digest("hex"));
+  }
+  return result;
+}
+
+function assertProtectedDocumentsUnchanged(documents: MissingDocumentRecord[], before: Map<string, string>) {
+  const after = fingerprintProtectedDocuments(documents, new Set());
+  for (const [id, fingerprint] of before) {
+    if (after.get(id) !== fingerprint) throw new OperationSafetyError("missing_document_apply_changed_protected_document");
+  }
+}
+
+function assertGitGuard(expectedBranch: string, expectedHead: string) {
+  const branch = execGit(["branch", "--show-current"]);
+  const head = execGit(["rev-parse", "--short", "HEAD"]);
+  if (branch !== expectedBranch) throw new OperationSafetyError("unexpected_git_branch");
+  if (head !== expectedHead) throw new OperationSafetyError("unexpected_git_head");
+}
+
+function execGit(args: string[]) {
+  try {
+    return execFileSync("git", args, { cwd: process.cwd(), encoding: "utf8", windowsHide: true }).trim();
+  } catch {
+    throw new OperationSafetyError("git_guard_failed");
+  }
 }
 
 async function uniqueExistingSearchRoots(roots: SafeSearchRoot[]) {

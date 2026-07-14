@@ -38,6 +38,7 @@ Hedef mimari; SEO, AI, CRM, knowledge graph, müvekkil paneli, içerik fabrikas�
 - [25 - Local Backup, Restore ve Operasyon Dayanıklılığı](./25-local-backup-restore-ve-operasyon-dayanikliligi.md): local snapshot, verify, restore rehearsal, reconciliation, retention ve sistem sağlığı.
 - [26 - Local Belge Path Onarım Planı](./26-local-belge-path-onarim-plani.md): güvenli normalizasyon, missing-file sınıflandırması, gerçek backup kabulü ve disposable repair rehearsal.
 - [27 - Eksik Local Belgeler Remediation Planı](./27-eksik-local-belgeler-remediation-plani.md): eksik demo belge metadata sınıflandırması, güvenli arama kökleri ve disposable cleanup provası.
+- [28 - Tam Yerel Ürün Kapanışı](./28-tam-yerel-urun-kapanisi.md): onaylı aktif local demo metadata cleanup, backup/rollback bilgisi ve temiz local belge/storage kabul sonucu.
 
 ## 5. Veri Akışı
 Okuma akışı önce vizyon ve sistem mimarisiyle başlar, ardından veritabanı, CRM, SEO, programmatic SEO, AI ve production belgeleriyle derinleşir. Roadmap ve teknik borç belgeleri, uygulama planı ve önceliklendirme için son referans katmanı olarak kullanılmalıdır.

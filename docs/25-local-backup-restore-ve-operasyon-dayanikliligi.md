@@ -192,3 +192,18 @@ Eksik fiziksel dosyaya sahip altı metadata kaydı yalnız izinli local upload k
 Plan ID `af43b810d7896d983f4a` sonucunda altı kaydın tamamı açık `PRESENTATION_DEMO_2026` işaretli `demo_stale_record` olarak sınıflandırıldı. `recoverable_exact`, `recoverable_candidate`, `business_record_missing_file`, `manual_file_required` ve `unresolved` sayıları `0` kaldı.
 
 Disposable remediation rehearsal aynı backup üzerinden çalıştı; kopya DB'de altı demo metadata kaldırıldı, reconciliation `6 -> 0` oldu, duplicate/root escape oluşmadı ve sağlıklı üç kayıt korundu. Aktif DB/storage checksum'ları değişmedi; aktif apply hâlâ kapalıdır.
+
+## 17. Faz 6B-4C Aktif Local Demo Cleanup Kabulü
+
+Kullanıcı onayıyla yeni pre-apply backup `20260714T213553342Z` oluşturuldu ve `complete` olarak verify edildi. Restore rehearsal 43 tabloyu okuyarak başarıyla tamamlandı.
+
+Aktif cleanup transaction içinde yalnız altı doğrulanmış demo metadata kaydını kaldırdı:
+
+- Belge metadata: `9 -> 3`
+- Reconciliation issue: `6 -> 0`
+- Sağlıklı path: `3 -> 3`
+- Fiziksel storage dosya sayısı: `3 -> 3`
+- Duplicate/root escape: `0 / 0`
+- Fiziksel dosya silme/taşıma/kopyalama: yapılmadı
+
+Pre-apply DB checksum `6ba79b2cc73d1f828e47ca791be45a0d8e487a953673dc8bf996b63467f8ef8e`, post-apply DB checksum `220e794bac8f742c3ce64beda91e0518d30f55287e3a03bb924bb81b0f371e54` oldu. Storage tree checksum `0e3066e320b578b57aa354d1b8c9ee8f8e181c20bfc87973694cf8788249c543` olarak değişmeden kaldı.

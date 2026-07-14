@@ -1,9 +1,12 @@
 import assert from "node:assert/strict";
 import { spawn, spawnSync, type ChildProcess } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
+import { copyFile, mkdtemp, rm } from "node:fs/promises";
 import net from "node:net";
+import os from "node:os";
 import path from "node:path";
 import { once } from "node:events";
+import { resolveActiveSqlitePath, sqliteDatasourceUrl } from "../lib/operations/local-safety";
 
 const HOST = "127.0.0.1";
 const PORT = 3011;
@@ -77,9 +80,8 @@ type RouteResult = { route: string; status: number; location: string | null; bod
 
 async function main() {
   assert.equal(await isPortFree(PORT), true, `Port ${PORT} is already in use; no process was stopped.`);
-  const databaseUrl = localDatabaseUrl();
-  assert.ok(databaseUrl.startsWith("file:"), "Route smoke requires local SQLite.");
-  const env = safePresentationEnv(databaseUrl);
+  const disposableDatabase = await createDisposableRouteSmokeDatabase();
+  const env = safePresentationEnv(disposableDatabase.databaseUrl);
   seedPresentationData(env);
 
   const nextBin = path.join(process.cwd(), "node_modules", "next", "dist", "bin", "next");
@@ -125,6 +127,7 @@ async function main() {
     throw error;
   } finally {
     await stopOwnedServer(server);
+    await disposableDatabase.cleanup();
     assert.equal(await isPortFree(PORT), true, `Temporary port ${PORT} was not released.`);
   }
 }
@@ -253,6 +256,25 @@ function safePresentationEnv(databaseUrl: string): NodeJS.ProcessEnv {
   };
   for (const key of ["OPENAI_API_KEY", "SMTP_PASSWORD", "S3_SECRET_ACCESS_KEY", "S3_ACCESS_KEY_ID", "DIRECT_URL"]) delete env[key];
   return env;
+}
+
+async function createDisposableRouteSmokeDatabase() {
+  const databaseUrl = localDatabaseUrl();
+  assert.ok(databaseUrl.startsWith("file:"), "Route smoke requires local SQLite.");
+  const source = resolveActiveSqlitePath({ databaseUrl });
+  const root = await mkdtemp(path.join(os.tmpdir(), "rasit-route-smoke-db-"));
+  const databasePath = path.join(root, "route-smoke.db");
+  await copyFile(source, databasePath);
+  return {
+    databaseUrl: sqliteDatasourceUrl(databasePath),
+    cleanup: async () => {
+      const tempRoot = path.resolve(os.tmpdir());
+      const target = path.resolve(root);
+      const relative = path.relative(tempRoot, target);
+      if (!relative.startsWith("rasit-route-smoke-db-") || path.isAbsolute(relative)) throw new Error("Unsafe route smoke DB cleanup path.");
+      await rm(target, { recursive: true, force: true });
+    }
+  };
 }
 
 function localDatabaseUrl() {

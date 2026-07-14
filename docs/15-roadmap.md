@@ -88,3 +88,9 @@ Manifest identifier doğrulaması `_prisma_migrations` gibi geçerli SQLite/Pris
 Altı eksik fiziksel belge kaydı yalnız local upload ve doğrulanmış backup storage köklerinde arandı. Tamamı açık presentation/demo metadata olarak sınıflandırıldı; fiziksel dosya kurtarma adayı, business missing file veya unresolved kayıt bulunmadı.
 
 Disposable restore kopyasında altı demo metadata kaldırma provası başarıyla tamamlandı ve reconciliation `6 -> 0` oldu. Aktif DB/storage değişmedi, aktif apply komutu yoktur. Sıradaki güvenli operasyon fazı, kullanıcı açık onayı olmadan gerçek veri temizliği değil; production staging/provider doğrulama ve Faz 6C güvenlik/monitoring hazırlığıdır.
+
+## 16. Faz 6B-4C Aktif Local Demo Metadata Temizliği
+
+Kullanıcının açık onayıyla, yalnız Faz 6B-4B'de doğrulanmış altı `PRESENTATION_DEMO_2026` demo metadata kaydı aktif local SQLite veritabanından transaction içinde kaldırıldı. Pre-apply backup `20260714T213553342Z` complete/verified durumdadır; restore rehearsal ve missing-document rehearsal başarılıdır.
+
+Belge metadata sayısı `9 -> 3`, reconciliation `6 -> 0`, path problemi `6 -> 0` oldu. Fiziksel dosya silinmedi veya taşınmadı; storage checksum değişmedi. Bu kapanış local ürün temizliğidir, production DB/Supabase/S3/R2 geçişi değildir.

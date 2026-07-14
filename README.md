@@ -282,6 +282,7 @@ Staging deploy sonrası şu URL'leri kontrol edin:
 - Faz 6B-4A kabulünde 9 metadata kaydının 3'ü fiziksel dosyayla sağlıklı, 6'sı fiziksel dosyası eksik/manual review olarak sınıflandırıldı. Aktif DB için uygulanabilir güncelleme sayısı `0` kaldı.
 - Eksik local belge remediation analizi: `npm run ops:storage:missing-documents:plan`. Yalnız izinli local upload ve doğrulanmış backup storage köklerinde arama yapar; belge adı, absolute path veya müvekkil bilgisi yazmaz.
 - Eksik local belge disposable provası: `npm run ops:storage:missing-documents:rehearse`. Faz 6B-4B kabulünde altı eksik kaydın tamamı açık presentation/demo metadata olarak sınıflandırıldı; disposable kopyada altı demo metadata kaldırılınca reconciliation `6 -> 0` oldu. Aktif DB/storage değişmedi ve aktif apply hâlâ yoktur.
+- Onaylı local demo metadata temizliği: `npx tsx scripts/local-missing-documents-remediation.ts apply --backup=<backup-id> --apply --i-approve-demo-cleanup`. Faz 6B-4C'de kullanıcı onayıyla yalnız altı doğrulanmış demo metadata kaydı aktif local SQLite DB'den transaction içinde kaldırıldı; belge metadata sayısı `9 -> 3`, reconciliation `6 -> 0` oldu ve fiziksel storage checksum'ı değişmedi. Backup ve aktif DB dosyaları Git'e alınmaz.
 - İlgili test: `npm run test:storage:missing-documents`.
 
 ## Sonraki Geliştirme Adımları

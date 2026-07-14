@@ -97,9 +97,10 @@ export async function collectSystemHealth(input: {
       const latest = await findLatestCompleteBackup(paths.backupRoot);
       const documents = await loadMissingDocumentRecords(input.database);
       const searchRoots = await defaultMissingDocumentSearchRoots({ storageRoot: paths.storageRoot, backupDir: latest?.backupDir });
-      const [plan, lastRehearsal] = await Promise.all([
+      const [plan, lastRehearsal, lastApply] = await Promise.all([
         createMissingDocumentsRemediationPlan({ storageRoot: paths.storageRoot, documents, searchRoots }),
-        readMissingDocumentRemediationState(paths.operationStateRoot, "last-missing-documents-rehearsal.json")
+        readMissingDocumentRemediationState(paths.operationStateRoot, "last-missing-documents-rehearsal.json"),
+        readMissingDocumentRemediationState(paths.operationStateRoot, "last-missing-documents-apply.json")
       ]);
       const metric = {
         recoverableExact: plan.summary.recoverableExact,
@@ -108,7 +109,9 @@ export async function collectSystemHealth(input: {
         manualFileRequired: plan.summary.manualFileRequired + plan.summary.businessRecordMissingFile,
         unresolved: plan.summary.unresolved,
         lastRehearsalStatus: String(lastRehearsal?.status ?? "not_run"),
-        activeApplyPerformed: false
+        lastApplyStatus: String(lastApply?.status ?? "not_run"),
+        activeCleanupCount: typeof lastApply?.removedDemoMetadata === "number" ? lastApply.removedDemoMetadata : 0,
+        activeApplyPerformed: Boolean(lastApply?.activeApplyPerformed)
       };
       if (plan.summary.unresolved) return warning("Bazı eksik belge kayıtları çözümlenemedi; manuel inceleme gerekir.", "review_missing_documents", metric);
       if (plan.summary.missingDocuments) return warning("Eksik fiziksel belge kayıtları için remediation planı hazır.", "review_missing_documents", metric);

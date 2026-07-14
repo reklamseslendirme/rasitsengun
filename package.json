@@ -23,6 +23,7 @@
     "ops:storage:path-repair:rehearse": "tsx scripts/local-storage-path-repair.ts rehearse",
     "ops:storage:missing-documents:plan": "tsx scripts/local-missing-documents-remediation.ts plan",
     "ops:storage:missing-documents:rehearse": "tsx scripts/local-missing-documents-remediation.ts rehearse",
+    "ops:storage:missing-documents:apply": "tsx scripts/local-missing-documents-remediation.ts apply",
     "ops:backup:retention:plan": "tsx scripts/local-backup-retention.ts",
     "test:ops-backup": "tsx scripts/test-ops-backup.ts",
     "test:ops-restore": "tsx scripts/test-ops-restore.ts",

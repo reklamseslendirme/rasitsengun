@@ -109,3 +109,10 @@ En güvenli rollback retrieval modunu `lexical` yapmak ve embedding kayıtların
 - Disposable rehearsal başarılıdır, fakat aktif demo metadata cleanup için hâlâ açık kullanıcı onayı, yeni backup, plan ID doğrulaması ve rollback prosedürü gerekir.
 - Bu sonuç gerçek iş belgeleri için genel bir otomatik silme kuralı değildir. Demo kanıtı olmayan her metadata kaydı business/manual review kabul edilmelidir.
 - Production storage geçişinde demo/local bulgular S3/R2 object existence doğrulamasının yerine geçmez.
+
+## 16. Aktif Local Demo Cleanup Sonrası Açık Riskler
+
+- Faz 6B-4C'de onaylı altı demo metadata kaydı aktif local SQLite DB'den kaldırıldı; kalan belge durumu 3 metadata / 3 fiziksel dosya / 0 reconciliation issue'dur.
+- Fiziksel storage dosyaları değişmedi ve backup `20260714T213553342Z` rollback kaynağı olarak tutulur. Backup aynı diskte olduğu için disk arızasına karşı offline kopya hâlâ operasyonel ihtiyaçtır.
+- Bu local cleanup production veri temizliği veya production storage migration kanıtı değildir. Production PostgreSQL/Supabase ve S3/R2 için ayrı backup, rehearsal, object existence ve checksum doğrulaması gerekir.
+- Aktif restore apply hâlâ genel kullanım komutu değildir; rollback gerekirse mevcut runbook dışında doğaçlama DB dosyası değiştirilmemelidir.

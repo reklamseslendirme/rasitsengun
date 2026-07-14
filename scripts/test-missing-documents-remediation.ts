@@ -6,6 +6,7 @@ import { PrismaClient } from "@prisma/client";
 import { createLocalBackup } from "../lib/operations/backup";
 import { sha256File, sqliteDatasourceUrl } from "../lib/operations/local-safety";
 import {
+  applyApprovedMissingDocumentDemoCleanup,
   assertActiveMissingDocumentApplyDisabled,
   createMissingDocumentsRemediationPlan,
   loadMissingDocumentRecords,
@@ -22,9 +23,69 @@ const check = (condition: unknown, message: string) => { assert.ok(condition, me
 async function main() {
   await testPlanning();
   await testDisposableRehearsal();
+  await testApprovedApply();
   assert.throws(() => assertActiveMissingDocumentApplyDisabled(), /safety/i);
   assertions += 1;
   console.log(`Missing document remediation tests passed (${assertions} scenarios).`);
+}
+
+async function testApprovedApply() {
+  const fixture = await createOperationsFixture();
+  const database = new PrismaClient({ datasources: { db: { url: sqliteDatasourceUrl(fixture.databasePath) } } });
+  try {
+    for (const id of ["presentation-demo-document-a", "presentation-demo-document-b"]) {
+      await database.$executeRawUnsafe(
+        'INSERT INTO "Document" ("id", "fileName", "fileUrl", "mimeType", "size", "documentType", "notes", "isActive") VALUES (?, ?, ?, ?, ?, ?, ?, 1)',
+        id,
+        `${id}.pdf`,
+        `/presentation-demo/PRESENTATION_DEMO_2026/${id}.pdf`,
+        "application/pdf",
+        128000,
+        "Demo",
+        "PRESENTATION_DEMO_2026 metadata only"
+      );
+    }
+    const backup = await createLocalBackup({ ...fixture, backupId: "20260714T220000000Z", enforceEnvironment: false });
+    const documents = await loadMissingDocumentRecords(database);
+    const plan = await createMissingDocumentsRemediationPlan({
+      storageRoot: fixture.storageRoot,
+      documents,
+      searchRoots: [
+        { kind: "active_uploads", root: fixture.storageRoot },
+        { kind: "backup_storage", root: path.join(backup.backupDir, "storage") }
+      ]
+    });
+    const beforeStorage = await storageChecksumForFixture(fixture.storageRoot);
+    const result = await applyApprovedMissingDocumentDemoCleanup({
+      backupDir: backup.backupDir,
+      backupId: backup.backupId,
+      activeDatabasePath: fixture.databasePath,
+      activeStorageRoot: fixture.storageRoot,
+      operationStateRoot: fixture.operationStateRoot,
+      expectedPlanId: plan.planId,
+      expectedRecordIds: plan.entries.map((entry) => entry.recordId),
+      expectedTotalDocuments: 3,
+      expectedDeleteCount: 2,
+      expectedBranch: "main",
+      expectedHead: "8715594",
+      userApproval: "6 demo kaydının temizlenmesini onaylıyorum.",
+      enforceEnvironment: false
+    });
+    check(result.removedDemoMetadata === 2, "Approved apply must remove exactly the expected demo metadata records.");
+    check(result.beforeDocumentCount === 3 && result.afterDocumentCount === 1, "Approved apply must reduce only document metadata count.");
+    check(result.beforeMissing === 2 && result.afterMissing === 0, "Approved apply must clear missing demo metadata problems.");
+    check(result.beforeReconciliationIssues === 2 && result.afterReconciliationIssues === 0, "Approved apply must clear reconciliation issues.");
+    check(result.physicalFileCountBefore === result.physicalFileCountAfter, "Approved apply must not change physical storage file count.");
+    check(result.activeStorageUnchanged, "Approved apply must preserve active storage checksum.");
+    check(result.auditCreated, "Approved apply must create a safe aggregate audit record.");
+    check(result.fileOperationsPerformed === false, "Approved apply must not perform file operations.");
+    check(await storageChecksumForFixture(fixture.storageRoot) === beforeStorage, "Storage checksum must remain stable after approved apply.");
+    const remaining = await database.document.findMany({ select: { id: true } });
+    check(remaining.length === 1 && remaining[0]?.id === "fixture-document", "Approved apply must keep healthy metadata.");
+  } finally {
+    await database.$disconnect();
+    await cleanupOperationsFixture(fixture.root);
+  }
 }
 
 async function testPlanning() {

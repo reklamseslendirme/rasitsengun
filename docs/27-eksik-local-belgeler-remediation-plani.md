@@ -109,3 +109,25 @@ npm run test:storage:missing-documents
 ```
 
 Komutlar active DB/storage uzerinde silme, tasima, kopyalama veya metadata guncelleme yapmaz. Terminal ciktilari yalniz hash'li kayit referansi ve toplu metrikler icerir.
+
+## 9. Faz 6B-4C Apply Sonucu
+
+Kullanici acik onayi sonrasi guarded apply yolu calistirildi:
+
+```bash
+npx tsx scripts/local-missing-documents-remediation.ts apply --backup=20260714T213553342Z --apply --i-approve-demo-cleanup
+```
+
+Sonuc:
+
+- Pre-apply backup ID: `20260714T213553342Z`
+- Apply plan ID: `af43b810d7896d983f4a`
+- Aktif DB'den kaldirilan demo metadata: 6
+- Belge metadata toplam: `9 -> 3`
+- Eksik belge problemi: `6 -> 0`
+- Reconciliation issue: `6 -> 0`
+- Fiziksel dosya silme/tasima/kopyalama: yapilmadi
+- Storage checksum: degismedi
+- Audit: guvenli toplu cleanup kaydi olustu
+
+Bu apply yalniz onayli demo metadata kayitlari icindir. Gercek is kaydi olabilecek metadata icin genel silme kurali degildir.
