@@ -115,3 +115,6 @@ Manuel cihaz matrisi icin `docs/36-browser-mobil-kabul-matrisi.md` uygulanmadan 
 # Faz 6C-2D-2 Ek Kabul Kontrolleri
 
 Staging kabulunde `ops:observability:check` dry-run sonucu, alert rule sayisi, readiness observability alanlari, admin sistem sagligi gozlemlenebilirlik blogu, security event redaction ve provider yokken release gate'in monitoring'i `pass` gostermedigi dogrulanmalidir.
+# Faz 6C-2C-1 Mailpit Disposable Kabul
+
+Staging SMTP oncesi `test:mail:acceptance` calistirilir. Kabul; localhost-bound Mailpit, allowlisted TO/CC/BCC, allowlist disi bloklama, header injection reddi, text/HTML icerik, outage ve redakte observability eventlerini dogrular.

@@ -21,6 +21,7 @@ const productionBase = {
   SMTP_HOST: "smtp.example.test",
   SMTP_PORT: "587",
   SMTP_SECURE: "false",
+  SMTP_REQUIRE_TLS: "true",
   SMTP_USER: "mailer",
   SMTP_PASSWORD: "secret",
   MAIL_FROM_ADDRESS: "info@rasitsengun.av.tr",
@@ -46,6 +47,9 @@ expectError("default_auth_secret", { ...productionBase, AUTH_SECRET: "change-thi
 expectError("canonical_https_required", { ...productionBase, NEXT_PUBLIC_SITE_URL: "http://rasitsengun.av.tr" });
 expectError("public_secret_env", { ...productionBase, NEXT_PUBLIC_SECRET_KEY: "leak" });
 expectError("mock_mail_production", { ...productionBase, MAIL_PROVIDER: "MOCK" });
+expectError("smtp_tls_required", { ...productionBase, SMTP_REQUIRE_TLS: "false", SMTP_SECURE: "false" });
+expectError("smtp_auth_missing", { ...productionBase, SMTP_USER: "", SMTP_PASSWORD: "" });
+expectError("mail_from_missing", { ...productionBase, MAIL_FROM_ADDRESS: "" });
 expectError("rate_limit_provider_not_distributed", { ...productionBase, RATE_LIMIT_PROVIDER: "memory" });
 expectError("rate_limit_hash_secret_missing", { ...productionBase, RATE_LIMIT_HASH_SECRET: "" });
 expectError("rate_limit_dry_run_production", { ...productionBase, RATE_LIMIT_DRY_RUN: "true" });

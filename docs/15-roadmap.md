@@ -128,3 +128,6 @@ Provider-neutral observability, redaction, dry-run alarm rules, health/admin gor
 Gercek staging PostgreSQL credential hazir olmadigi icin remote baglanti gerektirmeyen internet exposure guvenlik katmani tamamlandi. Merkezi security headers, CSP, preview/staging noindex, health/readiness endpointleri, request ID, log redaksiyon helper'i, guvenli hata sayfalari, release readiness testi ve private beta release gate eklendi.
 
 Bu faz production DB, staging DB, Supabase, S3/R2, SMTP, OpenAI, Vercel, DNS, deploy, push veya 3010 portuna dokunmaz. Siradaki guvenli faz halen gercek staging PostgreSQL kabuludur; bunun icin staging-only `.env.staging.local`, backup/PITR onayi ve remote migration onayi gerekir.
+### FAZ 6C-2C-1 - Disposable SMTP/Mailpit Kabulu
+
+Gercek SMTP credential kullanilmadan Mailpit uzerinde SMTP provider, recipient allowlist, header injection, text/HTML template, outage ve redakte observability kabulu tamamlandi. Gercek staging SMTP, SPF/DKIM/DMARC, bounce visibility ve production mail provider dogrulamasi ayri faz olarak kalir.

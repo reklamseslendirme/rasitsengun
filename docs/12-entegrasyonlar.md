@@ -52,3 +52,8 @@ Bu fazda gerçek SMTP, S3/R2, OpenAI, Supabase, Vercel veya production DB bağla
 ## 9. Faz 6C-2A-1A PostgreSQL Kabul Notu
 
 Disposable PostgreSQL + pgvector kabul provası gerçek provider entegrasyonu kullanmadan tamamlandı. `KnowledgeChunkEmbedding` pgvector tablosu, mock vector insert/read, migration no-op, drift, seed ve backup/restore kontrolleri local Docker ortamında geçti. Gerçek Supabase/staging entegrasyonu için hâlâ staging-only credential, backup/PITR ve açık remote migration onayı gerekir.
+## Faz 6C-2C-1 Mail Provider Kabulu
+
+Mail provider katmani `MOCK` ve `SMTP` providerlarini destekler. SMTP yolu Nodemailer kullanir; timeout, From/Reply-To validation, TO/CC/BCC recipient allowlist ve header injection korumasi merkezi validator uzerinden calisir.
+
+Disposable Mailpit kabulu `npm run test:mail:acceptance` ile yapilir. Bu kabul gercek staging SMTP yerine gecmez; release gate mail alani en fazla `ready_with_configuration` seviyesine cikar.

@@ -39,3 +39,8 @@ Rate-limit eventleri `policyId`, route pattern, environment, provider, actor rol
 ## Storage Event Metadata
 
 Storage eventleri provider türü, operation, outcome, request ID, safe object category, size bucket, error category ve environment taşıyabilir. Ham object key, endpoint, bucket URL, access key, secret, orijinal dosya adı veya belge içeriği metadata'ya yazılmaz.
+## Mail Event Metadata
+
+Mail eventleri provider turu, operasyon kategorisi, outcome, retry count ve error category gibi guvenli metadata tasiyabilir. Tam recipient, sender, subject, body, SMTP host, username, password veya message content event metadata icinde bulunmaz.
+
+Kullanilan eventler: `mail.send_succeeded`, `mail.send_failed`, `mail.recipient_blocked`, `mail.provider_unavailable`, `mail.timeout`, `mail.rejected`, `mail.retry_scheduled`, `mail.retry_exhausted`, `mail.invalid_header`, `mail.duplicate_suppressed`.

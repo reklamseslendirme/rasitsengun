@@ -348,3 +348,11 @@ Faz 6C-2D-1 ile merkezi HTTP guvenlik basliklari, CSP, request ID, preview/stagi
 - Private beta release gate storage, mail, monitoring, KVKK, domain/DNS ve gercek staging PostgreSQL eksiklerini `blocked` tutar; local test gecmesi bu blokajlari production-ready yapmaz.
 
 Detay: [docs/34-internete-acilma-guvenlik-katmani.md](./docs/34-internete-acilma-guvenlik-katmani.md), [docs/35-private-beta-release-gate.md](./docs/35-private-beta-release-gate.md), [docs/36-browser-mobil-kabul-matrisi.md](./docs/36-browser-mobil-kabul-matrisi.md).
+# SMTP Mailpit Acceptance
+
+Faz 6C-2C-1 ile mail provider altyapisi gercek credential kullanmadan disposable Mailpit uzerinde dogrulanir.
+
+- `npm run test:mail:acceptance`: localhost-bound gecici Mailpit ile SMTP send, allowlist, header injection, outage ve redakte observability kabulunu calistirir.
+- `npm run ops:mail:check`: Mail env sozlesmesini remote SMTP baglantisi yapmadan ve host/recipient/secret yazdirmadan raporlar.
+
+Bu kabul gercek staging SMTP, SPF/DKIM/DMARC veya bounce/delivery gorunurlugunun yerine gecmez.

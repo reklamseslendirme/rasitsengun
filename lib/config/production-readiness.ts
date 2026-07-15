@@ -57,6 +57,18 @@ export function evaluateProductionReadiness(env: Record<string, string | undefin
     issues.push(error("mock_mail_production", "Production MAIL_PROVIDER must not be MOCK."));
   }
 
+  if (production && provider(env.MAIL_PROVIDER, "MOCK") === "SMTP") {
+    if (!env.MAIL_FROM_ADDRESS?.trim()) {
+      issues.push(error("mail_from_missing", "Production MAIL_FROM_ADDRESS must be configured."));
+    }
+    if (env.SMTP_SECURE !== "true" && env.SMTP_REQUIRE_TLS !== "true") {
+      issues.push(error("smtp_tls_required", "Production SMTP must require TLS or STARTTLS."));
+    }
+    if (!env.SMTP_USER?.trim() || !env.SMTP_PASSWORD?.trim()) {
+      issues.push(error("smtp_auth_missing", "Production SMTP auth credentials must be configured."));
+    }
+  }
+
   if (production && ["MEMORY", "NOOP", "UNCONFIGURED"].includes(provider(env.RATE_LIMIT_PROVIDER, "MEMORY"))) {
     issues.push(error("rate_limit_provider_not_distributed", "Production RATE_LIMIT_PROVIDER must use a distributed provider, not MEMORY/NOOP."));
   }

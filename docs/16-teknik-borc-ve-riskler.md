@@ -150,3 +150,6 @@ Disposable MinIO kabulü gerçek cloud provider kabulünün yerine geçmez. Kala
 # Faz 6C-2D-2 Guncel Risk Notu
 
 Observability provider-neutral altyapi hazirdir fakat external alert delivery yoktur. Gercek provider secimi, DPA/KVKK alt isleyen degerlendirmesi, veri bolgesi, retention, sampling, sourcemap politikasi ve on-call/escalation sureci production oncesi tamamlanmalidir.
+## Faz 6C-2C-1 Mail Teknik Borcu
+
+Disposable Mailpit kabulu mail foundation'in SMTP protokol yolunu dogrular; ancak kalici distributed outbox, cron/worker, bounce webhook, gercek staging SMTP ve domain authentication henuz tamamlanmadi. Race-condition dayanikli idempotency icin ileride outbox/queue tasarimi gerekir.

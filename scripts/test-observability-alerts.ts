@@ -22,7 +22,11 @@ function main() {
     event(securityEventTypes.loginRateLimited, "authentication", "warning", now),
     event(securityEventTypes.ownershipViolation, "authorization", "warning", now),
     event(securityEventTypes.ownershipViolation, "authorization", "warning", now),
-    event(securityEventTypes.ownershipViolation, "authorization", "warning", now)
+    event(securityEventTypes.ownershipViolation, "authorization", "warning", now),
+    event(operationEventTypes.mailProviderUnavailable, "mail", "error", now),
+    event(operationEventTypes.mailRecipientBlocked, "mail", "warning", now),
+    event(operationEventTypes.mailInvalidHeader, "mail", "warning", now),
+    event(operationEventTypes.mailRetryExhausted, "mail", "error", now)
   ];
 
   const evaluations = evaluateAlertRules(events, alertRules, now);
@@ -31,6 +35,10 @@ function main() {
   check(evaluations.some((item) => item.ruleId === "restore_rehearsal_failed" && item.triggered), "Restore failure must trigger critical alert.");
   check(evaluations.some((item) => item.ruleId === "ownership_violations" && item.triggered), "Ownership threshold must trigger.");
   check(evaluations.some((item) => item.ruleId === "ai_provider_timeouts" && item.triggered), "AI timeout threshold must trigger.");
+  check(evaluations.some((item) => item.ruleId === "smtp_provider_unavailable" && item.triggered), "SMTP unavailable must trigger.");
+  check(evaluations.some((item) => item.ruleId === "mail_allowlist_blocked" && item.triggered), "Mail allowlist block must trigger.");
+  check(evaluations.some((item) => item.ruleId === "mail_header_injection" && item.triggered), "Mail header injection must trigger.");
+  check(evaluations.some((item) => item.ruleId === "mail_retry_exhausted" && item.triggered), "Mail retry exhaustion must trigger.");
   check(evaluations.some((item) => item.ruleId === "login_rate_limit_spike" && !item.triggered), "Below-threshold login rate limits must not alert.");
   check(evaluations.every((item) => item.runbook.includes("docs/37")), "Alerts must point to incident runbook.");
 

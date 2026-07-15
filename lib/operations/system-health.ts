@@ -30,7 +30,7 @@ export async function collectSystemHealth(input: {
   database: PrismaClient;
   paths?: ReturnType<typeof defaultOperationPaths>;
   env?: NodeJS.ProcessEnv;
-  mailStatus?: { requestedProvider: string; effectiveProvider: string; smtpConfigured: boolean };
+  mailStatus?: { requestedProvider: string; effectiveProvider: string; smtpConfigured: boolean; smtpAuthConfigured?: boolean; mailTlsRequired?: boolean; recipientGuard?: string; disposableAcceptancePassed?: boolean };
   aiStatus?: { provider: string; enabled: boolean; credentialConfigured: boolean };
   now?: Date;
 }) {
@@ -166,6 +166,32 @@ export async function collectSystemHealth(input: {
         return notConfigured("Local/mock provider modu aktif; production provider testi yapılmadı.", { storage, mail, ai });
       }
       return healthy("Provider ayarları secret göstermeden okunabildi.", { storage, mail, ai, aiCredentialConfigured: input.aiStatus?.credentialConfigured ?? false });
+    }),
+    isolated("mail", "E-posta altyapısı", checkedAt, async () => {
+      const requestedMail = input.mailStatus?.requestedProvider ?? "MOCK";
+      const effectiveMail = input.mailStatus?.effectiveProvider ?? "MOCK";
+      const metric = {
+        requestedProvider: requestedMail,
+        effectiveProvider: effectiveMail,
+        smtpConfigured: Boolean(input.mailStatus?.smtpConfigured),
+        smtpAuthConfigured: Boolean(input.mailStatus?.smtpAuthConfigured),
+        tlsRequired: Boolean(input.mailStatus?.mailTlsRequired),
+        recipientGuard: String(input.mailStatus?.recipientGuard ?? "not_required"),
+        disposableAcceptancePassed: Boolean(input.mailStatus?.disposableAcceptancePassed),
+        stagingSmtpPending: true,
+        dnsAuthenticationPending: true,
+        deliveryVisibilityPending: true
+      };
+      if (effectiveMail === "MOCK") return warning("Mock mail modu aktif; gerçek staging SMTP henüz doğrulanmadı.", "configure_staging_smtp", metric);
+      if (metric.recipientGuard === "missing" || metric.recipientGuard === "wildcard_rejected") {
+        return critical("SMTP açık fakat güvenli recipient allowlist politikası geçerli değil.", "configure_mail_recipient_allowlist", metric);
+      }
+      if (!metric.tlsRequired && ["production", "staging"].includes((env.APP_ENV ?? "").toLowerCase())) {
+        return critical("Production/staging SMTP için TLS/STARTTLS zorunlu olmalı.", "require_smtp_tls", metric);
+      }
+      return metric.disposableAcceptancePassed
+        ? warning("Disposable Mailpit kabulü geçildi; gerçek staging SMTP, SPF/DKIM/DMARC ve delivery görünürlüğü bekliyor.", "verify_real_staging_smtp", metric)
+        : warning("SMTP yapılandırması var; disposable Mailpit kabulü ve gerçek staging doğrulaması bekliyor.", "run_mailpit_acceptance", metric);
     }),
     isolated("presentation", "Presentation mode", checkedAt, async () => {
       const requested = env.PRESENTATION_MODE?.trim().toLowerCase() === "true";

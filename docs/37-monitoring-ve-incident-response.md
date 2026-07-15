@@ -145,3 +145,6 @@ Storage olaylarında `storage.public_access_detected`, `storage.provider_unavail
 - Kapatmadan once: app env degistirme.
 - Rotate: gerekmez.
 - Kapanis: HTTPS canonical, robots/sitemap, mobile smoke.
+## Mail Guvenlik Eventleri
+
+Ek sinyaller: `mail.provider_unavailable`, `mail.timeout`, `mail.recipient_blocked`, `mail.invalid_header`, `mail.retry_exhausted`. Bu eventlerde recipient, subject, body, SMTP host veya credential bulunmamalidir.

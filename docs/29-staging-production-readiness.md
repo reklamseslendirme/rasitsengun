@@ -122,3 +122,6 @@ Release gate mevcut durumda private beta icin `blocked` kalir. Blokajlar: gercek
 # Faz 6C-2D-2 Monitoring Readiness
 
 Monitoring alani provider-neutral event/reporting/alert-rule temeli nedeniyle `ready_with_configuration` seviyesine tasindi. Bu `pass` degildir; production icin external provider, alert delivery, retention, KVKK alt isleyen ve incident escalation kararlari gerekir.
+# Faz 6C-2C-1 Mail Readiness
+
+Staging SMTP acilmadan once `MAIL_RECIPIENT_ALLOWLIST`, TLS/STARTTLS, verified From domain ve bounce/delivery gorunurlugu dogrulanmalidir. Disposable Mailpit kabulu production pass degildir; yalniz altyapinin gercek provider'a baglanmaya hazir oldugunu gosterir.

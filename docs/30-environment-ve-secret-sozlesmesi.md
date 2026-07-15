@@ -10,7 +10,7 @@ Bu sozlesme `.env.example` ve `lib/config/production-readiness.ts` ile uyumlu st
 | Database | `DATABASE_URL`, `DIRECT_URL` | Production/staging PostgreSQL icin zorunlu | Evet | Hayir | Migration/runtime fail-closed | Evet |
 | Auth | `AUTH_SECRET` | Production/staging zorunlu | Evet | Hayir | Production'da fail-closed | Evet, session etkiler |
 | Storage | `STORAGE_PROVIDER`, `S3_ENDPOINT`, `S3_REGION`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`, `S3_BUCKET_PUBLIC`, `S3_SIGNED_URL_TTL_SECONDS`, `S3_KEY_PREFIX` | Production upload icin zorunlu | Access/secret evet | Hayir | Production LOCAL reddedilir | Evet |
-| Mail | `MAIL_PROVIDER`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASSWORD`, `MAIL_FROM_NAME`, `MAIL_FROM_ADDRESS`, `MAIL_REPLY_TO` | Production mail icin zorunlu | SMTP user/password evet | Hayir | SMTP eksikse mock'a duser; production readiness reddeder | Evet |
+| Mail | `MAIL_PROVIDER`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_REQUIRE_TLS`, `SMTP_TIMEOUT_MS`, `SMTP_USER`, `SMTP_PASSWORD`, `MAIL_FROM_NAME`, `MAIL_FROM_ADDRESS`, `MAIL_REPLY_TO`, `MAIL_RECIPIENT_ALLOWLIST`, `MAIL_DISPOSABLE_ACCEPTANCE_PASSED` | Production mail icin zorunlu | SMTP user/password evet | Hayir | SMTP eksikse mock'a duser; production readiness TLS/auth/from eksigini reddeder | Evet |
 | OpenAI/RAG | `AI_PROVIDER`, `AI_CREDENTIALS_ENCRYPTION_KEY`, `SEMANTIC_RETRIEVAL_ENABLED`, `RETRIEVAL_MODE`, `HYBRID_ACTIVE_READINESS_CONFIRMED`, `EMBEDDING_PROVIDER`, `EMBEDDING_MODEL`, `EMBEDDING_DIMENSION`, `EMBEDDING_TIMEOUT_MS`, `EMBEDDING_BATCH_SIZE` | AI/semantic rollout icin kosullu | Key/encryption evet | Hayir | Default mock/lexical fail-safe | Evet |
 | Seed | `SEED_PROFILE`, `SEED_DEMO_DATA`, `ADMIN_EMAIL`, `ADMIN_PASSWORD` | Staging seed icin kosullu | Password evet | Hayir | Staging profili demo verisini kapatir | Evet |
 | Operasyon | backup root, monitoring provider envleri, rate limit provider envleri | Provider secimine bagli | Kosullu | Hayir | Provider yoksa local/manuel gorunurluk | Evet |
@@ -75,3 +75,6 @@ Environment raporlari secret degerlerini `[REDACTED]` olarak gosterir. Log, Audi
 Ortam siniflari: `local_presentation`, `local_development`, `preview`, `staging`, `production`, `test`. Siniflandirma yalniz server-side `NODE_ENV`, `APP_ENV`, `VERCEL_ENV`, `PRESENTATION_MODE` ve managed runtime sinyallerinden uretilir; kullanici header, query veya cookie degeri ortam belirleyemez.
 
 Preview/staging/test/local presentation noindex kabul edilir. Production HTTPS canonical ve presentation mode kapali olmalidir. Secret degerler health/readiness, release gate veya dokumanlara yazilmaz; `.env.staging.local` ve benzeri local secret dosyalari Git'e alinmaz.
+# Faz 6C-2C-1 Mail Env Alanlari
+
+`MAIL_RECIPIENT_ALLOWLIST` staging/test/local SMTP gonderiminde fail-closed recipient guard olarak kullanilir. Tam adres veya domain girdisi desteklenir; `*` staging/production icin kabul edilmez. `SMTP_REQUIRE_TLS=true` veya `SMTP_SECURE=true` production SMTP icin zorunludur. `MAIL_DISPOSABLE_ACCEPTANCE_PASSED` yalniz disposable Mailpit kabul sonucunu isaretler, gercek staging SMTP pass anlami tasimaz.

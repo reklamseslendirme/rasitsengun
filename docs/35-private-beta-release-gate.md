@@ -48,3 +48,6 @@ Rate limiting satiri provider-neutral altyapi tamamlandigi icin `ready_with_conf
 ## Faz 6C-2B-1 Storage Guncellemesi
 
 Storage satiri disposable MinIO kabulunden sonra `ready_with_configuration` olabilir. Gercek staging private bucket, DELETE policy, versioning/lifecycle, backup/export ve provider-specific private access dogrulanmadan `pass` sayilmaz.
+## Faz 6C-2C-1 Mail Guncellemesi
+
+Mail satiri disposable Mailpit kabulu gecince `ready_with_configuration` olur. Gercek staging SMTP, allowlist, TLS, SPF/DKIM/DMARC ve delivery/bounce gorunurlugu tamamlanmadan `pass` sayilmaz.

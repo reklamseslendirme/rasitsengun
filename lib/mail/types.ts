@@ -2,6 +2,8 @@ export type MailProviderName = "MOCK" | "SMTP";
 
 export type MailInput = {
   to: string;
+  cc?: string[];
+  bcc?: string[];
   subject: string;
   text: string;
   html?: string;

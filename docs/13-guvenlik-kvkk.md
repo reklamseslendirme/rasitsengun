@@ -65,3 +65,8 @@ Merkezi guvenlik basliklari `proxy.ts` uzerinden eklenir: `X-Content-Type-Option
 CSP baslangic minimumu `default-src 'self'`, `object-src 'none'`, `base-uri 'self'`, `frame-ancestors 'none'`, `form-action 'self'` kurallarini icerir. Next/Tailwind uyumu icin `style-src` altinda sinirli `unsafe-inline` kalir; nonce/hash gecisi teknik borctur. Production `script-src` icinde `unsafe-eval` yoktur.
 
 Her request icin guvenli `x-request-id` uretilir veya formatli inbound deger kabul edilir. Log redaksiyon yardimcisi authorization, cookie, secret isimli alanlar, credential URL, e-posta, telefon ve TC benzeri degerleri maskeler. Health endpointleri secret, host, path, bucket, DB URL veya kayit sayisi dondurmez.
+## Faz 6C-2C-1 E-posta Guvenligi
+
+Mail gonderiminde kullanici formundaki adres `From` olarak kullanilmaz. Kullanici adresi gerekiyorsa dogrulanmis `Reply-To` olarak tasinir. Subject, From name, From address, Reply-To, TO/CC/BCC ve correlation ID alanlarinda CRLF/control-character/header injection denemeleri SMTP cagrisindan once reddedilir.
+
+Mail template'leri minimum gerekli veri yaklasimini izler; hassas belge icerigi veya tam form mesaji e-postaya eklenmez.

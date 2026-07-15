@@ -4,6 +4,8 @@ import type { Prisma } from "@prisma/client";
 import { db } from "@/lib/db/prisma";
 import { createMailProvider } from "@/lib/mail/provider";
 import { renderMailForIntegrationEvent } from "@/lib/mail/templates";
+import { operationEventTypes } from "@/lib/observability/events";
+import { captureEvent } from "@/lib/observability/reporter";
 
 type MailProcessResult = {
   status: "sent" | "failed" | "skipped";
@@ -26,7 +28,17 @@ export async function processNextPendingMailEvent(): Promise<MailProcessResult> 
 export async function processMailIntegrationEvent(eventId: string): Promise<MailProcessResult> {
   const event = await db.integrationEvent.findUnique({ where: { id: eventId } });
   if (!event || event.channel !== "email") return { status: "skipped", eventId, reason: "not_found" };
-  if (event.status === "sent") return { status: "skipped", eventId, reason: "already_sent" };
+  if (event.status === "sent") {
+    await captureEvent({
+      eventType: operationEventTypes.mailDuplicateSuppressed,
+      category: "mail",
+      severity: "info",
+      operation: "send",
+      outcome: "blocked",
+      metadata: { provider: "integration_event", reason: "already_sent" }
+    });
+    return { status: "skipped", eventId, reason: "already_sent" };
+  }
   if (!processableStatuses.includes(event.status)) return { status: "skipped", eventId, reason: "not_processable" };
 
   const payload = payloadRecord(event.payload);
@@ -69,6 +81,14 @@ export async function processMailIntegrationEvent(eventId: string): Promise<Mail
 
     return { status: "sent", eventId };
   } catch {
+    await captureEvent({
+      eventType: retryCount >= 3 ? operationEventTypes.mailRetryExhausted : operationEventTypes.mailRetryScheduled,
+      category: "mail",
+      severity: retryCount >= 3 ? "error" : "warning",
+      operation: "send",
+      outcome: "failure",
+      metadata: { provider: "integration_event", retryCount }
+    });
     await db.integrationEvent.update({
       where: { id: event.id },
       data: {

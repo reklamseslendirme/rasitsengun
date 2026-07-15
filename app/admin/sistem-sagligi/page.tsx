@@ -140,6 +140,14 @@ export default async function SystemHealthAdminPage({ searchParams }: PageProps)
         <FormCard title="E-posta provider testi" description={mailStatus.effectiveProvider === "SMTP" ? "SMTP bağlantısı doğrulanır; test maili gönderilmez." : "E-posta provider yapılandırılmamış; mock mod aktif."}>
           <div className="space-y-4 text-sm text-muted-foreground">
             <p>Aktif provider: <strong className="text-foreground">{mailStatus.effectiveProvider}</strong></p>
+            <div className="grid gap-2 rounded-md border border-border bg-muted/30 p-3 text-xs md:grid-cols-2">
+              <p>SMTP yapılandırma: <strong className="text-foreground">{mailStatus.smtpConfigured ? "var" : "eksik"}</strong></p>
+              <p>TLS gereksinimi: <strong className="text-foreground">{mailStatus.mailTlsRequired ? "aktif" : "bekliyor"}</strong></p>
+              <p>Recipient guard: <strong className="text-foreground">{mailStatus.recipientGuard}</strong></p>
+              <p>Mailpit kabulü: <strong className="text-foreground">{mailStatus.disposableAcceptancePassed ? "geçti" : "bekliyor"}</strong></p>
+              <p>SPF/DKIM/DMARC: <strong className="text-foreground">bekliyor</strong></p>
+              <p>Delivery/bounce: <strong className="text-foreground">bekliyor</strong></p>
+            </div>
             {session.role === "SUPER_ADMIN" ? (
               <form action={testMailProviderConnectionAction}>
                 <SubmitButton>E-posta bağlantısını test et</SubmitButton>

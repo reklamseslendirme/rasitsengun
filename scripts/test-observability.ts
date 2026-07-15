@@ -124,6 +124,8 @@ function verifySecurityOperationWorkflowEvents() {
   check(operationEvents.includes("backup.failed"), "Backup failure event must exist.");
   check(operationEvents.includes("restore.failed"), "Restore failure event must exist.");
   check(operationEvents.includes("ai.provider.fallback"), "AI fallback event must exist.");
+  check(operationEvents.includes("mail.send_failed"), "Mail failure event must exist.");
+  check(operationEvents.includes("mail.recipient_blocked"), "Mail recipient guard event must exist.");
   check(workflowEvents.includes("workflow.document_download.denied"), "Workflow denied download event must exist.");
 }
 

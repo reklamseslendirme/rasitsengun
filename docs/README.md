@@ -88,3 +88,9 @@ Storage foundation disposable MinIO ile dogrulanmistir. Gercek staging bucket, p
 - [36 - Browser Mobil Kabul Matrisi](./36-browser-mobil-kabul-matrisi.md): staging kabulunde uygulanacak cihaz, tarayici ve kritik akis kontrol matrisi.
 
 Internet exposure icin statik guvenlik katmani hazirdir; ancak gercek staging PostgreSQL, private storage bucket, SMTP allowlist, monitoring provider, KVKK hukukcu onayi, DNS ve browser/mobile staging kabul testleri tamamlanmadan production-ready sayilmaz.
+# Faz 6C-2C-1 Ek Belgeler
+
+- [45 - SMTP Mailpit Kabul Provasi](./45-smtp-mailpit-kabul-provasi.md): disposable Mailpit, allowlist, header injection, outage ve mail observability kabul sonucu.
+- [46 - Staging SMTP ve Domain Runbook](./46-staging-smtp-ve-domain-runbook.md): gercek staging SMTP on kosullari, domain authentication ve durdurma kriterleri.
+
+Mail foundation disposable Mailpit ile dogrulanmistir. Gercek staging SMTP, TLS, recipient allowlist, SPF/DKIM/DMARC ve delivery/bounce gorunurlugu tamamlanmadan mail release gate `pass` sayilmaz.

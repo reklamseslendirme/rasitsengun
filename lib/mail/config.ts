@@ -1,74 +1,101 @@
-import "server-only";
-
 import { siteConfig } from "@/config/site";
-import { optionalHeaderValue, validateEmail } from "@/lib/mail/validation";
+import { classifyRuntimeEnvironment } from "@/lib/config/runtime-environment";
+import { optionalHeaderValue, parseRecipientAllowlist, validateEmail } from "@/lib/mail/validation";
 import type { MailProviderName } from "@/lib/mail/types";
 
 export type SmtpMailConfig = {
   host: string;
   port: number;
   secure: boolean;
-  user: string;
-  password: string;
+  requireTls: boolean;
+  user?: string;
+  password?: string;
   fromName: string;
   fromAddress: string;
   replyTo?: string;
+  timeoutMs: number;
+  recipientAllowlist: ReturnType<typeof parseRecipientAllowlist>;
+  environment: ReturnType<typeof classifyRuntimeEnvironment>;
 };
 
 export type MailProviderStatus = {
   requestedProvider: MailProviderName;
   effectiveProvider: MailProviderName;
   smtpConfigured: boolean;
-  fromAddress: string;
-  defaultRecipient: string;
+  smtpAuthConfigured: boolean;
+  mailTlsRequired: boolean;
+  recipientGuard: "configured" | "missing" | "wildcard_rejected" | "not_required";
+  disposableAcceptancePassed: boolean;
 };
 
-export function getMailProviderName(): MailProviderName {
-  const value = (process.env.MAIL_PROVIDER ?? "MOCK").trim().toUpperCase();
+export function getMailProviderName(envRecord: Record<string, string | undefined> = process.env): MailProviderName {
+  const value = (envRecord.MAIL_PROVIDER ?? "MOCK").trim().toUpperCase();
   if (value === "MOCK" || value === "SMTP") return value;
   throw new Error("Unsupported MAIL_PROVIDER. Use MOCK or SMTP.");
 }
 
-export function readSmtpMailConfig(): SmtpMailConfig | null {
-  const host = env("SMTP_HOST");
-  const port = Number(env("SMTP_PORT"));
-  const user = env("SMTP_USER");
-  const password = env("SMTP_PASSWORD");
-  const fromAddress = env("MAIL_FROM_ADDRESS");
+export function readSmtpMailConfig(envRecord: Record<string, string | undefined> = process.env): SmtpMailConfig | null {
+  const read = (name: string) => env(envRecord, name);
+  const host = read("SMTP_HOST");
+  const port = Number(read("SMTP_PORT"));
+  const user = read("SMTP_USER");
+  const password = read("SMTP_PASSWORD");
+  const fromAddress = read("MAIL_FROM_ADDRESS");
 
-  if (!host || !port || !user || !password || !fromAddress) return null;
+  if (!host || !port || !fromAddress) return null;
+  const environment = classifyRuntimeEnvironment(envRecord);
+  const secure = read("SMTP_SECURE") === "true";
+  const requireTls = read("SMTP_REQUIRE_TLS") === "true";
 
   return {
     host,
     port,
-    secure: env("SMTP_SECURE") === "true",
+    secure,
+    requireTls,
     user,
     password,
-    fromName: optionalHeaderValue(env("MAIL_FROM_NAME"), 120) ?? siteConfig.name,
+    fromName: optionalHeaderValue(read("MAIL_FROM_NAME"), 120) ?? siteConfig.name,
     fromAddress: validateEmail(fromAddress, "MAIL_FROM_ADDRESS"),
-    replyTo: env("MAIL_REPLY_TO") ? validateEmail(env("MAIL_REPLY_TO") ?? "", "MAIL_REPLY_TO") : undefined
+    replyTo: read("MAIL_REPLY_TO") ? validateEmail(read("MAIL_REPLY_TO") ?? "", "MAIL_REPLY_TO") : undefined,
+    timeoutMs: numberEnv(envRecord, "SMTP_TIMEOUT_MS", 5_000),
+    recipientAllowlist: parseRecipientAllowlist(read("MAIL_RECIPIENT_ALLOWLIST"), read("APP_ENV") ?? environment),
+    environment
   };
 }
 
-export function getMailProviderStatus(): MailProviderStatus {
-  const requestedProvider = getMailProviderName();
-  const smtpConfig = readSmtpMailConfig();
+export function getMailProviderStatus(envRecord: Record<string, string | undefined> = process.env): MailProviderStatus {
+  const requestedProvider = getMailProviderName(envRecord);
+  const smtpConfig = readSmtpMailConfig(envRecord);
   const effectiveProvider = requestedProvider === "SMTP" && smtpConfig ? "SMTP" : "MOCK";
 
   return {
     requestedProvider,
     effectiveProvider,
     smtpConfigured: Boolean(smtpConfig),
-    fromAddress: smtpConfig?.fromAddress ?? siteConfig.email,
-    defaultRecipient: defaultMailRecipient()
+    smtpAuthConfigured: Boolean(smtpConfig?.user && smtpConfig.password),
+    mailTlsRequired: Boolean(smtpConfig?.secure || smtpConfig?.requireTls),
+    recipientGuard: recipientGuardStatus(smtpConfig),
+    disposableAcceptancePassed: envRecord.MAIL_DISPOSABLE_ACCEPTANCE_PASSED === "true"
   };
 }
 
 export function defaultMailRecipient() {
-  const recipient = env("MAIL_REPLY_TO") || env("MAIL_FROM_ADDRESS") || siteConfig.email;
+  const recipient = env(process.env, "MAIL_REPLY_TO") || env(process.env, "MAIL_FROM_ADDRESS") || siteConfig.email;
   return validateEmail(recipient, "defaultRecipient");
 }
 
-function env(name: string) {
-  return process.env[name]?.trim() || undefined;
+function env(envRecord: Record<string, string | undefined>, name: string) {
+  return envRecord[name]?.trim() || undefined;
+}
+
+function numberEnv(envRecord: Record<string, string | undefined>, name: string, fallback: number) {
+  const value = Number(envRecord[name]);
+  return Number.isFinite(value) && value > 0 ? value : fallback;
+}
+
+function recipientGuardStatus(config: SmtpMailConfig | null): MailProviderStatus["recipientGuard"] {
+  if (!config) return "not_required";
+  if (config.recipientAllowlist.wildcardRejected) return "wildcard_rejected";
+  if (config.environment === "production") return config.recipientAllowlist.configured ? "configured" : "not_required";
+  return config.recipientAllowlist.configured ? "configured" : "missing";
 }
