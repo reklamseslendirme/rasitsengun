@@ -5,6 +5,8 @@ import { db } from "@/lib/db/prisma";
 import { readStoredDocument } from "@/lib/documents/download";
 import { safeContentDisposition } from "@/lib/storage/file-safety";
 import { writeAuditLog } from "@/lib/security/audit";
+import { securityEventTypes } from "@/lib/observability/events";
+import { captureEvent } from "@/lib/observability/reporter";
 
 type RouteContext = { params: Promise<{ id: string }> };
 
@@ -19,7 +21,22 @@ export async function GET(_request: Request, context: RouteContext) {
       })
     : null;
 
-  if (!session || !document) return notFoundResponse();
+  if (!session || !document) {
+    await captureEvent({
+      eventType: securityEventTypes.documentDownloadDenied,
+      category: "authorization",
+      severity: "warning",
+      route: "/api/documents/[id]/download",
+      method: "GET",
+      statusCode: 404,
+      actorRole: session?.role,
+      entityType: "Document",
+      operation: "document_download",
+      outcome: "rejected",
+      metadata: { reason: "not_found_or_forbidden" }
+    });
+    return notFoundResponse();
+  }
 
   try {
     const body = await readStoredDocument(document.fileUrl);

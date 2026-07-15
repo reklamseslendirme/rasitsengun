@@ -60,6 +60,12 @@ Blueprint dokümanları ekip ve avukat tarafından okunup onaylanmalıdır. Ard�
 - [36 - Browser Mobil Kabul Matrisi](./36-browser-mobil-kabul-matrisi.md): staging kabulunde uygulanacak cihaz, tarayici ve kritik akis kontrol matrisi.
 
 Internet exposure icin statik guvenlik katmani hazirdir; ancak gercek staging PostgreSQL, private storage bucket, SMTP allowlist, monitoring provider, KVKK hukukcu onayi, DNS ve browser/mobile staging kabul testleri tamamlanmadan production-ready sayilmaz.
+
+# Faz 6C-2D-2 Ek Belgeler
+
+- [37 - Monitoring ve Incident Response](./37-monitoring-ve-incident-response.md): provider-neutral monitoring ve teknik incident response runbook.
+- [38 - Observability Event Sozlesmesi](./38-observability-event-sozlesmesi.md): event alanlari, kategoriler, redaction ve provider sozlesmesi.
+- [39 - Monitoring Provider Secim Matrisi](./39-monitoring-provider-secim-matrisi.md): gelecek monitoring saglayicisi icin degerlendirme kriterleri.
 # Faz 6C-2D-1 Ek Belgeler
 
 - [34 - Internete Acilma Guvenlik Katmani](./34-internete-acilma-guvenlik-katmani.md): merkezi security headers, CSP, request ID, health/readiness, robots ve release preflight davranisi.

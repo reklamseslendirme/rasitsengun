@@ -65,3 +65,7 @@ Her request icin guvenli `x-request-id` uretilir veya formatli inbound deger kab
 - Harici monitoring provider yok.
 - Dagitik rate limiting yok.
 - Gercek staging/production uzerinde browser header dogrulamasi yapilmadi.
+
+## Faz 6C-2D-2 Baglantisi
+
+Request ID, release bilgisi, redaction ve readiness alanlari observability event sozlesmesine baglandi. Health endpointleri artik `observabilityConfigured`, `observabilityProvider`, `alertRulesLoaded` ve `releaseKnown` gibi secret icermeyen toplu alanlari dondurebilir.

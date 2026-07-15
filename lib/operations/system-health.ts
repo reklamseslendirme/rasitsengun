@@ -8,6 +8,9 @@ import { reconcileLocalStorage } from "@/lib/operations/storage-reconciliation";
 import { createStoragePathRepairPlan, readStoragePathRepairState } from "@/lib/operations/storage-path-repair";
 import { createMissingDocumentsRemediationPlan, defaultMissingDocumentSearchRoots, loadMissingDocumentRecords, readMissingDocumentRemediationState } from "@/lib/operations/missing-documents-remediation";
 import { getRetrievalFeatureMode } from "@/lib/ai/retrieval-mode";
+import { alertRules } from "@/lib/observability/alert-rules";
+import { observabilityStatus } from "@/lib/observability/providers";
+import { releaseInfo } from "@/lib/observability/release";
 
 export type HealthStatus = "healthy" | "warning" | "critical" | "not_configured" | "not_checked";
 export type SystemHealthResult = {
@@ -151,6 +154,20 @@ export async function collectSystemHealth(input: {
       return requested
         ? warning("Yerel presentation mode istendi; kritik yazmalar salt okunur korunmalıdır.", "disable_presentation_for_operations", { enabled: true })
         : healthy("Presentation mode kapalı.", { enabled: false });
+    }),
+    isolated("observability", "Gözlemlenebilirlik", checkedAt, async () => {
+      const status = observabilityStatus(env);
+      const release = releaseInfo(env);
+      const metric = {
+        provider: status.effectiveProvider,
+        configured: status.configured,
+        externalDelivery: status.externalDelivery,
+        alertRules: alertRules.length,
+        releaseKnown: !release.release.endsWith("+unknown"),
+        dryRunAvailable: true
+      };
+      if (!status.configured) return warning("Provider-neutral observability hazır; external monitoring sağlayıcısı henüz seçilmedi.", "configure_monitoring_provider", metric);
+      return healthy("Observability provider sözleşmesi yapılandırılmış görünüyor.", metric);
     }),
     isolated("runtime", "Çalışma zamanı", checkedAt, async () => {
       const disk = await statfs(path.parse(process.cwd()).root);

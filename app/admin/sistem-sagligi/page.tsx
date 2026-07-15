@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
-import { CircleAlert, CircleCheck, Database, Eye, FileWarning, FileX, FolderSearch, HardDrive, RotateCcw } from "lucide-react";
+import Link from "next/link";
+import { Activity, CircleAlert, CircleCheck, Database, Eye, FileWarning, FileX, FolderSearch, HardDrive, RotateCcw } from "lucide-react";
 import { testMailProviderConnectionAction } from "@/app/actions/mail-actions";
 import { createSystemHealthCheckAction } from "@/app/actions/priority4-actions";
 import { auth } from "@/lib/auth/session";
@@ -45,6 +46,7 @@ export default async function SystemHealthAdminPage({ searchParams }: PageProps)
   const risks = byId.get("operations_risk");
   const pathRepair = byId.get("storage_path_repair");
   const missingRemediation = byId.get("missing_documents_remediation");
+  const observability = byId.get("observability");
 
   return (
     <div className="space-y-6">
@@ -57,6 +59,23 @@ export default async function SystemHealthAdminPage({ searchParams }: PageProps)
         <DashboardCard title="Son backup" value={statusLabel(backup?.status)} icon={FolderSearch} />
         <DashboardCard title="Restore provası" value={statusLabel(restore?.status)} icon={RotateCcw} />
         <DashboardCard title="Operasyon riski" value={String(risks?.metric?.riskCount ?? 0)} icon={CircleAlert} />
+      </div>
+
+      <div className="grid gap-4 lg:grid-cols-[1fr_2fr]">
+        <DashboardCard title="Gözlemlenebilirlik" value={statusLabel(observability?.status)} icon={Activity} />
+        <FormCard title="Gözlemlenebilirlik" description="Provider-neutral olay, alarm ve incident response durumu. Gerçek olay içeriği veya kişisel veri gösterilmez.">
+          <div className="grid gap-3 text-sm text-muted-foreground md:grid-cols-3">
+            <p>Provider: <strong className="text-foreground">{String(observability?.metric?.provider ?? "noop")}</strong></p>
+            <p>Alert rules: <strong className="text-foreground">{String(observability?.metric?.alertRules ?? 0)}</strong></p>
+            <p>External alert delivery: <strong className="text-foreground">{observability?.metric?.externalDelivery ? "aktif" : "aktif değil"}</strong></p>
+          </div>
+          <div className="mt-4 flex flex-wrap gap-3 text-sm">
+            <Link className="font-medium text-primary underline-offset-4 hover:underline" href="/admin/sistem-sagligi">
+              Dry-run sonucu sistem kontrollerinde
+            </Link>
+            <span>Runbook: <code>docs/37-monitoring-ve-incident-response.md</code></span>
+          </div>
+        </FormCard>
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">

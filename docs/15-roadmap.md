@@ -111,6 +111,10 @@ Disposable `pgvector/pgvector:pg16` PostgreSQL üzerinde 4 migration sıfırdan 
 Gercek staging PostgreSQL credential hazir olmadigi icin remote baglanti gerektirmeyen internet exposure guvenlik katmani tamamlandi. Merkezi security headers, CSP, preview/staging noindex, health/readiness endpointleri, request ID, log redaksiyon helper'i, guvenli hata sayfalari, release readiness testi ve private beta release gate eklendi.
 
 Bu faz production DB, staging DB, Supabase, S3/R2, SMTP, OpenAI, Vercel, DNS, deploy, push veya 3010 portuna dokunmaz. Siradaki guvenli faz halen gercek staging PostgreSQL kabuludur; bunun icin staging-only `.env.staging.local`, backup/PITR onayi ve remote migration onayi gerekir.
+
+# Faz 6C-2D-2 Observability ve Incident Response
+
+Provider-neutral observability, redaction, dry-run alarm rules, health/admin gorunurlugu ve incident response runbook hazirlandi. Monitoring release gate artik altyapi hazir oldugu icin `ready_with_configuration` seviyesindedir; external provider ve alert delivery production oncesi hala gereklidir.
 # Faz 6C-2D-1 Internet Exposure ve Release Gate
 
 Gercek staging PostgreSQL credential hazir olmadigi icin remote baglanti gerektirmeyen internet exposure guvenlik katmani tamamlandi. Merkezi security headers, CSP, preview/staging noindex, health/readiness endpointleri, request ID, log redaksiyon helper'i, guvenli hata sayfalari, release readiness testi ve private beta release gate eklendi.

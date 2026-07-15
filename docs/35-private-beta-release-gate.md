@@ -36,3 +36,7 @@ Bu belge Faz 6C-2D-1 kapsaminda hazirlanan private beta release gate sozlesmesin
 | SaaS | deferred | Coklu ofis bu release kapsami disinda |
 
 Local testlerin gecmesi blocked alanlari otomatik pass yapmaz.
+
+## Faz 6C-2D-2 Guncellemesi
+
+Monitoring satiri provider-neutral altyapi tamamlandigi icin `ready_with_configuration` olarak degerlendirilir. External provider ve alert delivery yoksa `pass` sayilmaz. Staging PostgreSQL, storage, mail, KVKK, DNS ve browser/mobile kabul blokajlari devam eder.

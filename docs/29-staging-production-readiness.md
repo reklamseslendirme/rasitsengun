@@ -110,3 +110,7 @@ Disposable kabul detayi: `docs/32-postgresql-migration-kabul-provasi.md`. Gercek
 Remote credential olmadan tamamlanan yeni katman: merkezi security headers, CSP, preview/staging noindex, private route no-store, production-only HSTS, request ID, redaction helper, liveness/readiness endpointleri ve `npm run test:release-readiness` statik preflight.
 
 Release gate mevcut durumda private beta icin `blocked` kalir. Blokajlar: gercek staging PostgreSQL migration kabulunun eksikligi, private storage bucket, SMTP staging allowlist, monitoring provider, KVKK hukukcu onayi ve DNS/domain kabuludur.
+
+# Faz 6C-2D-2 Monitoring Readiness
+
+Monitoring alani provider-neutral event/reporting/alert-rule temeli nedeniyle `ready_with_configuration` seviyesine tasindi. Bu `pass` degildir; production icin external provider, alert delivery, retention, KVKK alt isleyen ve incident escalation kararlari gerekir.

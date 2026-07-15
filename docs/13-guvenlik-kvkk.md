@@ -46,6 +46,10 @@ Merkezi guvenlik basliklari `proxy.ts` uzerinden eklenir: `X-Content-Type-Option
 CSP baslangic minimumu `default-src 'self'`, `object-src 'none'`, `base-uri 'self'`, `frame-ancestors 'none'`, `form-action 'self'` kurallarini icerir. Next/Tailwind uyumu icin `style-src` altinda sinirli `unsafe-inline` kalir; nonce/hash gecisi teknik borctur. Production `script-src` icinde `unsafe-eval` yoktur.
 
 Her request icin guvenli `x-request-id` uretilir veya formatli inbound deger kabul edilir. Log redaksiyon yardimcisi authorization, cookie, secret isimli alanlar, credential URL, e-posta, telefon ve TC benzeri degerleri maskeler. Health endpointleri secret, host, path, bucket, DB URL veya kayit sayisi dondurmez.
+
+# Faz 6C-2D-2 Teknik Veri Ihlali Proseduru
+
+Teknik surec: olayi dogrula, request/release korelasyonunu belirle, etkilenen sistemi sinirla, ilgili credential'i rotate et, supheli erisimi kapat, audit/monitoring kanitlarini koru, backup butunlugunu dogrula, hukukcu/KVKK sorumlusuna aktar, temiz deployment veya restore uygula, post-incident review yap. Log veya delil temizligi onerilmez.
 # Faz 6C-2D-1 Internet Exposure Katmani
 
 Merkezi guvenlik basliklari `proxy.ts` uzerinden eklenir: `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`, `X-Frame-Options`, `Cross-Origin-Opener-Policy`, `Cross-Origin-Resource-Policy`, CSP ve production-only HSTS. Admin, panel, auth, API, upload, download, export ve health rotalari `no-store`; admin/panel/API rotalari `X-Robots-Tag: noindex, nofollow, noarchive` davranir.

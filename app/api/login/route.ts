@@ -7,6 +7,8 @@ import { legacySessionCookieNames, sessionCookieName, signSession } from "@/lib/
 import { writeAuditLog } from "@/lib/security/audit";
 import { isPathWithin, safeInternalRedirectPath } from "@/lib/auth/redirects";
 import { checkRateLimit } from "@/lib/security/rate-limit";
+import { securityEventTypes } from "@/lib/observability/events";
+import { captureEvent } from "@/lib/observability/reporter";
 
 const loginSchema = z.object({
   email: z.string().email(),
@@ -23,20 +25,35 @@ export async function POST(request: NextRequest) {
   });
 
   if (!parsed.success) {
+    await reportLoginFailure(request, "validation_failed");
     return redirectToLogin(request, String(formData.get("next") ?? ""));
   }
 
   const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || request.headers.get("x-real-ip") || request.nextUrl.hostname;
   const rate = checkRateLimit(`login:${ip}:${parsed.data.email.toLowerCase()}`, 8, 10 * 60_000);
-  if (!rate.allowed) return redirectToLogin(request, parsed.data.next);
+  if (!rate.allowed) {
+    await captureEvent({
+      eventType: securityEventTypes.loginRateLimited,
+      category: "authentication",
+      severity: "warning",
+      route: "/api/login",
+      method: request.method,
+      statusCode: 303,
+      outcome: "rejected",
+      metadata: { reason: "rate_limit", email: parsed.data.email, ip }
+    });
+    return redirectToLogin(request, parsed.data.next);
+  }
 
   const user = await db.user.findUnique({ where: { email: parsed.data.email } });
   if (!user?.passwordHash || !user.isActive) {
+    await reportLoginFailure(request, "user_not_found_or_inactive", parsed.data.email);
     return redirectToLogin(request, parsed.data.next);
   }
 
   const isValid = await verifyPassword(parsed.data.password, user.passwordHash);
   if (!isValid) {
+    await reportLoginFailure(request, "invalid_password", parsed.data.email);
     return redirectToLogin(request, parsed.data.next);
   }
 
@@ -71,6 +88,24 @@ export async function POST(request: NextRequest) {
   });
 
   return response;
+}
+
+async function reportLoginFailure(request: NextRequest, reason: string, email?: string) {
+  await captureEvent({
+    eventType: securityEventTypes.loginFailed,
+    category: "authentication",
+    severity: "warning",
+    route: "/api/login",
+    method: request.method,
+    statusCode: 303,
+    outcome: "failure",
+    errorCode: reason,
+    metadata: {
+      reason,
+      email,
+      ip: request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || request.headers.get("x-real-ip") || request.nextUrl.hostname
+    }
+  });
 }
 
 function loginSuccessResponse(targetUrl: URL) {

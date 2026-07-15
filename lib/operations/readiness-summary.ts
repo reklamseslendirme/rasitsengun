@@ -1,8 +1,13 @@
 import { classifyRuntimeEnvironment } from "@/lib/config/runtime-environment";
 import { evaluateProductionReadiness, inspectPostgresMigrationPreflight } from "@/lib/config/production-readiness";
+import { alertRules } from "@/lib/observability/alert-rules";
+import { observabilityStatus } from "@/lib/observability/providers";
+import { releaseInfo } from "@/lib/observability/release";
 
 export function createReadinessSummary(env: Record<string, string | undefined> = process.env) {
   const productionReadiness = evaluateProductionReadiness(env);
+  const observability = observabilityStatus(env);
+  const release = releaseInfo(env);
   const migration = inspectPostgresMigrationPreflight({
     databaseUrl: env.DATABASE_URL,
     directUrl: env.DIRECT_URL,
@@ -22,7 +27,11 @@ export function createReadinessSummary(env: Record<string, string | undefined> =
       mailConfigured: mailConfigured(env),
       presentationMode: env.PRESENTATION_MODE === "true",
       migrationReadiness: migration.ok ? "ready_for_preflight" : "blocked",
-      productionReadiness: productionReadiness.ok ? "pass" : "blocked"
+      productionReadiness: productionReadiness.ok ? "pass" : "blocked",
+      observabilityConfigured: observability.configured,
+      observabilityProvider: observability.effectiveProvider,
+      alertRulesLoaded: alertRules.length,
+      releaseKnown: !release.release.endsWith("+unknown")
     },
     issueCodes: productionReadiness.issues.map((issue) => issue.code)
   };

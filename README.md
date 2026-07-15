@@ -316,6 +316,16 @@ Faz 6C-2D-1 ile merkezi HTTP guvenlik basliklari, CSP, request ID, preview/stagi
 - Private beta release gate storage, mail, monitoring, KVKK, domain/DNS ve gercek staging PostgreSQL eksiklerini `blocked` tutar; local test gecmesi bu blokajlari production-ready yapmaz.
 
 Detay: [docs/34-internete-acilma-guvenlik-katmani.md](./docs/34-internete-acilma-guvenlik-katmani.md), [docs/35-private-beta-release-gate.md](./docs/35-private-beta-release-gate.md), [docs/36-browser-mobil-kabul-matrisi.md](./docs/36-browser-mobil-kabul-matrisi.md).
+
+# Observability ve Incident Response
+
+Faz 6C-2D-2 ile provider-neutral observability interface, event sozlesmesi, redaction pipeline, noop/console/memory adapterlari, dry-run alarm kurallari ve incident response dokumantasyonu eklendi. Gercek Sentry/Datadog/Grafana/Better Stack veya webhook entegrasyonu yoktur.
+
+- `npm run test:observability`
+- `npm run test:observability:alerts`
+- `npm run ops:observability:check`
+
+Detay: [docs/37-monitoring-ve-incident-response.md](./docs/37-monitoring-ve-incident-response.md), [docs/38-observability-event-sozlesmesi.md](./docs/38-observability-event-sozlesmesi.md), [docs/39-monitoring-provider-secim-matrisi.md](./docs/39-monitoring-provider-secim-matrisi.md).
 # Internet Exposure Security Gate
 
 Faz 6C-2D-1 ile merkezi HTTP guvenlik basliklari, CSP, request ID, preview/staging noindex izolasyonu, minimal health endpointleri ve private beta release gate hazirlandi.
