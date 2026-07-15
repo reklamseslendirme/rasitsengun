@@ -1,0 +1,54 @@
+import { classifyRuntimeEnvironment } from "@/lib/config/runtime-environment";
+import { evaluateProductionReadiness } from "@/lib/config/production-readiness";
+import { buildContentSecurityPolicy } from "@/lib/security/headers";
+
+export type ReleaseGateStatus = "pass" | "warning" | "blocked" | "deferred";
+
+export type ReleaseGateItem = {
+  area: string;
+  status: ReleaseGateStatus;
+  note: string;
+};
+
+export type ReleaseGateReport = {
+  environment: ReturnType<typeof classifyRuntimeEnvironment>;
+  overall: Exclude<ReleaseGateStatus, "deferred">;
+  items: ReleaseGateItem[];
+};
+
+export function createPrivateBetaReleaseGate(env: Record<string, string | undefined> = process.env): ReleaseGateReport {
+  const readiness = evaluateProductionReadiness(env);
+  const environment = classifyRuntimeEnvironment(env);
+  const csp = buildContentSecurityPolicy(environment);
+  const items: ReleaseGateItem[] = [
+    item("Database", env.STAGING_REMOTE_MIGRATION_APPROVED === "true" ? "warning" : "blocked", "Gercek staging PostgreSQL kabulü tamamlanmadan production acilmaz."),
+    item("Migrations", env.STAGING_REMOTE_MIGRATION_APPROVED === "true" ? "warning" : "blocked", "Disposable kabul gecti; gercek staging deploy onayi bekliyor."),
+    item("Storage", env.STORAGE_PROVIDER && env.STORAGE_PROVIDER !== "LOCAL" ? "warning" : "blocked", "Production icin private S3/R2 bucket ve download politikasi dogrulanmali."),
+    item("Mail", env.MAIL_PROVIDER && env.MAIL_PROVIDER !== "MOCK" ? "warning" : "blocked", "SMTP staging allowlist ve domain kayitlari bekliyor."),
+    item("Auth", readiness.issues.some((issue) => issue.code === "default_auth_secret") ? "blocked" : "pass", "Cookie/JWT/RBAC temel kontrolleri mevcut; production secret ayrimi gerekir."),
+    item("Security headers", csp.includes("object-src 'none'") ? "pass" : "blocked", "Merkezi header ve CSP minimumlari hazir."),
+    item("CSP", csp.includes("base-uri 'self'") && csp.includes("frame-ancestors 'none'") ? "warning" : "blocked", "Style inline istisnasi Next/Tailwind uyumu icin teknik borc olarak kayitli."),
+    item("Robots/indexing", "pass", "Preview/staging noindex; admin/panel/API noindex."),
+    item("Error handling", "warning", "Genel hata yanitlari sade; kapsamli provider observability bekliyor."),
+    item("Logging/redaction", "pass", "Secret, URL credential, e-posta ve telefon redaksiyon helper'i hazir."),
+    item("Health", "pass", "Liveness ve redakte readiness endpointleri hazir."),
+    item("Backup/restore", "warning", "Local ve disposable restore kabul gecti; gercek staging/PITR bekliyor."),
+    item("Monitoring", "blocked", "Uptime/error tracking ve alarm provider karari yok."),
+    item("Rate limiting", "warning", "In-memory limiter mevcut; multi-instance dagitik limiter production borcu."),
+    item("KVKK", "blocked", "Aydinlatma, saklama/imha ve alt isleyen hukukcu onayi bekliyor."),
+    item("AI", env.AI_PROVIDER && env.AI_PROVIDER !== "mock" ? "warning" : "warning", "Grounded akış mevcut; production provider ve kalite kabulü bekliyor."),
+    item("Mobile/browser acceptance", "warning", "Manuel cihaz matrisi hazirlanmali ve staging'de uygulanmali."),
+    item("Domain/DNS", "blocked", "DNS, www/redirect ve HTTPS canonical son karari bekliyor."),
+    item("SaaS", "deferred", "Coklu ofis/multi-tenant bu release kapsami disinda.")
+  ];
+
+  return {
+    environment,
+    overall: items.some((entry) => entry.status === "blocked") ? "blocked" : items.some((entry) => entry.status === "warning") ? "warning" : "pass",
+    items
+  };
+}
+
+function item(area: string, status: ReleaseGateStatus, note: string): ReleaseGateItem {
+  return { area, status, note };
+}

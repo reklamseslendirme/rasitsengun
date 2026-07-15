@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import type React from "react";
 import "./globals.css";
 import { siteConfig } from "@/config/site";
+import { shouldDisableIndexing } from "@/lib/config/runtime-environment";
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteConfig.url),
@@ -25,7 +26,8 @@ export const metadata: Metadata = {
   },
   alternates: {
     canonical: siteConfig.url
-  }
+  },
+  robots: shouldDisableIndexing() ? { index: false, follow: false, nocache: true } : undefined
 };
 
 export const viewport: Viewport = {

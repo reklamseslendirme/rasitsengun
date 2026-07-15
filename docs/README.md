@@ -53,3 +53,17 @@ Belgeler hedef mimariyi tarif ederken mevcut eksikleri saklamaz. OpenAI producti
 
 ## 7. Sonraki Adımlar
 Blueprint dokümanları ekip ve avukat tarafından okunup onaylanmalıdır. Ardından staging PostgreSQL kurulmalı, gerçek storage/SMTP/WhatsApp provider bilgileri güvenli şekilde bağlanmalı, pgvector migration/backfill fazı ayrıca onaylanmalı, mevcut AI RAG kalite seti production içerikle genişletilmeli, production blocker entegrasyonları planlanmalı ve her faz için kabul kriterleri yazılmalıdır. Faz 6C-1 sonrası ilk referans belgeleri `29`, `30` ve `31` numaralı staging/production readiness dokümanlarıdır.
+# Faz 6C-2D-1 Ek Belgeler
+
+- [34 - Internete Acilma Guvenlik Katmani](./34-internete-acilma-guvenlik-katmani.md): merkezi security headers, CSP, request ID, health/readiness, robots ve release preflight davranisi.
+- [35 - Private Beta Release Gate](./35-private-beta-release-gate.md): pass/warning/blocked/deferred release gate alanlari ve mevcut blokajlar.
+- [36 - Browser Mobil Kabul Matrisi](./36-browser-mobil-kabul-matrisi.md): staging kabulunde uygulanacak cihaz, tarayici ve kritik akis kontrol matrisi.
+
+Internet exposure icin statik guvenlik katmani hazirdir; ancak gercek staging PostgreSQL, private storage bucket, SMTP allowlist, monitoring provider, KVKK hukukcu onayi, DNS ve browser/mobile staging kabul testleri tamamlanmadan production-ready sayilmaz.
+# Faz 6C-2D-1 Ek Belgeler
+
+- [34 - Internete Acilma Guvenlik Katmani](./34-internete-acilma-guvenlik-katmani.md): merkezi security headers, CSP, request ID, health/readiness, robots ve release preflight davranisi.
+- [35 - Private Beta Release Gate](./35-private-beta-release-gate.md): pass/warning/blocked/deferred release gate alanlari ve mevcut blokajlar.
+- [36 - Browser Mobil Kabul Matrisi](./36-browser-mobil-kabul-matrisi.md): staging kabulunde uygulanacak cihaz, tarayici ve kritik akis kontrol matrisi.
+
+Internet exposure icin statik guvenlik katmani hazirdir; ancak gercek staging PostgreSQL, private storage bucket, SMTP allowlist, monitoring provider, KVKK hukukcu onayi, DNS ve browser/mobile staging kabul testleri tamamlanmadan production-ready sayilmaz.

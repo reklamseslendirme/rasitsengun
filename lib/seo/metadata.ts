@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { siteConfig } from "@/config/site";
+import { shouldDisableIndexing } from "@/lib/config/runtime-environment";
 import { absoluteUrl } from "@/lib/utils";
 
 export function createMetadata(input: {
@@ -15,6 +16,7 @@ export function createMetadata(input: {
   const title = input.title.includes(siteConfig.shortName) ? { absolute: input.title } : input.title;
   const ogTitle = input.ogTitle ?? input.title;
   const ogDescription = input.ogDescription ?? input.description;
+  const noIndex = input.noIndex || shouldDisableIndexing();
 
   return {
     title,
@@ -22,7 +24,7 @@ export function createMetadata(input: {
     alternates: {
       canonical: url
     },
-    robots: input.noIndex ? { index: false, follow: false } : undefined,
+    robots: noIndex ? { index: false, follow: false, nocache: true } : undefined,
     openGraph: {
       type: "website",
       locale: siteConfig.locale,

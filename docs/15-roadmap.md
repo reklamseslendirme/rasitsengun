@@ -106,3 +106,13 @@ Sıradaki güvenli faz 6C-2A'dır: staging PostgreSQL hazırlığı ve migration
 Disposable `pgvector/pgvector:pg16` PostgreSQL üzerinde 4 migration sıfırdan uygulandı, ikinci deploy no-op doğrulandı, drift sıfırlandı, staging seed profili idempotent çalıştı, workflow smoke, pgvector insert/read, failure proof ve pg_dump/restore kabulü geçti.
 
 İlk denemede `KnowledgeChunkEmbedding.updatedAt` DB default'u migration SQL'de olmasına rağmen PostgreSQL Prisma schema temsilinde yoktu. Yeni migration veya migration SQL değişikliği yapılmadan yalnız `prisma/postgresql/schema.prisma` hizalandı. Sıradaki güvenli adım 6C-2A-2 gerçek staging PostgreSQL smoke'tur; kullanıcıdan staging-only credential, backup/PITR durumu ve açık remote migration onayı gerekir.
+# Faz 6C-2D-1 Internet Exposure ve Release Gate
+
+Gercek staging PostgreSQL credential hazir olmadigi icin remote baglanti gerektirmeyen internet exposure guvenlik katmani tamamlandi. Merkezi security headers, CSP, preview/staging noindex, health/readiness endpointleri, request ID, log redaksiyon helper'i, guvenli hata sayfalari, release readiness testi ve private beta release gate eklendi.
+
+Bu faz production DB, staging DB, Supabase, S3/R2, SMTP, OpenAI, Vercel, DNS, deploy, push veya 3010 portuna dokunmaz. Siradaki guvenli faz halen gercek staging PostgreSQL kabuludur; bunun icin staging-only `.env.staging.local`, backup/PITR onayi ve remote migration onayi gerekir.
+# Faz 6C-2D-1 Internet Exposure ve Release Gate
+
+Gercek staging PostgreSQL credential hazir olmadigi icin remote baglanti gerektirmeyen internet exposure guvenlik katmani tamamlandi. Merkezi security headers, CSP, preview/staging noindex, health/readiness endpointleri, request ID, log redaksiyon helper'i, guvenli hata sayfalari, release readiness testi ve private beta release gate eklendi.
+
+Bu faz production DB, staging DB, Supabase, S3/R2, SMTP, OpenAI, Vercel, DNS, deploy, push veya 3010 portuna dokunmaz. Siradaki guvenli faz halen gercek staging PostgreSQL kabuludur; bunun icin staging-only `.env.staging.local`, backup/PITR onayi ve remote migration onayi gerekir.

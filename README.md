@@ -303,3 +303,29 @@ Staging deploy sonrası şu URL'leri kontrol edin:
 - Pgvector migration/backfill fazını ayrı onayla tasarlayıp uygulamak.
 - Randevu bildirimleri için e-posta/SMS entegrasyonu eklemek.
 - Gerçek biyografi, baro sicil/TBB numarası, iletişim bilgileri ve ofis görsellerini doğrulamak.
+# Internet Exposure Security Gate
+
+Faz 6C-2D-1 ile merkezi HTTP guvenlik basliklari, CSP, request ID, preview/staging noindex izolasyonu, minimal health endpointleri ve private beta release gate hazirlandi.
+
+- `npm run test:release-readiness`: Security header, CSP, robots/noindex, health, request ID, redaction ve private beta release gate kontrollerini remote baglanti yapmadan calistirir.
+- Security headers ve cache/noindex siniflandirmasi `proxy.ts` uzerinden merkezilesir.
+- CSP minimumlari: `default-src 'self'`, `object-src 'none'`, `base-uri 'self'`, `frame-ancestors 'none'`, `form-action 'self'`.
+- HSTS yalniz production runtime'da ve konservatif `max-age=15552000` ile uygulanir.
+- `/api/health/live` yalniz process canliligini, `/api/health/ready` ise secret icermeyen toplu durumu dondurur.
+- Preview, staging, test ve local presentation ortamlari robots/metadata seviyesinde `noindex, nofollow, noarchive` davranir.
+- Private beta release gate storage, mail, monitoring, KVKK, domain/DNS ve gercek staging PostgreSQL eksiklerini `blocked` tutar; local test gecmesi bu blokajlari production-ready yapmaz.
+
+Detay: [docs/34-internete-acilma-guvenlik-katmani.md](./docs/34-internete-acilma-guvenlik-katmani.md), [docs/35-private-beta-release-gate.md](./docs/35-private-beta-release-gate.md), [docs/36-browser-mobil-kabul-matrisi.md](./docs/36-browser-mobil-kabul-matrisi.md).
+# Internet Exposure Security Gate
+
+Faz 6C-2D-1 ile merkezi HTTP guvenlik basliklari, CSP, request ID, preview/staging noindex izolasyonu, minimal health endpointleri ve private beta release gate hazirlandi.
+
+- `npm run test:release-readiness`: Security header, CSP, robots/noindex, health, request ID, redaction ve private beta release gate kontrollerini remote baglanti yapmadan calistirir.
+- Security headers ve cache/noindex siniflandirmasi `proxy.ts` uzerinden merkezilesir.
+- CSP minimumlari: `default-src 'self'`, `object-src 'none'`, `base-uri 'self'`, `frame-ancestors 'none'`, `form-action 'self'`.
+- HSTS yalniz production runtime'da ve konservatif `max-age=15552000` ile uygulanir.
+- `/api/health/live` yalniz process canliligini, `/api/health/ready` ise secret icermeyen toplu durumu dondurur.
+- Preview, staging, test ve local presentation ortamlari robots/metadata seviyesinde `noindex, nofollow, noarchive` davranir.
+- Private beta release gate storage, mail, monitoring, KVKK, domain/DNS ve gercek staging PostgreSQL eksiklerini `blocked` tutar; local test gecmesi bu blokajlari production-ready yapmaz.
+
+Detay: [docs/34-internete-acilma-guvenlik-katmani.md](./docs/34-internete-acilma-guvenlik-katmani.md), [docs/35-private-beta-release-gate.md](./docs/35-private-beta-release-gate.md), [docs/36-browser-mobil-kabul-matrisi.md](./docs/36-browser-mobil-kabul-matrisi.md).

@@ -91,3 +91,8 @@ npm run test:postgres:acceptance
 ```
 
 Bu komut gercek staging yerine local disposable PostgreSQL kullanir ve staging remote migration onayinin yerine gecmez.
+# Faz 6C-2D-1 Ek Kabul Kontrolleri
+
+Staging acildiginda mevcut matrisin yanina su kontroller eklenmelidir: security header varligi, CSP minimumlari, HSTS'in yalniz production'da uygulanmasi, staging robots `Disallow: /`, admin/panel/API noindex, private route `no-store`, health endpointlerinde secret sizintisi olmamasi, request ID format dogrulamasi, log redaksiyonu, production API hatasinin stack dondurmemesi ve private beta release gate blokajlarinin dogru raporlanmasi.
+
+Manuel cihaz matrisi icin `docs/36-browser-mobil-kabul-matrisi.md` uygulanmadan staging kabul tamamlanmis sayilmaz.

@@ -1,3 +1,5 @@
+import { classifyRuntimeEnvironment } from "@/lib/config/runtime-environment";
+
 export type ReadinessEnvironment = "local" | "staging" | "production";
 
 export type ReadinessIssue = {
@@ -88,9 +90,9 @@ export function evaluateProductionReadiness(env: Record<string, string | undefin
 }
 
 export function deploymentEnvironment(env: Record<string, string | undefined>): ReadinessEnvironment {
-  const appEnv = (env.APP_ENV ?? env.VERCEL_ENV ?? "").trim().toLowerCase();
-  if (appEnv === "staging") return "staging";
-  if (appEnv === "production" || env.NODE_ENV === "production") return "production";
+  const runtime = classifyRuntimeEnvironment(env);
+  if (runtime === "staging") return "staging";
+  if (runtime === "production") return "production";
   return "local";
 }
 

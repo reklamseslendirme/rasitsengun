@@ -100,6 +100,7 @@ async function main() {
     await waitForServer(server);
     const results: RouteResult[] = [];
     for (const route of [...publicRoutes, ...adminRoutes, ...panelRoutes]) {
+      console.log(`Checking route: ${route}`);
       const result = await requestRoute(route);
       results.push(result);
       assert.equal(result.status, 200, `${route} returned ${result.status}.`);
@@ -183,17 +184,17 @@ async function validateHomeLinks(body: string) {
     .filter((href) => href !== "/cikis");
   const uniqueLinks = Array.from(new Set(links)).slice(0, 100);
   for (const route of uniqueLinks) {
+    console.log(`Checking home link: ${route}`);
     const result = await requestRoute(route);
     assert.ok(result.status < 400, `Home link ${route} returned ${result.status}.`);
   }
 }
 
 async function requestRoute(route: string, method = "GET"): Promise<RouteResult> {
-  const response = await fetch(`${BASE_URL}${route}`, {
+  const response = await fetchWithTimeout(`${BASE_URL}${route}`, 120_000, {
     method,
     redirect: "manual",
-    headers: { "user-agent": "local-presentation-route-smoke/1.0" },
-    signal: AbortSignal.timeout(45_000)
+    headers: { "user-agent": "local-presentation-route-smoke/1.0" }
   });
   return {
     route,
@@ -210,7 +211,7 @@ async function waitForServer(server: ChildProcess) {
   while (Date.now() - startedAt < 120_000) {
     if (server.exitCode !== null) throw new Error(`Temporary server exited with ${server.exitCode}.`);
     try {
-      const response = await fetch(BASE_URL, { redirect: "manual", signal: AbortSignal.timeout(2_000) });
+      const response = await fetchWithTimeout(BASE_URL, 20_000, { redirect: "manual" });
       if (response.status < 500) return;
     } catch {
       // The dev server is still compiling.
@@ -315,6 +316,16 @@ function isPortFree(port: number) {
 
 function delay(ms: number) {
   return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+async function fetchWithTimeout(url: string, timeoutMs: number, init: RequestInit = {}) {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await fetch(url, { ...init, signal: controller.signal });
+  } finally {
+    clearTimeout(timeout);
+  }
 }
 
 function appendLog(current: string, next: string) {

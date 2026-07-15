@@ -62,3 +62,8 @@ Environment raporlari secret degerlerini `[REDACTED]` olarak gosterir. Log, Audi
 ## Staging Seed Profili
 
 `SEED_PROFILE=staging` yalniz staging/disposable kabul icindir. Demo/presentation kayitlarini olusturmaz, reserved `.test` e-posta domaini kullanir ve admin sifresini terminale yazmaz. Production seed icin ayrica gercek guclu `ADMIN_EMAIL` ve `ADMIN_PASSWORD` gerekir.
+# Faz 6C-2D-1 Ortam Siniflandirmasi
+
+Ortam siniflari: `local_presentation`, `local_development`, `preview`, `staging`, `production`, `test`. Siniflandirma yalniz server-side `NODE_ENV`, `APP_ENV`, `VERCEL_ENV`, `PRESENTATION_MODE` ve managed runtime sinyallerinden uretilir; kullanici header, query veya cookie degeri ortam belirleyemez.
+
+Preview/staging/test/local presentation noindex kabul edilir. Production HTTPS canonical ve presentation mode kapali olmalidir. Secret degerler health/readiness, release gate veya dokumanlara yazilmaz; `.env.staging.local` ve benzeri local secret dosyalari Git'e alinmaz.

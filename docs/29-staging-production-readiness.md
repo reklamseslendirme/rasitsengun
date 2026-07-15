@@ -105,3 +105,8 @@ Disposable kabul detayi: `docs/32-postgresql-migration-kabul-provasi.md`. Gercek
 | 6C-2C | SMTP/mail dogrulama | Test SMTP allowlist | Gercek kisiye mail | Allowlist yok | Test mail, retry, duplicate kontrol | MAIL_PROVIDER=MOCK |
 | 6C-2D | Vercel staging kabul | Ayrik staging env | Secret/canonical karisikligi | Production secret kullanimi | Staging URL smoke | Onceki deploy rollback |
 | 6C-3 | Private beta operasyon kabul | 6C-2 tamam | KVKK/monitoring eksigi | Hukukcu onayi yok | Sinirli kullanici kabul | Beta kapatma/env rollback |
+# Faz 6C-2D-1 Internet Exposure Readiness
+
+Remote credential olmadan tamamlanan yeni katman: merkezi security headers, CSP, preview/staging noindex, private route no-store, production-only HSTS, request ID, redaction helper, liveness/readiness endpointleri ve `npm run test:release-readiness` statik preflight.
+
+Release gate mevcut durumda private beta icin `blocked` kalir. Blokajlar: gercek staging PostgreSQL migration kabulunun eksikligi, private storage bucket, SMTP staging allowlist, monitoring provider, KVKK hukukcu onayi ve DNS/domain kabuludur.

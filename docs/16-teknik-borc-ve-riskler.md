@@ -133,3 +133,8 @@ En güvenli rollback retrieval modunu `lexical` yapmak ve embedding kayıtların
 - Staging migration için hâlâ gerçek `DIRECT_URL`, backup/PITR, restore yetkisi ve açık kullanıcı onayı gerekir.
 - Workflow smoke PostgreSQL davranışını kapsar; tam browser E2E, gerçek Vercel runtime ve provider failure senaryoları ayrı kalır.
 - pg_dump/restore disposable DB'de geçti; production backup stratejisi, retention, encryption ve erişim yetkileri ayrıca tasarlanmalıdır.
+# Faz 6C-2D-1 Guncel Risk Notu
+
+Internet exposure icin security headers, CSP, request ID, redaction, health ve release gate hazirlandi. Kalan P0/P1 blokajlar: gercek staging PostgreSQL kabulunun yapilmamasi, private storage bucket dogrulamasi, SMTP allowlist/domain kayitlari, monitoring provider eksikligi, dagitik rate limiting, KVKK hukukcu onayi, DNS/HTTPS redirect karari ve manuel browser/mobile kabul testlerinin henuz uygulanmamasi.
+
+`style-src 'unsafe-inline'` Next/Tailwind uyumu icin gecici CSP istisnasidir; nonce/hash gecisi teknik borc olarak kalir. Local testlerin gecmesi storage/mail/monitoring/KVKK blokajlarini production-ready yapmaz.

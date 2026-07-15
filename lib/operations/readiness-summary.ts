@@ -1,0 +1,41 @@
+import { classifyRuntimeEnvironment } from "@/lib/config/runtime-environment";
+import { evaluateProductionReadiness, inspectPostgresMigrationPreflight } from "@/lib/config/production-readiness";
+
+export function createReadinessSummary(env: Record<string, string | undefined> = process.env) {
+  const productionReadiness = evaluateProductionReadiness(env);
+  const migration = inspectPostgresMigrationPreflight({
+    databaseUrl: env.DATABASE_URL,
+    directUrl: env.DIRECT_URL,
+    migrations: ["20260621100000_init", "20260713010000_legal_knowledge_center", "20260713020000_knowledge_document_chunking", "20260714010000_pgvector_semantic_shadow_storage"]
+  });
+
+  return {
+    status: productionReadiness.ok && migration.ok ? "healthy" : "warning",
+    environment: classifyRuntimeEnvironment(env),
+    app: {
+      version: process.env.npm_package_version ?? "0.1.0",
+      commit: env.VERCEL_GIT_COMMIT_SHA?.slice(0, 12) ?? env.GIT_COMMIT?.slice(0, 12) ?? "local"
+    },
+    checks: {
+      databaseConfigured: Boolean(env.DATABASE_URL?.trim()),
+      storageConfigured: storageConfigured(env),
+      mailConfigured: mailConfigured(env),
+      presentationMode: env.PRESENTATION_MODE === "true",
+      migrationReadiness: migration.ok ? "ready_for_preflight" : "blocked",
+      productionReadiness: productionReadiness.ok ? "pass" : "blocked"
+    },
+    issueCodes: productionReadiness.issues.map((issue) => issue.code)
+  };
+}
+
+function storageConfigured(env: Record<string, string | undefined>) {
+  const provider = (env.STORAGE_PROVIDER ?? "LOCAL").toUpperCase();
+  if (provider === "LOCAL") return true;
+  return ["S3_ENDPOINT", "S3_REGION", "S3_BUCKET", "S3_ACCESS_KEY_ID", "S3_SECRET_ACCESS_KEY"].every((key) => Boolean(env[key]?.trim()));
+}
+
+function mailConfigured(env: Record<string, string | undefined>) {
+  const provider = (env.MAIL_PROVIDER ?? "MOCK").toUpperCase();
+  if (provider === "MOCK") return false;
+  return ["SMTP_HOST", "SMTP_PORT", "MAIL_FROM_ADDRESS"].every((key) => Boolean(env[key]?.trim()));
+}

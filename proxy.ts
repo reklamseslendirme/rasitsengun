@@ -3,6 +3,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { sessionCookieName } from "@/lib/auth/constants";
 import { authSecretBytes } from "@/lib/auth/secret";
 import { isPresentationModeEnabledForHost, presentationHeaderName, presentationRouteKind } from "@/lib/presentation-mode";
+import { applySecurityHeaders } from "@/lib/security/headers";
+import { requestIdHeaderName, resolveRequestId } from "@/lib/security/request-id";
 
 const protectedAdminRoles = ["SUPER_ADMIN", "ADMIN", "LAWYER", "ASSISTANT", "EDITOR"];
 const presentationWriteRoutes = ["/iletisim", "/randevu", "/on-gorusme", "/belge-yukle", "/ai-asistan", "/hesaplama-araclari"];
@@ -21,28 +23,33 @@ async function readSession(request: NextRequest) {
 
 export async function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
+  const requestId = resolveRequestId(request.headers.get(requestIdHeaderName) ?? request.headers.get("x-correlation-id"));
+  const requestHeaders = new Headers(request.headers);
+  requestHeaders.set(requestIdHeaderName, requestId);
+
   if (pathname.startsWith("/uploads/")) {
-    return new NextResponse(null, { status: 404, headers: { "cache-control": "no-store" } });
+    return secureResponse(new NextResponse(null, { status: 404, headers: { "cache-control": "no-store" } }), pathname, requestId);
   }
   const presentationEnabled = isPresentationModeEnabledForHost(request.nextUrl.hostname);
   const isWriteRequest = !["GET", "HEAD", "OPTIONS"].includes(request.method);
   if (presentationEnabled && isWriteRequest && presentationWriteRoutes.some((route) => pathname === route || pathname.startsWith(`${route}/`))) {
-    return NextResponse.json({ error: "Sunum modu salt okunurdur." }, { status: 403, headers: { "cache-control": "no-store" } });
+    return secureResponse(NextResponse.json({ error: "Sunum modu salt okunurdur." }, { status: 403, headers: { "cache-control": "no-store" } }), pathname, requestId);
   }
   const routeKind = presentationRouteKind(pathname);
 
   if (routeKind && presentationEnabled) {
     if (isWriteRequest) {
-      return NextResponse.json({ error: "Sunum modu salt okunurdur." }, { status: 403, headers: { "cache-control": "no-store" } });
+      return secureResponse(NextResponse.json({ error: "Sunum modu salt okunurdur." }, { status: 403, headers: { "cache-control": "no-store" } }), pathname, requestId);
     }
-    const requestHeaders = new Headers(request.headers);
     requestHeaders.set(presentationHeaderName, routeKind);
     const response = NextResponse.next({ request: { headers: requestHeaders } });
     response.headers.set("cache-control", "no-store");
-    return response;
+    return secureResponse(response, pathname, requestId);
   }
 
-  if (!routeKind) return NextResponse.next();
+  if (!routeKind) {
+    return secureResponse(NextResponse.next({ request: { headers: requestHeaders } }), pathname, requestId);
+  }
 
   const session = await readSession(request);
 
@@ -51,7 +58,7 @@ export async function proxy(request: NextRequest) {
     loginUrl.searchParams.set("next", `${pathname}${search}`);
     const response = NextResponse.redirect(loginUrl);
     response.headers.set("cache-control", "no-store");
-    return response;
+    return secureResponse(response, pathname, requestId);
   }
 
   if (pathname.startsWith("/admin")) {
@@ -59,15 +66,16 @@ export async function proxy(request: NextRequest) {
     if (!protectedAdminRoles.includes(role)) {
       const response = NextResponse.redirect(new URL("/panel", request.url));
       response.headers.set("cache-control", "no-store");
-      return response;
+      return secureResponse(response, pathname, requestId);
     }
   }
 
-  return NextResponse.next();
+  return secureResponse(NextResponse.next({ request: { headers: requestHeaders } }), pathname, requestId);
 }
 
 export const config = {
   matcher: [
+    "/((?!_next/static|_next/image|favicon.ico).*)",
     "/admin/:path*",
     "/panel/:path*",
     "/uploads/:path*",
@@ -79,3 +87,8 @@ export const config = {
     "/hesaplama-araclari/:path*"
   ]
 };
+
+function secureResponse(response: NextResponse, pathname: string, requestId: string) {
+  applySecurityHeaders(response.headers, { pathname, requestId });
+  return response;
+}

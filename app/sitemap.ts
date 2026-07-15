@@ -1,5 +1,6 @@
 import type { MetadataRoute } from "next";
 import { siteConfig } from "@/config/site";
+import { shouldDisableIndexing } from "@/lib/config/runtime-environment";
 import { db } from "@/lib/db/prisma";
 import { getPublicArticles, getPublicCalculatorTools, getPublicGlossaryTerms, getPublicServiceAreas } from "@/lib/content/public-content";
 import { getIndexableProgrammaticLandingPaths } from "@/lib/seo/programmatic";
@@ -23,6 +24,8 @@ const staticPaths = [
 ];
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  if (shouldDisableIndexing()) return [];
+
   const now = new Date();
   const [serviceAreas, articles, glossary, calculatorTools, programmaticPaths, noIndexMetas] = await Promise.all([
     getPublicServiceAreas(),

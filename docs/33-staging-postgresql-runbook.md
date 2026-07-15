@@ -94,3 +94,8 @@ Prisma otomatik down migration saglamaz. Rollback stratejisi:
 ## Kapsam Disi
 
 Bu runbook production rollout, production migration, Supabase production, gercek mail gonderimi, gercek S3/R2 bucket islemi, OpenAI/embedding provider write, DNS, deploy, push, SaaS ve 3010 portunu kapsamaz.
+# Faz 6C-2D-1 Runbook Notu
+
+Gercek staging PostgreSQL credential hazir olmadigi icin Faz 6C-2A-2 ertelenmistir. Bu arada internet exposure katmani remote baglanti olmadan tamamlanmistir. Staging PostgreSQL kabulune gecmeden once `.env.staging.local` icinde staging-only `DATABASE_URL`, `DIRECT_URL`, expected host/database, disposable/backup/migration onaylari ve `SEED_PROFILE=staging` bulunmalidir.
+
+Staging DB kabulunden sonra `npm run test:release-readiness` regresyonu da release gate'in DB blokajini dogru sekilde guncelledigini kontrol etmek icin calistirilmelidir.

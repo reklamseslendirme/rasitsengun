@@ -1,0 +1,38 @@
+# Private Beta Release Gate
+
+Bu belge Faz 6C-2D-1 kapsaminda hazirlanan private beta release gate sozlesmesini tanimlar. Gate hem insan tarafindan okunabilir hem de `lib/config/release-gate.ts` uzerinden makine tarafindan uretilebilir.
+
+## Durumlar
+
+| Durum | Anlam |
+| --- | --- |
+| `pass` | Bu release kapsami icin yeterli |
+| `warning` | Calisabilir fakat staging/operasyon dogrulamasi gerekir |
+| `blocked` | Production veya private beta oncesi mutlaka cozulecek |
+| `deferred` | Bu release kapsami disinda bilincli ertelendi |
+
+## Mevcut Gate
+
+| Alan | Durum | Not |
+| --- | --- | --- |
+| Database | blocked | Gercek staging PostgreSQL kabul bekliyor |
+| Migrations | blocked | Disposable kabul gecti; staging deploy onayi yok |
+| Storage | blocked | Private S3/R2 bucket ve download politikasi dogrulanmadi |
+| Mail | blocked | SMTP staging allowlist ve domain kayitlari yok |
+| Auth | pass/warning | Temel RBAC/cookie mevcut; production secret ayrimi zorunlu |
+| Security headers | pass | Merkezi header katmani hazir |
+| CSP | warning | Style inline istisnasi teknik borc |
+| Robots/indexing | pass | Preview/staging noindex, admin/panel/API noindex |
+| Error handling | warning | Guvenli hata sayfalari var; observability bekliyor |
+| Logging/redaction | pass | Merkezi redaction helper hazir |
+| Health | pass | Liveness/readiness secret sizintisiz |
+| Backup/restore | warning | Local/disposable kabul var; staging/PITR bekliyor |
+| Monitoring | blocked | Provider ve alarm kurulu degil |
+| Rate limiting | warning | In-memory var; dagitik limiter yok |
+| KVKK | blocked | Hukukcu onayi bekliyor |
+| AI | warning | Production provider ve kalite kabul bekliyor |
+| Mobile/browser acceptance | warning | Manuel staging matrisi uygulanmadi |
+| Domain/DNS | blocked | DNS, www ve redirect karari yok |
+| SaaS | deferred | Coklu ofis bu release kapsami disinda |
+
+Local testlerin gecmesi blocked alanlari otomatik pass yapmaz.
