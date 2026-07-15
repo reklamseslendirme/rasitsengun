@@ -6,7 +6,7 @@ LegalOS dönüşümünü kontrollü fazlara ayırmak ve tamamlanan teknik temell
 ## 2. Mevcut Durum
 Geniş MVP/Beta adayı bir platform vardır. Public site, admin paneli, CRM, müvekkil paneli, SEO, programmatic SEO, AI içerik akışı, hesaplama araçları, presentation mode, storage provider abstraction, mail provider abstraction, OpenAI ayar altyapısı, Hukuk Bilgi Merkezi, provider-backed kaynaklı AI asistan RAG akışı, lexical RAG kalite baseline'ı ve hybrid semantic retrieval foundation mevcuttur.
 
-Hybrid foundation; embedding provider sözleşmesi, vector yardımcıları, hybrid lexical-semantic ranker, diversity katmanı, sentetik semantic test adaptörü ve pgvector tasarım belgesinden oluşur. Production retrieval hâlâ lexical varsayılanla çalışır; gerçek embedding saklama, pgvector migration ve backfill yapılmamıştır.
+Hybrid foundation; embedding provider sözleşmesi, vector yardımcıları, hybrid lexical-semantic ranker, diversity katmanı, sentetik semantic test adaptörü ve pgvector tasarım belgesinden oluşur. Supabase staging pgvector migration tamamlanmıştır; production retrieval hâlâ lexical varsayılanla çalışır ve gerçek embedding backfill yapılmamıştır.
 
 Canlıya çıkış için gerçek KVKK/metin onayları, production PostgreSQL doğrulaması, gerçek storage bucket konfigürasyonu, SMTP/WhatsApp gibi provider bilgileri, OpenAI production provider doğrulaması, monitoring ve kapsamlı smoke/E2E kontrolleri gerekir.
 
@@ -16,9 +16,9 @@ Roadmap, önce güvenli ve doğrulanmış tek-avukat production çıkışını, 
 ## 4. Ana Modüller
 - FAZ 1: Blueprint ve dokümantasyon. Tamamlandı, belgeler güncellenerek sürdürülür.
 - FAZ 2: İçerik ve avukat gerçek bilgileri. Temel bilgiler işlendi; hukukçu onaylı KVKK ve bazı public içerik kontrolleri gerekir.
-- FAZ 3: Production staging. Vercel/PostgreSQL hazırlığı var; staging migration ve env doğrulaması gerekir.
+- FAZ 3: Production staging. Supabase PostgreSQL migration/env kabulu tamamlandi; Vercel runtime, private provider ve browser kabulü gerekir.
 - FAZ 4: Storage + Mail + WhatsApp. Storage ve mail provider altyapısı hazır; gerçek bucket/SMTP/WhatsApp bağlantıları ayrı fazdır.
-- FAZ 5: OpenAI + RAG + OCR. OpenAI ayar altyapısı, kaynaklı provider-backed generation, deterministik fallback, lexical RAG kalite kapıları ve hybrid semantic retrieval foundation hazır; pgvector migration/backfill, OCR ve production provider doğrulaması bekler.
+- FAZ 5: OpenAI + RAG + OCR. Staging pgvector migration dahil foundation hazır; gerçek embedding backfill, OCR ve production provider doğrulaması bekler.
 - FAZ 6: SEO Intelligence + Knowledge Graph. Programmatic SEO ve bilgi merkezi temeli hazır; gerçek graph/semantic search aktivasyonu bekler.
 - FAZ 7: Production launch. Production checklist, monitoring ve smoke doğrulaması gerekir.
 - FAZ 8: SaaS/çoklu ofis potansiyeli. Ertelenmiş stratejik fazdır.
@@ -36,7 +36,7 @@ RAG retrieval kalitesi sentetik fixture setiyle regression gate'e bağlanmışt�
 - Çoklu ofis/SaaS hedefi erken refactor baskısı yaratabilir.
 
 ## 7. Sonraki Adımlar
-Sıradaki güvenli AI/RAG fazı, pgvector migration/backfill tasarımının onaylanması ve staging üzerinde shadow evaluation planının hazırlanmasıdır. Bunun yanında production staging için PostgreSQL migration ve env seti doğrulanmalı, gerçek storage bucket ve SMTP bilgileri güvenli biçimde bağlanmalı, WhatsApp provider seçimi yapılmalı, mevcut AI RAG kalite seti production içerikle genişletilmeli, OpenAI provider production doğrulaması yapılmalı ve KVKK/çerez/kullanım metinleri avukat onayından geçirilmelidir.
+Sıradaki güvenli faz gerçek staging private bucket veya staging SMTP kabulüdür. AI/RAG tarafında gerçek embedding backfill, shadow gözlem planı, production içerik corpus'u, OpenAI provider doğrulaması ve KVKK onayı ayrı faz olarak kalır.
 
 ## 8. 2026-07-14 Durum Guncellemesi
 pgvector semantic shadow storage fazinda PostgreSQL-only migration dosyasi, `KnowledgeChunkEmbedding` schema temsili, semantic store repository, shadow retrieval wrapper, deterministik content hash ve dry-run backfill planlayici hazirlandi. Local SQLite schema degismedi; production DB, Supabase, OpenAI embedding ve gercek backfill calistirilmadi.
@@ -131,3 +131,11 @@ Bu faz production DB, staging DB, Supabase, S3/R2, SMTP, OpenAI, Vercel, DNS, de
 ### FAZ 6C-2C-1 - Disposable SMTP/Mailpit Kabulu
 
 Gercek SMTP credential kullanilmadan Mailpit uzerinde SMTP provider, recipient allowlist, header injection, text/HTML template, outage ve redakte observability kabulu tamamlandi. Gercek staging SMTP, SPF/DKIM/DMARC, bounce visibility ve production mail provider dogrulamasi ayri faz olarak kalir.
+
+## 19. Faz 6C-2A-2B Gercek Staging PostgreSQL Kabulu
+
+Supabase staging PostgreSQL 17 kimligi project-ref ve database sozlesmesiyle kilitlendi. `vector 0.8.2` `extensions` schema'sinda cozuldu; 4 migration uygulandi, ikinci deploy no-op oldu ve Prisma drift sifir cikti.
+
+`SEED_PROFILE=staging` idempotent calisti: `52` hizmet alani, `81` sehir, reserved `.test` admin ve sifir demo/gercek is verisi. Sentetik workflow, transaction rollback, duplicate conversion, concurrency, foreign key, unique, audit ve mock pgvector smoke cleanup ile gecti. Pre/post dump checksum'lari ve PG17 disposable restore + Prisma read kabul edildi.
+
+Siradaki guvenli production hazirlik fazi gercek staging private bucket veya staging SMTP kabuludur. Production database/PITR, Vercel deploy, DNS, KVKK, distributed rate-limit provider ve external monitoring ayri blokaj olarak kalir.

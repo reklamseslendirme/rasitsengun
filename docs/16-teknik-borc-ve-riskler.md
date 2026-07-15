@@ -6,7 +6,7 @@ Mevcut platformun canlıya çıkış ve LegalOS ölçeklenmesi önündeki teknik
 ## 2. Mevcut Durum
 Kod tabanı lint, typecheck ve build seviyesinde sağlıklı görünmektedir. Ancak birçok kritik provider mock, hazırlık veya doğrulanmamış entegrasyon seviyesindedir. İçerikler ve hukuki metinler canlıya hazır değildir.
 
-AI/RAG tarafında lexical retrieval, provider-backed grounded generation, RAG kalite baseline'ı ve hybrid semantic retrieval foundation hazırdır. Gerçek embedding storage, pgvector migration, backfill, production semantic retrieval ve OCR tamamlanmış değildir.
+AI/RAG tarafında lexical retrieval, provider-backed grounded generation, RAG kalite baseline'ı, hybrid semantic retrieval foundation ve staging pgvector migration hazırdır. Gerçek embedding backfill, production semantic retrieval ve OCR tamamlanmış değildir.
 
 ## 3. Hedef Mimari
 Teknik borçlar fazlara bölünerek kapatılmalı; her risk için owner, öncelik, kabul kriteri ve test yöntemi belirlenmelidir. Production'a yalnızca doğrulanmış, izlenebilir ve geri alınabilir değişiklikler çıkmalıdır.
@@ -37,7 +37,7 @@ Risklerin çoğu veri akışında ortaya çıkar: kullanıcı kişisel veri gön
 - pgvector migration/backfill sırasında maliyet, latency, model/dimension uyumsuzluğu veya rollback zorluğu.
 
 ## 7. Sonraki Adımlar
-P0 riskler: KVKK, production secrets, PostgreSQL staging, gerçek storage bucket doğrulaması, RBAC audit. P1 riskler: OpenAI production doğrulaması, production içerikle RAG kalite doğrulaması, pgvector migration/backfill, OCR, WhatsApp, mail worker/cron, E2E, monitoring. P2 riskler: SEO intelligence, advanced analytics, SaaS readiness.
+P0 riskler: KVKK, production secrets, production PostgreSQL/PITR, gerçek storage bucket doğrulaması, RBAC audit. P1 riskler: OpenAI production doğrulaması, production içerikle RAG kalite doğrulaması, embedding backfill, OCR, WhatsApp, mail worker/cron, E2E, monitoring. P2 riskler: SEO intelligence, advanced analytics, SaaS readiness.
 
 ## 8. Semantic Storage Risk Notu
 pgvector migration dosyasi ve semantic store kodu hazirdir. Migration zinciri project-scoped disposable Docker PostgreSQL + pgvector ortaminda basariyla uygulanmistir; bu test production veya Supabase dogrulamasi degildir. Mevcut lexical production davranisi korunur ve semantic retrieval varsayilan olarak kapali kalir.
@@ -130,12 +130,12 @@ En güvenli rollback retrieval modunu `lexical` yapmak ve embedding kayıtların
 
 - Disposable PostgreSQL kabulü gerçek staging/Supabase kabulü değildir; yalnız local Docker `127.0.0.1` üzerinde doğrulama sağlar.
 - `KnowledgeChunkEmbedding.updatedAt` drift'i Prisma PostgreSQL schema temsili hizalanarak kapatıldı; migration SQL dosyaları değiştirilmedi.
-- Staging migration için hâlâ gerçek `DIRECT_URL`, backup/PITR, restore yetkisi ve açık kullanıcı onayı gerekir.
+- Bu staging riski Faz 6C-2A-2B ile kapandi; production migration icin ayri `DIRECT_URL`, backup/PITR, restore yetkisi ve acik kullanici onayi gerekir.
 - Workflow smoke PostgreSQL davranışını kapsar; tam browser E2E, gerçek Vercel runtime ve provider failure senaryoları ayrı kalır.
 - pg_dump/restore disposable DB'de geçti; production backup stratejisi, retention, encryption ve erişim yetkileri ayrıca tasarlanmalıdır.
 # Faz 6C-2D-1 Guncel Risk Notu
 
-Internet exposure icin security headers, CSP, request ID, redaction, health ve release gate hazirlandi. Kalan P0/P1 blokajlar: gercek staging PostgreSQL kabulunun yapilmamasi, private storage bucket dogrulamasi, SMTP allowlist/domain kayitlari, monitoring provider eksikligi, dagitik rate limiting, KVKK hukukcu onayi, DNS/HTTPS redirect karari ve manuel browser/mobile kabul testlerinin henuz uygulanmamasi.
+Internet exposure icin security headers, CSP, request ID, redaction, health ve release gate hazirlandi. Staging PostgreSQL kabulü tamamlandi. Kalan P0/P1 blokajlar: production DB/PITR, private storage bucket dogrulamasi, SMTP allowlist/domain kayitlari, monitoring provider eksikligi, dagitik rate limiting, KVKK hukukcu onayi, DNS/HTTPS redirect karari ve manuel browser/mobile kabul testleri.
 
 ## Faz 6C-2D-3 Rate Limit Teknik Borcu
 
@@ -153,3 +153,11 @@ Observability provider-neutral altyapi hazirdir fakat external alert delivery yo
 ## Faz 6C-2C-1 Mail Teknik Borcu
 
 Disposable Mailpit kabulu mail foundation'in SMTP protokol yolunu dogrular; ancak kalici distributed outbox, cron/worker, bounce webhook, gercek staging SMTP ve domain authentication henuz tamamlanmadi. Race-condition dayanikli idempotency icin ileride outbox/queue tasarimi gerekir.
+
+## 19. Gercek Staging PostgreSQL Kabulunden Sonra Kalan Riskler
+
+- Supabase staging PostgreSQL 17 migration, seed, workflow, concurrency, pgvector ve dump/restore kabulu tamamlandi. Bu kanit production database rollout'u degildir.
+- Production project kimligi, ayri pre-migration backup/PITR, retention, encryption, restore yetkisi ve rollback sorumlusu halen zorunludur.
+- Staging dump'in `public` uygulama semasi PG17 + pgvector disposable hedefte restore edildi. Supabase yonetimli sistem semalari plain container restore kapsaminda degildir.
+- Runtime pooled URL davranisi, Vercel network/pool limitleri ve gercek staging deploy/browser smoke ayri kabul gerektirir.
+- Gercek embedding backfill yapilmadi; retrieval `lexical`, `hybrid_active` kapali kaldi.

@@ -8,6 +8,7 @@ Bu sozlesme `.env.example` ve `lib/config/production-readiness.ts` ile uyumlu st
 | --- | --- | --- | --- | --- | --- | --- |
 | Uygulama | `APP_ENV`, `NODE_ENV`, `NEXT_PUBLIC_SITE_URL`, `PRESENTATION_MODE`, `LOG_LEVEL` | Production/staging icin zorunlu | Hayir | Yalniz `NEXT_PUBLIC_SITE_URL` | Production'da fail-closed | Evet |
 | Database | `DATABASE_URL`, `DIRECT_URL` | Production/staging PostgreSQL icin zorunlu | Evet | Hayir | Migration/runtime fail-closed | Evet |
+| Staging DB kabul | `STAGING_EXPECTED_PROVIDER`, `STAGING_EXPECTED_HOST`, `STAGING_EXPECTED_DATABASE`, `STAGING_EXPECTED_PROJECT_REF`, `STAGING_DATABASE_DISPOSABLE_CONFIRMED`, `STAGING_BACKUP_OR_PITR_CONFIRMED`, `STAGING_REMOTE_MIGRATION_APPROVED`, `STAGING_POSTGRES_ACCEPTANCE_PASSED`, `STAGING_POSTGRES_BACKUP_RESTORE_PASSED` | Yalniz staging operasyonu icin | Project ref/host loglanmaz | Hayir | Kimlik veya onay eksikse fail-closed | Operasyon oncesi |
 | Auth | `AUTH_SECRET` | Production/staging zorunlu | Evet | Hayir | Production'da fail-closed | Evet, session etkiler |
 | Storage | `STORAGE_PROVIDER`, `S3_ENDPOINT`, `S3_REGION`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`, `S3_BUCKET_PUBLIC`, `S3_SIGNED_URL_TTL_SECONDS`, `S3_KEY_PREFIX` | Production upload icin zorunlu | Access/secret evet | Hayir | Production LOCAL reddedilir | Evet |
 | Mail | `MAIL_PROVIDER`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_REQUIRE_TLS`, `SMTP_TIMEOUT_MS`, `SMTP_USER`, `SMTP_PASSWORD`, `MAIL_FROM_NAME`, `MAIL_FROM_ADDRESS`, `MAIL_REPLY_TO`, `MAIL_RECIPIENT_ALLOWLIST`, `MAIL_DISPOSABLE_ACCEPTANCE_PASSED` | Production mail icin zorunlu | SMTP user/password evet | Hayir | SMTP eksikse mock'a duser; production readiness TLS/auth/from eksigini reddeder | Evet |
@@ -56,6 +57,8 @@ Staging ve production secret setleri farkli olmalidir. Staging production bucket
 ## PostgreSQL Migration Preflight
 
 `inspectPostgresMigrationPreflight` yalniz URL semasini ve local migration zincirini inceler. Remote DB baglantisi kurmaz, migration uygulamaz, Supabase/Vercel credential istemez. Gercek migration deploy yalniz staging fazinda, backup ve rollback hazirken calistirilir.
+
+`STAGING_POSTGRES_ACCEPTANCE_PASSED=true` yalniz redakte kimlik kilidi, 4/4 migration, ikinci no-op, sifir drift, staging seed ve sentetik cleanup gectikten sonra ayarlanir. `STAGING_POSTGRES_BACKUP_RESTORE_PASSED=true` ayrica pre/post dump checksum ve disposable restore + Prisma read kaniti ister. Bu iki alan production DB veya production PITR onayi degildir.
 
 ## Secret Rotasyonu
 

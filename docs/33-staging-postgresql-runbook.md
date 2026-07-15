@@ -94,8 +94,8 @@ Prisma otomatik down migration saglamaz. Rollback stratejisi:
 ## Kapsam Disi
 
 Bu runbook production rollout, production migration, Supabase production, gercek mail gonderimi, gercek S3/R2 bucket islemi, OpenAI/embedding provider write, DNS, deploy, push, SaaS ve 3010 portunu kapsamaz.
-# Faz 6C-2D-1 Runbook Notu
+# Faz 6C-2A-2B Kabul Notu
 
-Gercek staging PostgreSQL credential hazir olmadigi icin Faz 6C-2A-2 ertelenmistir. Bu arada internet exposure katmani remote baglanti olmadan tamamlanmistir. Staging PostgreSQL kabulune gecmeden once `.env.staging.local` icinde staging-only `DATABASE_URL`, `DIRECT_URL`, expected host/database, disposable/backup/migration onaylari ve `SEED_PROFILE=staging` bulunmalidir.
+Gercek Supabase staging PostgreSQL 17 kabulu tamamlandi. Kimlik project ref/database sozlesmesiyle kilitlendi; `vector 0.8.2` `extensions` schema'sinda cozuldu. Dort migration, ikinci no-op, sifir drift, idempotent staging seed, workflow/concurrency/pgvector smoke, pre/post dump ve PG17 disposable restore gecti.
 
-Staging DB kabulunden sonra `npm run test:release-readiness` regresyonu da release gate'in DB blokajini dogru sekilde guncelledigini kontrol etmek icin calistirilmelidir.
+Tekrar kabul komutu `npm run test:staging:postgres:acceptance` yalniz `.env.staging.local` icindeki staging onaylariyla calisir. Production URL, production sinyali, eksik migration, non-test kullanici veya dolu is tablosu gorurse fail-closed durur. Ayrintili kanit `docs/47-gercek-staging-postgresql-kabulu.md` belgesindedir.

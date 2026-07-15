@@ -44,22 +44,23 @@ Hedef mimari; SEO, AI, CRM, knowledge graph, müvekkil paneli, içerik fabrikas�
 - [31 - Staging Kabul Matrisi](./31-staging-kabul-matrisi.md): staging'e geçildiğinde çalıştırılacak DB, storage, mail, auth, workflow, public ve AI kabul testleri.
 - [32 - PostgreSQL Migration Kabul Provası](./32-postgresql-migration-kabul-provasi.md): disposable PostgreSQL migration, drift, seed, workflow, pgvector ve backup/restore sonucu.
 - [33 - Staging PostgreSQL Runbook](./33-staging-postgresql-runbook.md): gerçek staging credential sözleşmesi, migration sırası, durdurma ve rollback kriterleri.
+- [47 - Gercek Staging PostgreSQL Kabulu](./47-gercek-staging-postgresql-kabulu.md): Supabase PostgreSQL 17 kimlik kilidi, 4/4 migration, seed, workflow/concurrency, dump ve disposable restore kaniti.
 
 ## 5. Veri Akışı
 Okuma akışı önce vizyon ve sistem mimarisiyle başlar, ardından veritabanı, CRM, SEO, programmatic SEO, AI ve production belgeleriyle derinleşir. Roadmap ve teknik borç belgeleri, uygulama planı ve önceliklendirme için son referans katmanı olarak kullanılmalıdır.
 
 ## 6. Riskler
-Belgeler hedef mimariyi tarif ederken mevcut eksikleri saklamaz. OpenAI production doğrulaması, OCR, pgvector/semantic embedding migration ve backfill, gerçek storage bucket, mail worker/cron, WhatsApp, monitoring, gerçek KVKK metinleri ve production PostgreSQL doğrulaması henüz tamamlanmış kabul edilmemelidir. RAG kalite baseline'ı ve hybrid test sentetik fixture ile çalışır; production içerik doğrulaması ayrıca yapılmalıdır.
+Belgeler hedef mimariyi tarif ederken mevcut eksikleri saklamaz. Supabase staging PostgreSQL migration/restore kabulu tamamlanmistir; production PostgreSQL/PITR ayridir. OpenAI production doğrulaması, OCR, gerçek embedding backfill, gerçek storage bucket, mail worker/cron, WhatsApp, monitoring ve gerçek KVKK metinleri henüz tamamlanmış kabul edilmemelidir. RAG kalite baseline'ı ve hybrid test sentetik fixture ile çalışır; production içerik doğrulaması ayrıca yapılmalıdır.
 
 ## 7. Sonraki Adımlar
-Blueprint dokümanları ekip ve avukat tarafından okunup onaylanmalıdır. Ardından staging PostgreSQL kurulmalı, gerçek storage/SMTP/WhatsApp provider bilgileri güvenli şekilde bağlanmalı, pgvector migration/backfill fazı ayrıca onaylanmalı, mevcut AI RAG kalite seti production içerikle genişletilmeli, production blocker entegrasyonları planlanmalı ve her faz için kabul kriterleri yazılmalıdır. Faz 6C-1 sonrası ilk referans belgeleri `29`, `30` ve `31` numaralı staging/production readiness dokümanlarıdır.
+Blueprint dokümanları ekip ve avukat tarafından okunup onaylanmalıdır. Staging PostgreSQL kabulü tamamlandı; sırada gerçek storage/SMTP/WhatsApp provider bilgileri, embedding backfill planı, production içerikle RAG kalite seti ve production blocker entegrasyonları vardır. Güncel referans belgeleri `29`, `30`, `31`, `33` ve `47` numaralı dokümanlardır.
 # Faz 6C-2D-1 Ek Belgeler
 
 - [34 - Internete Acilma Guvenlik Katmani](./34-internete-acilma-guvenlik-katmani.md): merkezi security headers, CSP, request ID, health/readiness, robots ve release preflight davranisi.
 - [35 - Private Beta Release Gate](./35-private-beta-release-gate.md): pass/warning/blocked/deferred release gate alanlari ve mevcut blokajlar.
 - [36 - Browser Mobil Kabul Matrisi](./36-browser-mobil-kabul-matrisi.md): staging kabulunde uygulanacak cihaz, tarayici ve kritik akis kontrol matrisi.
 
-Internet exposure icin statik guvenlik katmani hazirdir; ancak gercek staging PostgreSQL, private storage bucket, SMTP allowlist, monitoring provider, KVKK hukukcu onayi, DNS ve browser/mobile staging kabul testleri tamamlanmadan production-ready sayilmaz.
+Internet exposure ve staging PostgreSQL kabulü hazirdir; ancak production DB/PITR, private storage bucket, SMTP allowlist, monitoring provider, KVKK hukukcu onayi, DNS ve browser/mobile staging kabul testleri tamamlanmadan production-ready sayilmaz.
 
 # Faz 6C-2D-2 Ek Belgeler
 
@@ -87,7 +88,7 @@ Storage foundation disposable MinIO ile dogrulanmistir. Gercek staging bucket, p
 - [35 - Private Beta Release Gate](./35-private-beta-release-gate.md): pass/warning/blocked/deferred release gate alanlari ve mevcut blokajlar.
 - [36 - Browser Mobil Kabul Matrisi](./36-browser-mobil-kabul-matrisi.md): staging kabulunde uygulanacak cihaz, tarayici ve kritik akis kontrol matrisi.
 
-Internet exposure icin statik guvenlik katmani hazirdir; ancak gercek staging PostgreSQL, private storage bucket, SMTP allowlist, monitoring provider, KVKK hukukcu onayi, DNS ve browser/mobile staging kabul testleri tamamlanmadan production-ready sayilmaz.
+Internet exposure ve staging PostgreSQL kabulü hazirdir; ancak production DB/PITR, private storage bucket, SMTP allowlist, monitoring provider, KVKK hukukcu onayi, DNS ve browser/mobile staging kabul testleri tamamlanmadan production-ready sayilmaz.
 # Faz 6C-2C-1 Ek Belgeler
 
 - [45 - SMTP Mailpit Kabul Provasi](./45-smtp-mailpit-kabul-provasi.md): disposable Mailpit, allowlist, header injection, outage ve mail observability kabul sonucu.

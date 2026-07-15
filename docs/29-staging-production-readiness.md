@@ -19,14 +19,14 @@ Production ayarlari local presentation'a sizmamalidir. `PRESENTATION_MODE=true` 
 
 | Alan | Durum | Not |
 | --- | --- | --- |
-| PostgreSQL | needs_staging_validation | PostgreSQL schema ve migration zinciri hazir; staging deploy smoke bekler. |
-| Migrations | needs_staging_validation | 4 PostgreSQL migration var; bos DB ve ikinci deploy no-op staging'de tekrarlanacak. |
+| PostgreSQL | pass_staging | Supabase staging PostgreSQL 17 migration, seed ve workflow kabulu gecti; production DB ayridir. |
+| Migrations | pass_staging | 4 PostgreSQL migration uygulandi, ikinci deploy no-op ve drift sifir dogrulandi. |
 | Storage | ready_with_configuration | LOCAL ve S3 provider katmani var; private bucket/signed veya proxy download staging'de dogrulanmali. |
 | Mail | ready_with_configuration | MOCK ve SMTP provider katmani var; test SMTP allowlist ve domain kayitlari bekler. |
 | Auth | ready_with_configuration | Cookie/JWT/RBAC mevcut; production secret, HTTPS cookie ve MFA/revocation kararlari bekler. |
 | Rate limiting | needs_staging_validation | In-memory limiter local icin yeterli; multi-instance icin dagitik limiter gerekir. |
 | Monitoring | blocked | Harici alarm/uptime/error tracking provider karari ve kurulum yok. |
-| Backup/restore | needs_staging_validation | Local SQLite backup var; production PostgreSQL PITR ve object versioning gerekir. |
+| Backup/restore | pass_staging | Pre/post staging dump, checksum ve PG17 disposable restore gecti; production PITR ayridir. |
 | Domain/DNS | needs_staging_validation | Hedef domain `rasitsengun.av.tr`; DNS degisikligi bu fazda yapilmadi. |
 | Vercel | needs_staging_validation | Build stratejisi var; staging env ayrimi ve function limitleri dogrulanmali. |
 | KVKK | blocked | Aydinlatma, acik riza, saklama/imha ve alt isleyen onaylari hukukcu karari bekler. |
@@ -46,9 +46,15 @@ Embedding ve `hybrid_active` rollout opsiyonel/deferred kabul edilir. Default pr
 - Demo veriler production'a tasinmaz.
 - Seed yaklasimi: yalniz gercek admin/site ayarlari ve avukat onayli icerikler; demo/presentation seed kesinlikle haric.
 - Rollback: deploy oncesi DB backup/PITR noktasi, migration logu, gerekirse uygulama rollback; vector extension kor kullanilarak drop edilmez.
-- pgvector migration dosyasi hazirdir fakat production/Supabase uzerinde uygulanmamistir.
+- pgvector migration Supabase staging'de uygulanmistir; production migration ve gercek embedding backfill yapilmamistir.
 
-Disposable kabul detayi: `docs/32-postgresql-migration-kabul-provasi.md`. Gercek staging sirasi: `docs/33-staging-postgresql-runbook.md`.
+Disposable kabul detayi: `docs/32-postgresql-migration-kabul-provasi.md`. Gercek staging sonucu: `docs/47-gercek-staging-postgresql-kabulu.md`.
+
+## Faz 6C-2A-2B Staging Kabul Sonucu
+
+Supabase staging project-ref fingerprint'i redakte edilerek kaydedildi. PostgreSQL 17, `vector 0.8.2`, `44` public tablo, `14` enum ve `55` foreign key dogrulandi. Seed `52/81`, workflow/concurrency/pgvector smoke ve sentetik cleanup gecti. Pre/post dump'lar Git disinda korundu; post dump PG17 disposable hedefe restore edilip Prisma read yapildi.
+
+Release gate'te `Database`, `Migrations` ve staging `Backup/restore` kanita dayali `pass` olabilir. `Production database` ve `Production backup/PITR` satirlari blocked kalir.
 
 ## Storage Readiness
 
@@ -96,7 +102,7 @@ Readiness özetinde storage provider, private access beklentisi, delete capabili
 
 ## Kullanici Kararlari
 
-- Staging PostgreSQL saglayicisi ve `DIRECT_URL` temini.
+- Production PostgreSQL saglayicisi, ayrik project kimligi ve production `DIRECT_URL` karari.
 - Storage saglayicisi ve private bucket politikasi.
 - SMTP saglayicisi, allowlist ve From domain DNS kayitlari.
 - Monitoring/alerting saglayicisi.
@@ -108,7 +114,7 @@ Readiness özetinde storage provider, private access beklentisi, delete capabili
 
 | Faz | Amac | On kosul | Risk | Durdurma kosulu | Basari kriteri | Rollback |
 | --- | --- | --- | --- | --- | --- | --- |
-| 6C-2A | Staging PostgreSQL migration smoke | Staging DB ve direct URL | Migration/extension yetkisi | DB backup veya credential yok | Bos DB deploy + ikinci no-op | DB restore/drop staging |
+| 6C-2A | Staging PostgreSQL migration smoke | Tamamlandi | Production rollout ile karistirma | Kimlik/backup kaniti kaybolursa | 4/4 + no-op + drift sifir | Pre-migration staging dump |
 | 6C-2B | Private storage dogrulama | Test bucket | ACL/signed URL hatasi | Public bucket zorunlulugu | Yetkili download, yetkisiz 403 | Provider env LOCAL'e doner |
 | 6C-2C | SMTP/mail dogrulama | Test SMTP allowlist | Gercek kisiye mail | Allowlist yok | Test mail, retry, duplicate kontrol | MAIL_PROVIDER=MOCK |
 | 6C-2D | Vercel staging kabul | Ayrik staging env | Secret/canonical karisikligi | Production secret kullanimi | Staging URL smoke | Onceki deploy rollback |
@@ -117,7 +123,7 @@ Readiness özetinde storage provider, private access beklentisi, delete capabili
 
 Remote credential olmadan tamamlanan yeni katman: merkezi security headers, CSP, preview/staging noindex, private route no-store, production-only HSTS, request ID, redaction helper, liveness/readiness endpointleri ve `npm run test:release-readiness` statik preflight.
 
-Release gate mevcut durumda private beta icin `blocked` kalir. Blokajlar: gercek staging PostgreSQL migration kabulunun eksikligi, private storage bucket, SMTP staging allowlist, monitoring provider, KVKK hukukcu onayi ve DNS/domain kabuludur.
+Release gate mevcut durumda private beta icin `blocked` kalir. Staging PostgreSQL satirlari pass olsa da production database/PITR, private storage bucket, SMTP staging allowlist, monitoring provider, KVKK hukukcu onayi ve DNS/domain kabulü blokajdir.
 
 # Faz 6C-2D-2 Monitoring Readiness
 

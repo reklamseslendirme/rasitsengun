@@ -41,6 +41,7 @@ Uygulama varsayılan olarak `http://localhost:3000` adresinde çalışır. Produ
 - `npm run test:semantic-shadow-evaluation`: 34 soruluk corpus'u disposable pgvector mock embedding kayıtlarıyla lexical/hybrid shadow olarak karşılaştırır.
 - `npm run test:pgvector`: Project-scoped disposable Docker PostgreSQL + pgvector ortamında PostgreSQL migration zincirini, `KnowledgeChunkEmbedding` tablosunu, vector upsert'i, exact cosine query'yi ve ikinci migration deploy no-op davranışını doğrular; test sonunda container ve volume temizlenir.
 - `npm run test:postgres:acceptance`: Disposable `pgvector/pgvector:pg16` PostgreSQL üzerinde 4 migration, ikinci deploy no-op, drift, staging seed, workflow smoke, pg_dump/restore ve failure provasını doğrular.
+- `npm run test:staging:postgres:acceptance`: Yalnız onaylı Supabase staging kimliğinde sentetik `.test` workflow, concurrency, mock pgvector ve zorunlu cleanup kabulünü çalıştırır; production URL'lerini reddeder.
 
 ## Local Presentation
 
@@ -81,6 +82,7 @@ Local kabul kapsamı ve manuel sunum kontrol listesi için [docs/22-local-kabul-
 - `STORAGE_PROVIDER`, `S3_ENDPOINT`, `S3_REGION`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`, `S3_BUCKET_PUBLIC`, `S3_SIGNED_URL_TTL_SECONDS`, `S3_KEY_PREFIX`: Production belge yükleme için private S3/R2/MinIO sözleşmesi. `S3_BUCKET_PUBLIC=true` production readiness tarafından reddedilir.
 - `S3_REQUEST_TIMEOUT_MS`, `STORAGE_DISPOSABLE_ACCEPTANCE_PASSED`: S3-compatible provider timeout ve disposable MinIO kabul durumu. Disposable kabul production `pass` sayılmaz; gerçek staging bucket ayrı doğrulanmalıdır.
 - `SEED_PROFILE`: Varsayılan `local`. Staging PostgreSQL kabulünde `staging` profili demo/presentation kayıtlarını üretmeden reserved `.test` kullanıcıları ve sistem verilerini kurar.
+- `STAGING_POSTGRES_ACCEPTANCE_PASSED`, `STAGING_POSTGRES_BACKUP_RESTORE_PASSED`: Gerçek staging migration ve dump/restore kabul kanıtını release gate'e taşır. Production database veya production PITR onayı anlamına gelmez.
 
 Production/staging hazırlık belgeleri için [docs/29-staging-production-readiness.md](./docs/29-staging-production-readiness.md), [docs/30-environment-ve-secret-sozlesmesi.md](./docs/30-environment-ve-secret-sozlesmesi.md) ve [docs/31-staging-kabul-matrisi.md](./docs/31-staging-kabul-matrisi.md) dosyalarına bakın.
 
@@ -140,7 +142,7 @@ Local geliştirme SQLite ile devam eder. Vercel staging/production ortamında Po
 
 SQLite migration geçmişi production veritabanına uygulanmaz. PostgreSQL için temiz başlangıç migration dosyası `prisma/postgresql/migrations/20260621100000_init/migration.sql` altındadır.
 
-Semantic retrieval icin PostgreSQL tarafinda `prisma/postgresql/migrations/20260714010000_pgvector_semantic_shadow_storage/migration.sql` dosyasi hazirlandi. Bu migration pgvector extension ve ayri `KnowledgeChunkEmbedding` tablosunu tanimlar; production veya Supabase uzerinde uygulanmamistir.
+Semantic retrieval icin PostgreSQL tarafinda `prisma/postgresql/migrations/20260714010000_pgvector_semantic_shadow_storage/migration.sql` dosyasi hazirlandi. Dort migration onayli Supabase staging PostgreSQL 17 ortaminda uygulanmis, ikinci deploy no-op ve drift sifir olarak dogrulanmistir; production veritabanina uygulanmamistir.
 
 Local disposable smoke testi icin `docker-compose.pgvector-test.yml` ve `npm run test:pgvector` kullanilir. Bu test yalniz `127.0.0.1` uzerindeki project-scoped Docker container'a baglanir, production credential kullanmaz ve test sonunda container/network/volume temizler.
 
@@ -263,7 +265,7 @@ Staging deploy sonrası şu URL'leri kontrol edin:
 - RAG kaynak özeti, generation modu, model, provider/fallback nedeni, süre, risk ve insan incelemesi ihtiyacı mevcut `AIConversation.qualification` JSON alanında tutulur ve `Admin > AI Görüşmeleri` ekranında görünür.
 - Lexical retrieval için deterministik kalite baseline'ı vardır: 34 sentetik soru ile Recall@1/3/5, MRR, NO_SOURCES doğruluğu, kaynak sızıntısı ve güvenlik kapıları ölçülür.
 - Hybrid semantic retrieval foundation hazırdır: embedding provider sözleşmesi, vector guard yardımcıları, hybrid lexical-semantic ranker, diversity katmanı ve `npm run test:rag-hybrid` komutu eklenmiştir.
-- PostgreSQL pgvector shadow storage migration dosyası ve `KnowledgeChunkEmbedding` schema temsili hazırdır, ancak migration hiçbir veritabanına uygulanmamıştır.
+- PostgreSQL pgvector shadow storage migration dosyası ve `KnowledgeChunkEmbedding` schema temsili Supabase staging'de uygulanmış ve mock vector smoke ile doğrulanmıştır; production migration ve gerçek embedding backfill yapılmamıştır.
 - Semantic store repository, exact cosine query, shadow orchestration, resumable backfill runner ve 34 soruluk shadow evaluation hazırdır. Production retrieval varsayılan olarak hâlâ lexical çalışır.
 - `hybrid_shadow` kullanıcı sonucunu değiştirmeden güvenli metadata üretmek için tasarlanmıştır. `hybrid_active` sözleşmesi vardır ama bu fazda kapalıdır.
 - Sentetik semantic test sinyali production embedding kalitesi kanıtı değildir; gerçek embedding backfill yapılmamıştır ve ANN/HNSW/IVFFLAT indeks kararı ertelenmiştir.
@@ -309,7 +311,7 @@ Staging deploy sonrası şu URL'leri kontrol edin:
 - Admin CRUD ekranlarını hizmet alanı, makale, SSS, sözlük ve SEO ayarları için tamamlamak.
 - NextAuth/Auth.js veya kurumsal SSO gereksinimi varsa mevcut session katmanını genişletmek.
 - Gerçek S3/R2/MinIO bucket ayarlarını staging ortamında doğrulamak.
-- Pgvector migration/backfill fazını ayrı onayla tasarlayıp uygulamak.
+- Gerçek embedding backfill ve shadow rollout fazını ayrı onay, maliyet limiti ve rollback planıyla uygulamak.
 - Randevu bildirimleri için e-posta/SMS entegrasyonu eklemek.
 - Gerçek biyografi, baro sicil/TBB numarası, iletişim bilgileri ve ofis görsellerini doğrulamak.
 # Internet Exposure Security Gate
@@ -322,7 +324,13 @@ Faz 6C-2D-1 ile merkezi HTTP guvenlik basliklari, CSP, request ID, preview/stagi
 - HSTS yalniz production runtime'da ve konservatif `max-age=15552000` ile uygulanir.
 - `/api/health/live` yalniz process canliligini, `/api/health/ready` ise secret icermeyen toplu durumu dondurur.
 - Preview, staging, test ve local presentation ortamlari robots/metadata seviyesinde `noindex, nofollow, noarchive` davranir.
-- Private beta release gate storage, mail, monitoring, KVKK, domain/DNS ve gercek staging PostgreSQL eksiklerini `blocked` tutar; local test gecmesi bu blokajlari production-ready yapmaz.
+- Private beta release gate staging database/migration kabulunu `pass` olarak ayirir; production database/PITR, storage, mail, monitoring, KVKK ve domain/DNS blokajlari devam eder.
+
+# Gercek Staging PostgreSQL Kabulu
+
+Faz 6C-2A-2B'de redakte kimlik kilidi ile dogrulanan Supabase staging PostgreSQL 17 hedefinde 4 migration uygulandi. Ikinci deploy no-op, Prisma drift sifir, staging seed `52` hizmet alani ve `81` sehir ile idempotent, sentetik workflow/concurrency/pgvector smoke ve cleanup basarili oldu.
+
+Migration oncesi ve sonrasi custom-format dump'lar Git-ignore edilen operasyon alaninda checksum ile korundu. Post-migration dump PG17 + pgvector disposable hedefe restore edildi ve Prisma read kabulunden gecti. Production DB, production PITR, Vercel veya deploy bu kabulun kapsami degildir. Detay: [docs/47-gercek-staging-postgresql-kabulu.md](./docs/47-gercek-staging-postgresql-kabulu.md).
 
 Detay: [docs/34-internete-acilma-guvenlik-katmani.md](./docs/34-internete-acilma-guvenlik-katmani.md), [docs/35-private-beta-release-gate.md](./docs/35-private-beta-release-gate.md), [docs/36-browser-mobil-kabul-matrisi.md](./docs/36-browser-mobil-kabul-matrisi.md).
 
@@ -345,7 +353,7 @@ Faz 6C-2D-1 ile merkezi HTTP guvenlik basliklari, CSP, request ID, preview/stagi
 - HSTS yalniz production runtime'da ve konservatif `max-age=15552000` ile uygulanir.
 - `/api/health/live` yalniz process canliligini, `/api/health/ready` ise secret icermeyen toplu durumu dondurur.
 - Preview, staging, test ve local presentation ortamlari robots/metadata seviyesinde `noindex, nofollow, noarchive` davranir.
-- Private beta release gate storage, mail, monitoring, KVKK, domain/DNS ve gercek staging PostgreSQL eksiklerini `blocked` tutar; local test gecmesi bu blokajlari production-ready yapmaz.
+- Private beta release gate staging PostgreSQL kabulunu production database/PITR kabulunden ayirir; storage, mail, monitoring, KVKK, domain/DNS ve production DB blokajlari devam eder.
 
 Detay: [docs/34-internete-acilma-guvenlik-katmani.md](./docs/34-internete-acilma-guvenlik-katmani.md), [docs/35-private-beta-release-gate.md](./docs/35-private-beta-release-gate.md), [docs/36-browser-mobil-kabul-matrisi.md](./docs/36-browser-mobil-kabul-matrisi.md).
 # SMTP Mailpit Acceptance

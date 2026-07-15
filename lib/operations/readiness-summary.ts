@@ -19,6 +19,8 @@ export function createReadinessSummary(env: Record<string, string | undefined> =
     directUrl: env.DIRECT_URL,
     migrations: ["20260621100000_init", "20260713010000_legal_knowledge_center", "20260713020000_knowledge_document_chunking", "20260714010000_pgvector_semantic_shadow_storage"]
   });
+  const stagingPostgresAcceptance = env.STAGING_POSTGRES_ACCEPTANCE_PASSED === "true";
+  const stagingBackupRestoreAcceptance = stagingPostgresAcceptance && env.STAGING_POSTGRES_BACKUP_RESTORE_PASSED === "true";
 
   return {
     status: productionReadiness.ok && migration.ok ? "healthy" : "warning",
@@ -41,7 +43,9 @@ export function createReadinessSummary(env: Record<string, string | undefined> =
       mailRecipientGuard: mail.recipientGuard,
       mailDisposableAcceptance: mail.disposableAcceptancePassed,
       presentationMode: env.PRESENTATION_MODE === "true",
-      migrationReadiness: migration.ok ? "ready_for_preflight" : "blocked",
+      migrationReadiness: stagingPostgresAcceptance ? "accepted_staging" : migration.ok ? "ready_for_preflight" : "blocked",
+      stagingPostgresAcceptance,
+      stagingBackupRestoreAcceptance,
       productionReadiness: productionReadiness.ok ? "pass" : "blocked",
       observabilityConfigured: observability.configured,
       observabilityProvider: observability.effectiveProvider,

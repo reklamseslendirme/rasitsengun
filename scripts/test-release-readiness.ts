@@ -155,6 +155,17 @@ function verifyReleaseGate() {
   check(gate.items.some((item) => item.area === "SaaS" && item.status === "deferred"), "SaaS must remain deferred.");
   check(gate.items.some((item) => item.area === "KVKK" && item.status === "blocked"), "KVKK legal approval must remain blocked.");
   check(gate.items.some((item) => item.area === "Rate limiting" && item.status === "ready_with_configuration"), "Rate limiting must be ready with configuration until real distributed provider smoke passes.");
+
+  const stagingAccepted = createPrivateBetaReleaseGate({
+    ...productionEnv,
+    STAGING_POSTGRES_ACCEPTANCE_PASSED: "true",
+    STAGING_POSTGRES_BACKUP_RESTORE_PASSED: "true"
+  });
+  check(stagingAccepted.items.some((item) => item.area === "Database" && item.status === "pass"), "Accepted staging PostgreSQL must pass its database gate.");
+  check(stagingAccepted.items.some((item) => item.area === "Migrations" && item.status === "pass"), "Accepted staging migrations must pass their gate.");
+  check(stagingAccepted.items.some((item) => item.area === "Backup/restore" && item.status === "pass"), "Accepted staging dump/restore must pass its gate.");
+  check(stagingAccepted.items.some((item) => item.area === "Production database" && item.status === "blocked"), "Production database must remain a separate blocker.");
+  check(stagingAccepted.items.some((item) => item.area === "Production backup/PITR" && item.status === "blocked"), "Production PITR must remain a separate blocker.");
 }
 
 async function verifyProxySecurity() {

@@ -106,6 +106,23 @@ npm run test:postgres:acceptance
 ```
 
 Bu komut gercek staging yerine local disposable PostgreSQL kullanir ve staging remote migration onayinin yerine gecmez.
+
+## Faz 6C-2A-2B Gercek Staging Sonucu
+
+| Kontrol | Sonuc |
+| --- | --- |
+| Kimlik kilidi | Supabase staging project ref/database eslesti; production sinyali yok |
+| Vector | `0.8.2`, `extensions` schema, unqualified type resolution gecti |
+| Migration | `4/4`, failed `0` |
+| Ikinci deploy | No-op |
+| Drift | Yok |
+| Seed | `52` hizmet alani, `81` sehir, reserved `.test`, demo/is verisi `0` |
+| Workflow/concurrency | Transaction, duplicate, FK, unique, audit ve tek-client concurrency gecti |
+| pgvector | Mock insert/read ve index kontrolu gecti; retrieval lexical |
+| Backup/restore | Pre/post dump checksum + PG17 disposable restore + Prisma read gecti |
+| Cleanup | Sentetik kayitlar ve mock embedding `0` |
+
+Tekrar smoke komutu `npm run test:staging:postgres:acceptance` yalniz staging env onay kapilariyla calisir ve sentetik kayitlari `finally` cleanup ile siler.
 # Faz 6C-2D-1 Ek Kabul Kontrolleri
 
 Staging acildiginda mevcut matrisin yanina su kontroller eklenmelidir: security header varligi, CSP minimumlari, HSTS'in yalniz production'da uygulanmasi, staging robots `Disallow: /`, admin/panel/API noindex, private route `no-store`, health endpointlerinde secret sizintisi olmamasi, request ID format dogrulamasi, log redaksiyonu, production API hatasinin stack dondurmemesi ve private beta release gate blokajlarinin dogru raporlanmasi.

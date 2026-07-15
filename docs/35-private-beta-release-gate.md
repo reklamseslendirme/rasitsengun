@@ -2,6 +2,10 @@
 
 Bu belge Faz 6C-2D-1 kapsaminda hazirlanan private beta release gate sozlesmesini tanimlar. Gate hem insan tarafindan okunabilir hem de `lib/config/release-gate.ts` uzerinden makine tarafindan uretilebilir.
 
+## Faz 6C-2A-2B PostgreSQL Guncellemesi
+
+`STAGING_POSTGRES_ACCEPTANCE_PASSED=true` ile Database ve Migrations, `STAGING_POSTGRES_BACKUP_RESTORE_PASSED=true` ile staging Backup/restore satiri `pass` olur. Production database ve production backup/PITR ayri blocked satirlar olarak korunur; staging kaniti production rollout yetkisi vermez.
+
 ## Durumlar
 
 | Durum | Anlam |
@@ -15,8 +19,9 @@ Bu belge Faz 6C-2D-1 kapsaminda hazirlanan private beta release gate sozlesmesin
 
 | Alan | Durum | Not |
 | --- | --- | --- |
-| Database | blocked | Gercek staging PostgreSQL kabul bekliyor |
-| Migrations | blocked | Disposable kabul gecti; staging deploy onayi yok |
+| Database | pass | Supabase staging PostgreSQL 17 kabulu gecti; production DB ayridir |
+| Migrations | pass | 4/4 migration, ikinci no-op ve sifir drift dogrulandi |
+| Production database | blocked | Production project kimligi, migration onayi ve rollback plani yok |
 | Storage | blocked | Private S3/R2 bucket ve download politikasi dogrulanmadi |
 | Mail | blocked | SMTP staging allowlist ve domain kayitlari yok |
 | Auth | pass/warning | Temel RBAC/cookie mevcut; production secret ayrimi zorunlu |
@@ -26,7 +31,8 @@ Bu belge Faz 6C-2D-1 kapsaminda hazirlanan private beta release gate sozlesmesin
 | Error handling | warning | Guvenli hata sayfalari var; observability bekliyor |
 | Logging/redaction | pass | Merkezi redaction helper hazir |
 | Health | pass | Liveness/readiness secret sizintisiz |
-| Backup/restore | warning | Local/disposable kabul var; staging/PITR bekliyor |
+| Backup/restore | pass | Staging pre/post dump ve PG17 disposable restore gecti |
+| Production backup/PITR | blocked | Production retention, encryption, PITR ve restore provasi bekliyor |
 | Monitoring | blocked | Provider ve alarm kurulu degil |
 | Rate limiting | warning | In-memory var; dagitik limiter yok |
 | KVKK | blocked | Hukukcu onayi bekliyor |
@@ -39,7 +45,7 @@ Local testlerin gecmesi blocked alanlari otomatik pass yapmaz.
 
 ## Faz 6C-2D-2 Guncellemesi
 
-Monitoring satiri provider-neutral altyapi tamamlandigi icin `ready_with_configuration` olarak degerlendirilir. External provider ve alert delivery yoksa `pass` sayilmaz. Staging PostgreSQL, storage, mail, KVKK, DNS ve browser/mobile kabul blokajlari devam eder.
+Monitoring satiri provider-neutral altyapi tamamlandigi icin `ready_with_configuration` olarak degerlendirilir. External provider ve alert delivery yoksa `pass` sayilmaz. Production database/PITR, storage, mail, KVKK, DNS ve browser/mobile kabul blokajlari devam eder.
 
 ## Faz 6C-2D-3 Guncellemesi
 

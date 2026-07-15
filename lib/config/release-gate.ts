@@ -28,9 +28,20 @@ export function createPrivateBetaReleaseGate(env: Record<string, string | undefi
   const rateLimit = rateLimitStatus(env);
   const storage = storageRuntimeStatus(env);
   const mail = getMailProviderStatus(env);
+  const stagingPostgresAccepted = env.STAGING_POSTGRES_ACCEPTANCE_PASSED === "true";
+  const stagingBackupRestoreAccepted = stagingPostgresAccepted && env.STAGING_POSTGRES_BACKUP_RESTORE_PASSED === "true";
   const items: ReleaseGateItem[] = [
-    item("Database", env.STAGING_REMOTE_MIGRATION_APPROVED === "true" ? "warning" : "blocked", "Gercek staging PostgreSQL kabulü tamamlanmadan production acilmaz."),
-    item("Migrations", env.STAGING_REMOTE_MIGRATION_APPROVED === "true" ? "warning" : "blocked", "Disposable kabul gecti; gercek staging deploy onayi bekliyor."),
+    item(
+      "Database",
+      stagingPostgresAccepted ? "pass" : env.STAGING_REMOTE_MIGRATION_APPROVED === "true" ? "warning" : "blocked",
+      stagingPostgresAccepted ? "Supabase staging PostgreSQL 17 kabulü gecti; production database ayri kapidir." : "Gercek staging PostgreSQL kabulü tamamlanmadan production acilmaz."
+    ),
+    item(
+      "Migrations",
+      stagingPostgresAccepted ? "pass" : env.STAGING_REMOTE_MIGRATION_APPROVED === "true" ? "warning" : "blocked",
+      stagingPostgresAccepted ? "Dort migration staging'de uygulandi, ikinci deploy no-op ve drift sifirlandi." : "Disposable kabul gecti; gercek staging deploy onayi bekliyor."
+    ),
+    item("Production database", "blocked", "Production PostgreSQL kimligi, backup/PITR ve migration onayi ayri kabul gerektirir."),
     item(
       "Storage",
       storage.disposableAcceptancePassed ? "ready_with_configuration" : env.STORAGE_PROVIDER && env.STORAGE_PROVIDER !== "LOCAL" ? "warning" : "blocked",
@@ -52,7 +63,14 @@ export function createPrivateBetaReleaseGate(env: Record<string, string | undefi
     item("Error handling", "warning", "Genel hata yanitlari sade; kapsamli provider observability bekliyor."),
     item("Logging/redaction", "pass", "Secret, URL credential, e-posta ve telefon redaksiyon helper'i hazir."),
     item("Health", "pass", "Liveness ve redakte readiness endpointleri hazir."),
-    item("Backup/restore", "warning", "Local ve disposable restore kabul gecti; gercek staging/PITR bekliyor."),
+    item(
+      "Backup/restore",
+      stagingBackupRestoreAccepted ? "pass" : "warning",
+      stagingBackupRestoreAccepted
+        ? "Staging pre/post dump, checksum ve disposable PG17 restore kabulü gecti."
+        : "Local ve disposable restore kabul gecti; gercek staging dump/restore kaniti bekliyor."
+    ),
+    item("Production backup/PITR", "blocked", "Production backup retention, encryption, PITR ve restore provasi ayrica tamamlanmali."),
     item("Monitoring", observability.configured ? "ready_with_configuration" : "ready_with_configuration", "Provider-neutral observability ve alarm kurallari hazir; external provider ve alert delivery production oncesi secilmeli."),
     item(
       "Rate limiting",

@@ -72,6 +72,7 @@
     "test:postgres:workflows": "tsx scripts/test-postgres-acceptance.ts workflows",
     "test:postgres:backup-restore": "tsx scripts/test-postgres-acceptance.ts backup-restore",
     "test:postgres:acceptance": "tsx scripts/test-postgres-acceptance.ts acceptance",
+    "test:staging:postgres:acceptance": "node scripts/staging-postgres-acceptance.cjs",
     "db:generate": "node scripts/prisma-generate.cjs",
     "db:migrate": "node --no-warnings scripts/sqlite-migrate.cjs",
     "db:seed": "tsx prisma/seed.ts",
