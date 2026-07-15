@@ -64,6 +64,10 @@ Her request icin guvenli `x-request-id` uretilir veya formatli inbound deger kab
 - CSP nonce/hash gecisi yapilmadi.
 - Harici monitoring provider yok.
 - Dagitik rate limiting yok.
+
+## Faz 6C-2D-3 Güncellemesi
+
+Dağıtık provider henüz bağlanmadı; ancak provider-neutral rate-limit katmanı, policy kataloğu, güvenli key üretimi, client IP doğrulaması ve 429 header sözleşmesi hazırlandı. Internet exposure hâlâ gerçek provider, proxy trust ve staging smoke bekler.
 - Gercek staging/production uzerinde browser header dogrulamasi yapilmadi.
 
 ## Faz 6C-2D-2 Baglantisi

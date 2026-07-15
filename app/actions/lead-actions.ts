@@ -9,10 +9,10 @@ import { db } from "@/lib/db/prisma";
 import { queueEmailEvent } from "@/lib/integrations/email-adapter";
 import { queueWhatsAppLeadNotification } from "@/lib/integrations/whatsapp-adapter";
 import { recordConsent } from "@/lib/security/consent";
-import { checkRateLimit } from "@/lib/security/rate-limit";
 import { sanitizePlainText } from "@/lib/security/sanitize";
 import { writeAuditLog } from "@/lib/security/audit";
 import { isPresentationRequest } from "@/lib/presentation-request";
+import { enforceRateLimit } from "@/lib/rate-limit/limiter";
 import {
   isRecentDuplicateLead,
   normalizeEmail,
@@ -32,7 +32,12 @@ export async function createLeadAction(formData: FormData) {
   const email = normalizeEmail(parsed.data.email);
   if (!phone) redirect("/on-gorusme?error=validation");
 
-  const rate = checkRateLimit(`lead:${phone}`, 5, 10 * 60_000);
+  const rate = await enforceRateLimit({
+    policyId: "lead",
+    route: "/on-gorusme",
+    method: "POST",
+    identity: { phone, email }
+  });
   if (!rate.allowed) {
     redirect("/on-gorusme?error=rate-limit");
   }

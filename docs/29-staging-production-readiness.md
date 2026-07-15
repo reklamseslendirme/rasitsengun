@@ -74,6 +74,10 @@ Disposable kabul detayi: `docs/32-postgresql-migration-kabul-provasi.md`. Gercek
 - Eksikler: merkezi session revocation, MFA, dagitik rate limiting, proxy IP guveni.
 - Endpoint siniflari: login fail-closed ve daha siki; public formlar/IP+email; upload user+IP; AI user/IP; admin mutation user/role; mail test SUPER_ADMIN+rate limit.
 
+## Faz 6C-2D-3 Rate Limit Readiness
+
+Readiness özetine `rateLimitConfigured`, `rateLimitProvider`, `distributedRateLimit` ve `rateLimitDryRun` alanları eklendi. Staging/production'da `memory`, `noop`, boş hash secret, dry-run ve doğrulanmamış proxy trust kabul edilmez. Gerçek distributed provider smoke yapılmadan release gate `pass` sayılmamalıdır.
+
 ## Monitoring ve Backup
 
 - Izlenecekler: uptime, unhandled error, API error rate, login failure, storage/mail failure, backup failure, reconciliation issue, audit anomaly, DB health, slow request, quota, migration state, commit/version.

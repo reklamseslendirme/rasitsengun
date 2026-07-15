@@ -3,12 +3,24 @@ import { auth } from "@/lib/auth/session";
 import { canManageCases } from "@/lib/auth/roles";
 import { db } from "@/lib/db/prisma";
 import { writeAuditLog } from "@/lib/security/audit";
+import { enforceRateLimit } from "@/lib/rate-limit/limiter";
+import { rateLimitExceededResponse } from "@/lib/rate-limit/response";
 
-export async function GET() {
+export async function GET(request: Request) {
   const session = await auth();
   if (!session || !canManageCases(session.role)) {
     return NextResponse.json({ error: "Yetkisiz" }, { status: 401 });
   }
+
+  const rate = await enforceRateLimit({
+    policyId: "lead_export",
+    headers: request.headers,
+    route: "/admin/leads/export",
+    method: "GET",
+    actorId: session.sub,
+    actorRole: session.role
+  });
+  if (!rate.allowed) return rateLimitExceededResponse(rate, "Kısa süre içinde tekrar export alınamaz. Lütfen biraz sonra deneyin.");
 
   const leads = await db.lead.findMany({
     where: session.role === "LAWYER" ? { assignedUserId: session.sub } : {},

@@ -14,7 +14,13 @@ export const securityEventTypes = {
   unauthorizedExport: "export.unauthorized",
   superAdminMutationRejected: "authz.super_admin_mutation.rejected",
   repeatedFormSubmission: "forms.repeated_submission",
-  trustedOriginInvalid: "security.trusted_origin.invalid"
+  trustedOriginInvalid: "security.trusted_origin.invalid",
+  rateLimitExceeded: "rate_limit.exceeded",
+  rateLimitProviderUnavailable: "rate_limit.provider_unavailable",
+  rateLimitFailOpen: "rate_limit.fail_open",
+  rateLimitInvalidClientIp: "rate_limit.invalid_client_ip",
+  rateLimitSuspiciousBurst: "rate_limit.suspicious_burst",
+  rateLimitDryRunExceeded: "rate_limit.dry_run_exceeded"
 } as const;
 
 export const operationEventTypes = {

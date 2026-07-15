@@ -7,6 +7,7 @@ import { queueEmailEvent } from "@/lib/integrations/email-adapter";
 import { sanitizePlainText } from "@/lib/security/sanitize";
 import { writeAuditLog } from "@/lib/security/audit";
 import { isPresentationRequest } from "@/lib/presentation-request";
+import { enforceRateLimit } from "@/lib/rate-limit/limiter";
 
 export async function createContactMessageAction(formData: FormData) {
   if (await isPresentationRequest()) redirect("/iletisim?error=presentation");
@@ -15,6 +16,14 @@ export async function createContactMessageAction(formData: FormData) {
   if (!parsed.success) {
     redirect("/iletisim?error=validation");
   }
+
+  const rate = await enforceRateLimit({
+    policyId: "contact_form",
+    route: "/iletisim",
+    method: "POST",
+    identity: { email: parsed.data.email, phone: parsed.data.phone, subject: parsed.data.subject }
+  });
+  if (!rate.allowed) redirect("/iletisim?error=rate-limit");
 
   const message = await db.contactMessage.create({
     data: {

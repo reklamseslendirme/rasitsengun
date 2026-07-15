@@ -9,7 +9,9 @@ import { setSessionCookie } from "@/lib/auth/session";
 import { canAccessAdmin } from "@/lib/auth/roles";
 import { isPathWithin, safeInternalRedirectPath } from "@/lib/auth/redirects";
 import { writeAuditLog } from "@/lib/security/audit";
-import { checkRateLimit } from "@/lib/security/rate-limit";
+import { enforceRateLimit } from "@/lib/rate-limit/limiter";
+import { securityEventTypes } from "@/lib/observability/events";
+import { captureEvent } from "@/lib/observability/reporter";
 
 const loginSchema = z.object({
   email: z.string().email(),
@@ -30,9 +32,26 @@ export async function loginAction(formData: FormData) {
   }
 
   const headerStore = await headers();
-  const ip = headerStore.get("x-forwarded-for")?.split(",")[0]?.trim() || headerStore.get("x-real-ip") || "unknown";
-  const rate = checkRateLimit(`login:${ip}:${parsed.data.email.toLowerCase()}`, 8, 10 * 60_000);
-  if (!rate.allowed) redirect(loginErrorPath(parsed.data.next));
+  const rate = await enforceRateLimit({
+    policyId: "login",
+    headers: headerStore,
+    route: "/giris",
+    method: "POST",
+    identity: { login: parsed.data.email }
+  });
+  if (!rate.allowed) {
+    await captureEvent({
+      eventType: securityEventTypes.loginRateLimited,
+      category: "authentication",
+      severity: "warning",
+      route: "/giris",
+      method: "POST",
+      statusCode: 303,
+      outcome: "rejected",
+      metadata: { reason: "rate_limit", policyId: rate.policyId, retryAfterSeconds: rate.retryAfterSeconds }
+    });
+    redirect(loginErrorPath(parsed.data.next));
+  }
 
   const user = await db.user.findUnique({
     where: { email: parsed.data.email }

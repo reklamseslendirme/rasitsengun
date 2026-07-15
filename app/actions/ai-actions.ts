@@ -10,7 +10,7 @@ import { trackConversionEvent } from "@/lib/analytics/conversion";
 import { db } from "@/lib/db/prisma";
 import { isPresentationModeEnabledForHost } from "@/lib/presentation-mode";
 import { sanitizePlainText } from "@/lib/security/sanitize";
-import { checkRateLimit } from "@/lib/security/rate-limit";
+import { enforceRateLimit } from "@/lib/rate-limit/limiter";
 
 const aiRequestSchema = z.object({
   category: z.string().min(2).max(120),
@@ -29,7 +29,14 @@ export async function submitAIAssistantAction(input: z.infer<typeof aiRequestSch
     };
   }
 
-  const rate = checkRateLimit(`ai:${parsed.data.category}`, 12, 60_000);
+  const headerStore = await headers();
+  const rate = await enforceRateLimit({
+    policyId: "ai_assistant",
+    headers: headerStore,
+    route: "/ai-asistan",
+    method: "POST",
+    identity: { category: parsed.data.category, sourcePath: parsed.data.sourcePath }
+  });
   if (!rate.allowed) {
     return {
       ok: false,
@@ -41,7 +48,6 @@ export async function submitAIAssistantAction(input: z.infer<typeof aiRequestSch
   const userMessage = sanitizePlainText(parsed.data.message, 3000);
   const sourcePath = parsed.data.sourcePath ? sanitizePlainText(parsed.data.sourcePath, 240) : null;
   const qualification = qualifyLead({ category, message: userMessage });
-  const headerStore = await headers();
   const response = await generateGroundedAssistantReply({
     category,
     message: userMessage,

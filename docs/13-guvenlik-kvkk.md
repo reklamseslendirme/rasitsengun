@@ -39,6 +39,10 @@ KVKK/çerez/kullanım metinleri hukukçu tarafından onaylanmalı, saklama/imha 
 Production environment artık statik readiness testiyle değerlendirilir. Test; production'da presentation mode, SQLite, local storage, mock mail, default auth secret, HTTP canonical URL, public env secret sızıntısı, public bucket işareti, debug log seviyesi ve readiness onayı olmayan `hybrid_active` kullanımını fail-closed kabul eder.
 
 Kalan production güvenlik işleri: dağıtık rate limiting, malware taraması, merkezi session revocation/MFA değerlendirmesi, immutable audit/alerting, private bucket signed/proxy download doğrulaması, KVKK saklama-imha kararları ve alt işleyen onaylarıdır.
+
+## Faz 6C-2D-3 Rate Limit Notu
+
+Provider-neutral rate-limit katmanı, HMAC tabanlı güvenli key üretimi, client IP/proxy trust sözleşmesi ve merkezi policy kataloğu eklendi. Local/test memory provider production dağıtık koruma yerine geçmez; gerçek provider, KVKK alt işleyen değerlendirmesi ve staging smoke ayrı fazda tamamlanmalıdır.
 # Faz 6C-2D-1 Internet Exposure Katmani
 
 Merkezi guvenlik basliklari `proxy.ts` uzerinden eklenir: `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`, `X-Frame-Options`, `Cross-Origin-Opener-Policy`, `Cross-Origin-Resource-Policy`, CSP ve production-only HSTS. Admin, panel, auth, API, upload, download, export ve health rotalari `no-store`; admin/panel/API rotalari `X-Robots-Tag: noindex, nofollow, noarchive` davranir.

@@ -6,9 +6,10 @@ import { canAccessAdmin } from "@/lib/auth/roles";
 import { legacySessionCookieNames, sessionCookieName, signSession } from "@/lib/auth/session";
 import { writeAuditLog } from "@/lib/security/audit";
 import { isPathWithin, safeInternalRedirectPath } from "@/lib/auth/redirects";
-import { checkRateLimit } from "@/lib/security/rate-limit";
 import { securityEventTypes } from "@/lib/observability/events";
 import { captureEvent } from "@/lib/observability/reporter";
+import { enforceRateLimit } from "@/lib/rate-limit/limiter";
+import { rateLimitExceededResponse } from "@/lib/rate-limit/response";
 
 const loginSchema = z.object({
   email: z.string().email(),
@@ -29,8 +30,13 @@ export async function POST(request: NextRequest) {
     return redirectToLogin(request, String(formData.get("next") ?? ""));
   }
 
-  const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || request.headers.get("x-real-ip") || request.nextUrl.hostname;
-  const rate = checkRateLimit(`login:${ip}:${parsed.data.email.toLowerCase()}`, 8, 10 * 60_000);
+  const rate = await enforceRateLimit({
+    policyId: "login",
+    headers: request.headers,
+    route: "/api/login",
+    method: request.method,
+    identity: { login: parsed.data.email }
+  });
   if (!rate.allowed) {
     await captureEvent({
       eventType: securityEventTypes.loginRateLimited,
@@ -38,11 +44,11 @@ export async function POST(request: NextRequest) {
       severity: "warning",
       route: "/api/login",
       method: request.method,
-      statusCode: 303,
+      statusCode: 429,
       outcome: "rejected",
-      metadata: { reason: "rate_limit", email: parsed.data.email, ip }
+      metadata: { reason: "rate_limit", policyId: rate.policyId, retryAfterSeconds: rate.retryAfterSeconds }
     });
-    return redirectToLogin(request, parsed.data.next);
+    return rateLimitExceededResponse(rate, "Çok fazla giriş denemesi yapıldı. Lütfen biraz sonra tekrar deneyin.");
   }
 
   const user = await db.user.findUnique({ where: { email: parsed.data.email } });

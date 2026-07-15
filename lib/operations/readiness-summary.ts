@@ -3,10 +3,12 @@ import { evaluateProductionReadiness, inspectPostgresMigrationPreflight } from "
 import { alertRules } from "@/lib/observability/alert-rules";
 import { observabilityStatus } from "@/lib/observability/providers";
 import { releaseInfo } from "@/lib/observability/release";
+import { rateLimitStatus } from "@/lib/rate-limit/provider";
 
 export function createReadinessSummary(env: Record<string, string | undefined> = process.env) {
   const productionReadiness = evaluateProductionReadiness(env);
   const observability = observabilityStatus(env);
+  const rateLimit = rateLimitStatus(env);
   const release = releaseInfo(env);
   const migration = inspectPostgresMigrationPreflight({
     databaseUrl: env.DATABASE_URL,
@@ -30,6 +32,10 @@ export function createReadinessSummary(env: Record<string, string | undefined> =
       productionReadiness: productionReadiness.ok ? "pass" : "blocked",
       observabilityConfigured: observability.configured,
       observabilityProvider: observability.effectiveProvider,
+      rateLimitConfigured: rateLimit.configured,
+      rateLimitProvider: rateLimit.effectiveProvider,
+      distributedRateLimit: rateLimit.distributed,
+      rateLimitDryRun: rateLimit.dryRun,
       alertRulesLoaded: alertRules.length,
       releaseKnown: !release.release.endsWith("+unknown")
     },

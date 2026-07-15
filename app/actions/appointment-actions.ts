@@ -7,10 +7,10 @@ import { trackConversionEvent } from "@/lib/analytics/conversion";
 import { db } from "@/lib/db/prisma";
 import { queueEmailEvent } from "@/lib/integrations/email-adapter";
 import { recordConsent } from "@/lib/security/consent";
-import { checkRateLimit } from "@/lib/security/rate-limit";
 import { sanitizePlainText } from "@/lib/security/sanitize";
 import { writeAuditLog } from "@/lib/security/audit";
 import { isPresentationRequest } from "@/lib/presentation-request";
+import { enforceRateLimit } from "@/lib/rate-limit/limiter";
 import {
   assertFutureAppointment,
   isRecentDuplicateAppointment,
@@ -36,7 +36,12 @@ export async function createAppointmentAction(formData: FormData) {
     redirect("/randevu?error=validation");
   }
 
-  const rate = checkRateLimit(`appointment:${phone}`, 5, 10 * 60_000);
+  const rate = await enforceRateLimit({
+    policyId: "appointment",
+    route: "/randevu",
+    method: "POST",
+    identity: { phone, email }
+  });
   if (!rate.allowed) {
     redirect("/randevu?error=rate-limit");
   }

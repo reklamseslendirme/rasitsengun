@@ -33,6 +33,10 @@ const productionEnv = {
   SMTP_PORT: "587",
   SMTP_SECURE: "false",
   MAIL_FROM_ADDRESS: "info@rasitsengun.av.tr",
+  RATE_LIMIT_PROVIDER: "distributed_pending",
+  RATE_LIMIT_HASH_SECRET: "rate-limit-production-secret-2026",
+  RATE_LIMIT_TRUST_PROXY: "true",
+  RATE_LIMIT_DRY_RUN: "false",
   SEMANTIC_RETRIEVAL_ENABLED: "false",
   RETRIEVAL_MODE: "lexical"
 } satisfies Record<string, string>;
@@ -147,6 +151,7 @@ function verifyReleaseGate() {
   check(gate.items.some((item) => item.area === "Database" && item.status === "blocked"), "Staging PostgreSQL gap must remain blocked.");
   check(gate.items.some((item) => item.area === "SaaS" && item.status === "deferred"), "SaaS must remain deferred.");
   check(gate.items.some((item) => item.area === "KVKK" && item.status === "blocked"), "KVKK legal approval must remain blocked.");
+  check(gate.items.some((item) => item.area === "Rate limiting" && item.status === "ready_with_configuration"), "Rate limiting must be ready with configuration until real distributed provider smoke passes.");
 }
 
 async function verifyProxySecurity() {

@@ -15,6 +15,10 @@ Bu sozlesme `.env.example` ve `lib/config/production-readiness.ts` ile uyumlu st
 | Seed | `SEED_PROFILE`, `SEED_DEMO_DATA`, `ADMIN_EMAIL`, `ADMIN_PASSWORD` | Staging seed icin kosullu | Password evet | Hayir | Staging profili demo verisini kapatir | Evet |
 | Operasyon | backup root, monitoring provider envleri, rate limit provider envleri | Provider secimine bagli | Kosullu | Hayir | Provider yoksa local/manuel gorunurluk | Evet |
 
+## Rate Limit Env Alanları
+
+`RATE_LIMIT_PROVIDER`, `RATE_LIMIT_PREFIX`, `RATE_LIMIT_HASH_SECRET`, `RATE_LIMIT_TRUST_PROXY` ve `RATE_LIMIT_DRY_RUN` server-side alanlardır. `RATE_LIMIT_HASH_SECRET` production'da boş bırakılamaz ve public env olarak tanımlanamaz. `RATE_LIMIT_TRUST_PROXY` yalnız doğrulanmış reverse proxy/serverless sözleşmesiyle açılmalıdır.
+
 ## Fail-Closed Kurallari
 
 `npm run test:production-readiness` asagidaki durumlari reddeder:

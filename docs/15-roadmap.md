@@ -65,6 +65,10 @@ Server-side session yeniden doğrulaması, merkezi client guard, müvekkil nesne
 
 Güvenlik regression seti local SQLite üzerinde 29 auth/ownership ve 13 storage senaryosunu kapsar. Bu faz schema veya migration değiştirmedi. Sıradaki güvenli güvenlik fazı 6C'dir: private production bucket/signed URL, dağıtık rate limiting, malware taraması, audit/alert monitoring, MFA değerlendirmesi ve browser E2E saldırı senaryoları.
 
+## Faz 6C-2D-3 Güncellemesi
+
+Dağıtık rate-limit için provider-neutral altyapı tamamlandı: memory local/test provider, unconfigured production placeholder, güvenli key üretimi, client IP sözleşmesi, policy kataloğu, observability eventleri ve abuse runbook hazırlandı. Sıradaki güvenli adım gerçek dağıtık provider seçimi ve staging smoke doğrulamasıdır; bu adım migration gerektirmez fakat provider/KVKK/onay gerektirir.
+
 ## 12. Faz 6B-2 Kritik İş Akışları ve Veri Bütünlüğü
 
 Lead -> client/appointment/case dönüşümleri transaction ve idempotent tekrar davranışıyla sağlamlaştırıldı. Public form duplicate azaltma, iletişim normalizasyonu, case/client ilişki kontrolü, randevu slot çakışması, görev/duruşma terminal durumları, kapalı case yazma engeli, notification ownership ve upload storage compensation eklendi.

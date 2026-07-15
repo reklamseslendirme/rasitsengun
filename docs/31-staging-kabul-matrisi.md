@@ -1,5 +1,13 @@
 # Staging Kabul Matrisi
 
+## Rate Limit Kabul Ekleri
+
+- `npm run test:rate-limit`
+- `npm run test:rate-limit:integration`
+- `npm run ops:rate-limit:check`
+
+Staging'de gerçek provider seçilmeden memory/noop geçerli kabul edilmez. Proxy zinciri, hash secret, fail-open/fail-closed davranışı ve 429 headerları staging smoke sırasında doğrulanmalıdır.
+
 Bu matris staging ortami hazir oldugunda calistirilacak kabul testlerini tanimlar. Faz 6C-1 kapsaminda bu testler remote ortama baglanmadan sadece planlandi.
 
 ## Database

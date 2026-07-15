@@ -137,6 +137,10 @@ En güvenli rollback retrieval modunu `lexical` yapmak ve embedding kayıtların
 
 Internet exposure icin security headers, CSP, request ID, redaction, health ve release gate hazirlandi. Kalan P0/P1 blokajlar: gercek staging PostgreSQL kabulunun yapilmamasi, private storage bucket dogrulamasi, SMTP allowlist/domain kayitlari, monitoring provider eksikligi, dagitik rate limiting, KVKK hukukcu onayi, DNS/HTTPS redirect karari ve manuel browser/mobile kabul testlerinin henuz uygulanmamasi.
 
+## Faz 6C-2D-3 Rate Limit Teknik Borcu
+
+Merkezi rate-limit sözleşmesi hazırdır; ancak production için gerçek dağıtık provider henüz seçilmedi. Memory provider serverless/çoklu instance ortamında tutarlı değildir. Production öncesi provider atomik increment/TTL, quota, AB/Türkiye veri bölgesi, monitoring, failover ve KVKK alt işleyen değerlendirmesi tamamlanmalıdır.
+
 `style-src 'unsafe-inline'` Next/Tailwind uyumu icin gecici CSP istisnasidir; nonce/hash gecisi teknik borc olarak kalir. Local testlerin gecmesi storage/mail/monitoring/KVKK blokajlarini production-ready yapmaz.
 
 # Faz 6C-2D-2 Guncel Risk Notu

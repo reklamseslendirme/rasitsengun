@@ -40,3 +40,7 @@ Local testlerin gecmesi blocked alanlari otomatik pass yapmaz.
 ## Faz 6C-2D-2 Guncellemesi
 
 Monitoring satiri provider-neutral altyapi tamamlandigi icin `ready_with_configuration` olarak degerlendirilir. External provider ve alert delivery yoksa `pass` sayilmaz. Staging PostgreSQL, storage, mail, KVKK, DNS ve browser/mobile kabul blokajlari devam eder.
+
+## Faz 6C-2D-3 Guncellemesi
+
+Rate limiting satiri provider-neutral altyapi tamamlandigi icin `ready_with_configuration` olarak degerlendirilir. Memory/noop provider production icin `pass` sayilmaz. Gercek distributed provider, hash secret, proxy trust ve provider smoke tamamlanmadan private beta/production gecisi onaylanmaz.

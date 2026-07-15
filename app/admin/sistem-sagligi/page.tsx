@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import Link from "next/link";
-import { Activity, CircleAlert, CircleCheck, Database, Eye, FileWarning, FileX, FolderSearch, HardDrive, RotateCcw } from "lucide-react";
+import { Activity, CircleAlert, CircleCheck, Database, Eye, FileWarning, FileX, FolderSearch, HardDrive, RotateCcw, ShieldCheck } from "lucide-react";
 import { testMailProviderConnectionAction } from "@/app/actions/mail-actions";
 import { createSystemHealthCheckAction } from "@/app/actions/priority4-actions";
 import { auth } from "@/lib/auth/session";
@@ -47,6 +47,7 @@ export default async function SystemHealthAdminPage({ searchParams }: PageProps)
   const pathRepair = byId.get("storage_path_repair");
   const missingRemediation = byId.get("missing_documents_remediation");
   const observability = byId.get("observability");
+  const rateLimit = byId.get("rate_limit");
 
   return (
     <div className="space-y-6">
@@ -74,6 +75,23 @@ export default async function SystemHealthAdminPage({ searchParams }: PageProps)
               Dry-run sonucu sistem kontrollerinde
             </Link>
             <span>Runbook: <code>docs/37-monitoring-ve-incident-response.md</code></span>
+          </div>
+        </FormCard>
+      </div>
+
+      <div className="grid gap-4 lg:grid-cols-[1fr_2fr]">
+        <DashboardCard title="Rate limiting" value={statusLabel(rateLimit?.status)} icon={ShieldCheck} />
+        <FormCard title="Rate limiting" description="Provider-neutral abuse koruması durumu. Ham IP, e-posta, telefon veya rate-limit key gösterilmez.">
+          <div className="grid gap-3 text-sm text-muted-foreground md:grid-cols-3">
+            <p>Provider: <strong className="text-foreground">{String(rateLimit?.metric?.provider ?? "memory")}</strong></p>
+            <p>Policy sayısı: <strong className="text-foreground">{String(rateLimit?.metric?.policyCount ?? 0)}</strong></p>
+            <p>Dağıtık: <strong className="text-foreground">{rateLimit?.metric?.distributed ? "evet" : "hayır"}</strong></p>
+            <p>Dry-run: <strong className="text-foreground">{rateLimit?.metric?.dryRun ? "aktif" : "kapalı"}</strong></p>
+            <p>Proxy trust: <strong className="text-foreground">{rateLimit?.metric?.trustProxy ? "aktif" : "kapalı"}</strong></p>
+            <p>Production hazırlık: <strong className="text-foreground">{rateLimit?.metric?.productionReady ? "hazır" : "yapılandırma gerekli"}</strong></p>
+          </div>
+          <div className="mt-4 text-sm text-muted-foreground">
+            Runbook: <code>docs/41-rate-limit-ve-abuse-response.md</code>
           </div>
         </FormCard>
       </div>

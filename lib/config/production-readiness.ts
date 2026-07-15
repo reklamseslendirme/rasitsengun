@@ -57,6 +57,22 @@ export function evaluateProductionReadiness(env: Record<string, string | undefin
     issues.push(error("mock_mail_production", "Production MAIL_PROVIDER must not be MOCK."));
   }
 
+  if (production && ["MEMORY", "NOOP", "UNCONFIGURED"].includes(provider(env.RATE_LIMIT_PROVIDER, "MEMORY"))) {
+    issues.push(error("rate_limit_provider_not_distributed", "Production RATE_LIMIT_PROVIDER must use a distributed provider, not MEMORY/NOOP."));
+  }
+
+  if (production && !env.RATE_LIMIT_HASH_SECRET?.trim()) {
+    issues.push(error("rate_limit_hash_secret_missing", "Production RATE_LIMIT_HASH_SECRET must be set."));
+  }
+
+  if (production && truthy(env.RATE_LIMIT_DRY_RUN)) {
+    issues.push(error("rate_limit_dry_run_production", "Production RATE_LIMIT_DRY_RUN must be false."));
+  }
+
+  if (production && !truthy(env.RATE_LIMIT_TRUST_PROXY)) {
+    issues.push(error("rate_limit_proxy_contract_missing", "Production client IP trust contract must be explicit."));
+  }
+
   if (production && truthy(env.S3_BUCKET_PUBLIC)) {
     issues.push(error("public_bucket_production", "Production bucket must remain private; S3_BUCKET_PUBLIC must be false."));
   }

@@ -36,6 +36,10 @@ Bu belge Faz 6C-2D-2 icin provider baglamadan hazirlanan teknik incident respons
 - Tespit: `auth.login.failed`, `auth.login.rate_limited`.
 - Ilk 15 dakika: kaynak IP pattern, hedef hesap, rate-limit durumu.
 - Kapatmadan once: tum login'i kapatma yerine rate limit/koruma arttirma dusunulur.
+
+## Rate Limit Eventleri
+
+Yeni güvenlik eventleri: `rate_limit.exceeded`, `rate_limit.provider_unavailable`, `rate_limit.fail_open`, `rate_limit.invalid_client_ip`, `rate_limit.suspicious_burst`, `rate_limit.dry_run_exceeded`. İncelemede ham IP, e-posta, telefon veya key aranmaz; `policyId`, route, actor role, provider ve retry-after alanları kullanılır.
 - Loglar: request ID, route, actor role yoksa anonim, maskeli email.
 - Rotate: hedef hesap ele gecmis supheliyse sifre ve session secret degerlendirilir.
 - Kapanis: login test, auth regression, audit kontrolu.

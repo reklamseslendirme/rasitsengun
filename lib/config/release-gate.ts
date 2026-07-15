@@ -1,6 +1,7 @@
 import { classifyRuntimeEnvironment } from "@/lib/config/runtime-environment";
 import { evaluateProductionReadiness } from "@/lib/config/production-readiness";
 import { observabilityStatus } from "@/lib/observability/providers";
+import { rateLimitStatus } from "@/lib/rate-limit/provider";
 import { buildContentSecurityPolicy } from "@/lib/security/headers";
 
 export type ReleaseGateStatus = "pass" | "ready_with_configuration" | "warning" | "blocked" | "deferred";
@@ -22,6 +23,7 @@ export function createPrivateBetaReleaseGate(env: Record<string, string | undefi
   const environment = classifyRuntimeEnvironment(env);
   const csp = buildContentSecurityPolicy(environment);
   const observability = observabilityStatus(env);
+  const rateLimit = rateLimitStatus(env);
   const items: ReleaseGateItem[] = [
     item("Database", env.STAGING_REMOTE_MIGRATION_APPROVED === "true" ? "warning" : "blocked", "Gercek staging PostgreSQL kabulü tamamlanmadan production acilmaz."),
     item("Migrations", env.STAGING_REMOTE_MIGRATION_APPROVED === "true" ? "warning" : "blocked", "Disposable kabul gecti; gercek staging deploy onayi bekliyor."),
@@ -36,7 +38,13 @@ export function createPrivateBetaReleaseGate(env: Record<string, string | undefi
     item("Health", "pass", "Liveness ve redakte readiness endpointleri hazir."),
     item("Backup/restore", "warning", "Local ve disposable restore kabul gecti; gercek staging/PITR bekliyor."),
     item("Monitoring", observability.configured ? "ready_with_configuration" : "ready_with_configuration", "Provider-neutral observability ve alarm kurallari hazir; external provider ve alert delivery production oncesi secilmeli."),
-    item("Rate limiting", "warning", "In-memory limiter mevcut; multi-instance dagitik limiter production borcu."),
+    item(
+      "Rate limiting",
+      rateLimit.productionReady ? "pass" : "ready_with_configuration",
+      rateLimit.productionReady
+        ? "Provider-neutral dagitik rate-limit sozlesmesi production icin yapilandirilmis gorunuyor."
+        : "Provider-neutral rate-limit altyapisi hazir; gercek dagitik provider, hash secret ve proxy sozlesmesi production oncesi dogrulanmali."
+    ),
     item("KVKK", "blocked", "Aydinlatma, saklama/imha ve alt isleyen hukukcu onayi bekliyor."),
     item("AI", env.AI_PROVIDER && env.AI_PROVIDER !== "mock" ? "warning" : "warning", "Grounded akış mevcut; production provider ve kalite kabulü bekliyor."),
     item("Mobile/browser acceptance", "warning", "Manuel cihaz matrisi hazirlanmali ve staging'de uygulanmali."),

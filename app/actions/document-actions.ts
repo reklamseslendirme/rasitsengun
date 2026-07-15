@@ -13,6 +13,7 @@ import { writeAuditLog } from "@/lib/security/audit";
 import { sanitizePlainText } from "@/lib/security/sanitize";
 import { isPresentationRequest } from "@/lib/presentation-request";
 import { persistUploadedFile } from "@/lib/storage/compensation";
+import { enforceRateLimit } from "@/lib/rate-limit/limiter";
 
 export async function uploadDocumentAction(formData: FormData) {
   if (await isPresentationRequest()) redirect("/belge-yukle?error=presentation");
@@ -22,6 +23,14 @@ export async function uploadDocumentAction(formData: FormData) {
   if (!parsed.success || !(file instanceof File) || file.size === 0) {
     redirect("/belge-yukle?error=validation");
   }
+
+  const rate = await enforceRateLimit({
+    policyId: "document_upload",
+    route: "/belge-yukle",
+    method: "POST",
+    identity: { documentType: parsed.data.documentType, mimeType: file.type, sizeBucket: Math.ceil(file.size / 1024 / 1024) }
+  });
+  if (!rate.allowed) redirect("/belge-yukle?error=rate-limit");
 
   try {
     const document = await persistUploadedFile({

@@ -66,6 +66,14 @@ Internet exposure icin statik guvenlik katmani hazirdir; ancak gercek staging Po
 - [37 - Monitoring ve Incident Response](./37-monitoring-ve-incident-response.md): provider-neutral monitoring ve teknik incident response runbook.
 - [38 - Observability Event Sozlesmesi](./38-observability-event-sozlesmesi.md): event alanlari, kategoriler, redaction ve provider sozlesmesi.
 - [39 - Monitoring Provider Secim Matrisi](./39-monitoring-provider-secim-matrisi.md): gelecek monitoring saglayicisi icin degerlendirme kriterleri.
+
+# Faz 6C-2D-3 Ek Belgeler
+
+- [40 - Distributed Rate Limit Provider Secim Matrisi](./40-distributed-rate-limit-provider-secim-matrisi.md): gercek dagitik rate-limit provider secimi icin kriterler.
+- [41 - Rate Limit ve Abuse Response](./41-rate-limit-ve-abuse-response.md): brute-force, form spam, AI maliyet, upload, export ve provider outage runbook'u.
+- [42 - Rate Limit Policy Sozlesmesi](./42-rate-limit-policy-sozlesmesi.md): merkezi policy katalogu, fail mode ve guvenli key sozlesmesi.
+
+Rate-limit altyapisi provider-neutral olarak hazirdir. Local/test memory provider production icin yeterli sayilmaz; dagitik provider, hash secret ve proxy trust sozlesmesi staging/production oncesi dogrulanmalidir.
 # Faz 6C-2D-1 Ek Belgeler
 
 - [34 - Internete Acilma Guvenlik Katmani](./34-internete-acilma-guvenlik-katmani.md): merkezi security headers, CSP, request ID, health/readiness, robots ve release preflight davranisi.

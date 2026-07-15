@@ -4,9 +4,9 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { auth } from "@/lib/auth/session";
 import { createMailProvider, getMailProviderStatus } from "@/lib/mail/provider";
-import { checkRateLimit } from "@/lib/security/rate-limit";
 import { writeAuditLog } from "@/lib/security/audit";
 import { isPresentationRequest } from "@/lib/presentation-request";
+import { enforceRateLimit } from "@/lib/rate-limit/limiter";
 
 export async function testMailProviderConnectionAction() {
   const session = await auth();
@@ -14,7 +14,13 @@ export async function testMailProviderConnectionAction() {
   if (session.role !== "SUPER_ADMIN") redirect("/admin/sistem-sagligi?error=forbidden");
   if (await isPresentationRequest()) redirect("/admin/sistem-sagligi?success=mail_mock");
 
-  const rate = checkRateLimit(`mail-provider-test:${session.sub}`, 2, 60_000);
+  const rate = await enforceRateLimit({
+    policyId: "mail_test",
+    route: "/admin/sistem-sagligi",
+    method: "POST",
+    actorId: session.sub,
+    actorRole: session.role
+  });
   if (!rate.allowed) redirect("/admin/sistem-sagligi?error=rate-limit");
 
   const status = getMailProviderStatus();

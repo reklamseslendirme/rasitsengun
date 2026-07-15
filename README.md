@@ -20,6 +20,9 @@ Uygulama varsayılan olarak `http://localhost:3000` adresinde çalışır. Produ
 - `npm run test:rag-quality`: Sentetik fixture corpus ile RAG retrieval kalite metriklerini ve regresyon kapılarını çalıştırır; gerçek DB, OpenAI veya network çağrısı yapmaz.
 - `npm run test:ai-rag`: Grounded AI akışı için provider çağırmadan hedefli güvenlik, kaynak ve CTA testlerini çalıştırır.
 - `npm run test:production-readiness`: Staging/production env sözleşmesini statik olarak doğrular; remote DB, SMTP, S3/R2, OpenAI veya Vercel bağlantısı yapmaz.
+- `npm run test:rate-limit`: Provider-neutral rate-limit memory provider, HMAC key, client IP ve policy katalog testlerini remote servis kullanmadan çalıştırır.
+- `npm run test:rate-limit:integration`: 429/header, provider outage fail mode, dry-run ve observability redaction davranışını doğrular.
+- `npm run ops:rate-limit:check`: Rate-limit provider/env kararını secret veya key yazdırmadan raporlar; remote bağlantı yapmaz.
 - `npm run test:routes:presentation`: Local SQLite ve geçici `127.0.0.1:3011` sunucusuyla temel public, admin ve panel rotalarını doğrular; test sonunda yalnız kendi açtığı sunucuyu kapatır.
 - `npm run test:presentation-mode`: Presentation bypass'ın yalnız local hostlarda çalıştığını ve managed/production ortamlarda kapalı kaldığını doğrular.
 - `npm run test:auth-roles`: Admin ve müvekkil presentation kimliklerinin rol ve veri kapsamını doğrular.
@@ -61,6 +64,8 @@ Local kabul kapsamı ve manuel sunum kontrol listesi için [docs/22-local-kabul-
 - `AUTH_SECRET`: JWT oturum imzalama anahtarı. Production ortamında uzun ve rastgele olmalıdır.
 - `NEXT_PUBLIC_SITE_URL`: Canonical, sitemap, OpenGraph ve schema URL’leri için site URL’si. Production: `https://rasitsengun.av.tr`.
 - `PRESENTATION_MODE`: Yalnız local sunum için kullanılabilir; production ve staging readiness bunu reddeder.
+- `RATE_LIMIT_PROVIDER`: Varsayılan `memory`. Local/test içindir; staging/production için gerçek dağıtık provider ayrı fazda seçilmelidir.
+- `RATE_LIMIT_PREFIX`, `RATE_LIMIT_HASH_SECRET`, `RATE_LIMIT_TRUST_PROXY`, `RATE_LIMIT_DRY_RUN`: Rate-limit namespace, HMAC secret, proxy trust ve dry-run sözleşmesi. Secret client tarafına çıkarılmaz.
 - `LOG_LEVEL`: Production'da `debug` veya `trace` kullanılmamalıdır.
 - `MAX_UPLOAD_SIZE_MB`: Dosya yükleme üst limiti.
 - `AI_PROVIDER`: Şimdilik `mock`.
@@ -107,6 +112,7 @@ Production öncesinde bu kullanıcı ve şifre değiştirilmelidir.
 - `lib/storage`: Local storage provider ve S3/R2/MinIO için adapter arayüzü.
 - `lib/validations`: Zod form doğrulamaları.
 - `lib/security`: Rate limit, audit log, consent log ve sanitization yardımcıları.
+- `lib/rate-limit`: Provider-neutral rate-limit provider, güvenli HMAC key, client IP ve policy katalog katmanı.
 - `config`: Site, i18n, navigation, hizmet alanları ve seed içerikleri.
 
 ## Hukuki ve Etik Notlar

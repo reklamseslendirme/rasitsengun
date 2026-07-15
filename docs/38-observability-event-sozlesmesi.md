@@ -31,3 +31,7 @@ Basarili health requestleri event uretmez. Critical/error eventler sampling ile 
 ## Alert Rules
 
 Alarm kurallari threshold, zaman penceresi, severity, event type, aksiyon ve runbook referansi tasir. Dry-run evaluator gercek bildirim gondermez.
+
+## Rate Limit Event Metadata
+
+Rate-limit eventleri `policyId`, route pattern, environment, provider, actor role, retry-after ve outcome taşıyabilir. Ham IP, e-posta, telefon, belge ID'si, session token, rate-limit key veya form içeriği metadata'ya yazılmaz.

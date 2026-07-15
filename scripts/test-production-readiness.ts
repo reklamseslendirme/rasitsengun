@@ -24,6 +24,10 @@ const productionBase = {
   SMTP_USER: "mailer",
   SMTP_PASSWORD: "secret",
   MAIL_FROM_ADDRESS: "info@rasitsengun.av.tr",
+  RATE_LIMIT_PROVIDER: "distributed_pending",
+  RATE_LIMIT_HASH_SECRET: "rate-limit-production-secret-2026",
+  RATE_LIMIT_TRUST_PROXY: "true",
+  RATE_LIMIT_DRY_RUN: "false",
   SEMANTIC_RETRIEVAL_ENABLED: "false",
   RETRIEVAL_MODE: "lexical",
   LOG_LEVEL: "info"
@@ -42,6 +46,10 @@ expectError("default_auth_secret", { ...productionBase, AUTH_SECRET: "change-thi
 expectError("canonical_https_required", { ...productionBase, NEXT_PUBLIC_SITE_URL: "http://rasitsengun.av.tr" });
 expectError("public_secret_env", { ...productionBase, NEXT_PUBLIC_SECRET_KEY: "leak" });
 expectError("mock_mail_production", { ...productionBase, MAIL_PROVIDER: "MOCK" });
+expectError("rate_limit_provider_not_distributed", { ...productionBase, RATE_LIMIT_PROVIDER: "memory" });
+expectError("rate_limit_hash_secret_missing", { ...productionBase, RATE_LIMIT_HASH_SECRET: "" });
+expectError("rate_limit_dry_run_production", { ...productionBase, RATE_LIMIT_DRY_RUN: "true" });
+expectError("rate_limit_proxy_contract_missing", { ...productionBase, RATE_LIMIT_TRUST_PROXY: "false" });
 expectError("public_bucket_production", { ...productionBase, S3_BUCKET_PUBLIC: "true" });
 expectError("hybrid_active_without_readiness", {
   ...productionBase,
