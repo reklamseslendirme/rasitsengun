@@ -166,6 +166,24 @@ function verifyReleaseGate() {
   check(stagingAccepted.items.some((item) => item.area === "Backup/restore" && item.status === "pass"), "Accepted staging dump/restore must pass its gate.");
   check(stagingAccepted.items.some((item) => item.area === "Production database" && item.status === "blocked"), "Production database must remain a separate blocker.");
   check(stagingAccepted.items.some((item) => item.area === "Production backup/PITR" && item.status === "blocked"), "Production PITR must remain a separate blocker.");
+
+  const stagingStorageAccepted = createPrivateBetaReleaseGate({
+    ...productionEnv,
+    STORAGE_DISPOSABLE_ACCEPTANCE_PASSED: "true",
+    STAGING_STORAGE_ACCEPTANCE_PASSED: "true"
+  });
+  check(stagingStorageAccepted.items.some((item) => item.area === "Storage" && item.status === "pass"), "Accepted real staging storage must pass its storage gate.");
+  check(stagingStorageAccepted.items.some((item) => item.area === "Production storage" && item.status === "blocked"), "Production storage must remain a separate blocker.");
+  check(stagingStorageAccepted.items.some((item) => item.area === "Storage lifecycle/versioning" && item.status === "blocked"), "Production storage lifecycle must remain blocked.");
+  check(stagingStorageAccepted.items.some((item) => item.area === "Storage backup/export" && item.status === "blocked"), "Production storage backup/export must remain blocked.");
+
+  const staleStorageAcceptance = createPrivateBetaReleaseGate({
+    ...productionEnv,
+    STORAGE_PROVIDER: "LOCAL",
+    STORAGE_DISPOSABLE_ACCEPTANCE_PASSED: "true",
+    STAGING_STORAGE_ACCEPTANCE_PASSED: "true"
+  });
+  check(!staleStorageAcceptance.items.some((item) => item.area === "Storage" && item.status === "pass"), "A stale acceptance flag must not pass LOCAL or misconfigured storage.");
 }
 
 async function verifyProxySecurity() {

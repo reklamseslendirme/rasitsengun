@@ -37,6 +37,7 @@ export function createReadinessSummary(env: Record<string, string | undefined> =
       storageDeleteCapabilityExpected: storage.deleteCapabilityExpected,
       storageReconciliationCapabilityExpected: storage.reconciliationCapabilityExpected,
       storageDisposableAcceptance: storage.disposableAcceptancePassed,
+      stagingStorageAcceptance: storage.stagingAcceptancePassed,
       mailConfigured: mailConfigured(env),
       mailProvider: mail.effectiveProvider,
       mailTlsRequired: mail.mailTlsRequired,

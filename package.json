@@ -32,6 +32,8 @@
     "test:storage:minio:compensation": "tsx scripts/storage-minio-acceptance.ts compensation",
     "test:storage:minio:reconciliation": "tsx scripts/storage-minio-acceptance.ts reconciliation",
     "test:storage:acceptance": "tsx scripts/storage-minio-acceptance.ts acceptance",
+    "test:staging:storage:preflight": "tsx scripts/test-staging-storage-acceptance.ts preflight",
+    "test:staging:storage:acceptance": "tsx scripts/test-staging-storage-acceptance.ts acceptance",
     "ops:storage:check": "tsx scripts/storage-check.ts",
     "test:critical-workflows": "tsx scripts/test-critical-workflows.ts",
     "ops:backup:plan": "tsx scripts/local-backup.ts plan",

@@ -10,7 +10,7 @@ Bu sozlesme `.env.example` ve `lib/config/production-readiness.ts` ile uyumlu st
 | Database | `DATABASE_URL`, `DIRECT_URL` | Production/staging PostgreSQL icin zorunlu | Evet | Hayir | Migration/runtime fail-closed | Evet |
 | Staging DB kabul | `STAGING_EXPECTED_PROVIDER`, `STAGING_EXPECTED_HOST`, `STAGING_EXPECTED_DATABASE`, `STAGING_EXPECTED_PROJECT_REF`, `STAGING_DATABASE_DISPOSABLE_CONFIRMED`, `STAGING_BACKUP_OR_PITR_CONFIRMED`, `STAGING_REMOTE_MIGRATION_APPROVED`, `STAGING_POSTGRES_ACCEPTANCE_PASSED`, `STAGING_POSTGRES_BACKUP_RESTORE_PASSED` | Yalniz staging operasyonu icin | Project ref/host loglanmaz | Hayir | Kimlik veya onay eksikse fail-closed | Operasyon oncesi |
 | Auth | `AUTH_SECRET` | Production/staging zorunlu | Evet | Hayir | Production'da fail-closed | Evet, session etkiler |
-| Storage | `STORAGE_PROVIDER`, `S3_ENDPOINT`, `S3_REGION`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`, `S3_BUCKET_PUBLIC`, `S3_SIGNED_URL_TTL_SECONDS`, `S3_KEY_PREFIX` | Production upload icin zorunlu | Access/secret evet | Hayir | Production LOCAL reddedilir | Evet |
+| Storage | `STORAGE_PROVIDER`, `S3_ENDPOINT`, `S3_REGION`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`, `S3_BUCKET_PUBLIC`, `S3_SIGNED_URL_TTL_SECONDS`, `S3_KEY_PREFIX`, `STAGING_STORAGE_ACCEPTANCE_PASSED` | Production upload icin zorunlu | Access/secret evet | Hayir | Production LOCAL reddedilir | Evet |
 | Mail | `MAIL_PROVIDER`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_REQUIRE_TLS`, `SMTP_TIMEOUT_MS`, `SMTP_USER`, `SMTP_PASSWORD`, `MAIL_FROM_NAME`, `MAIL_FROM_ADDRESS`, `MAIL_REPLY_TO`, `MAIL_RECIPIENT_ALLOWLIST`, `MAIL_DISPOSABLE_ACCEPTANCE_PASSED` | Production mail icin zorunlu | SMTP user/password evet | Hayir | SMTP eksikse mock'a duser; production readiness TLS/auth/from eksigini reddeder | Evet |
 | OpenAI/RAG | `AI_PROVIDER`, `AI_CREDENTIALS_ENCRYPTION_KEY`, `SEMANTIC_RETRIEVAL_ENABLED`, `RETRIEVAL_MODE`, `HYBRID_ACTIVE_READINESS_CONFIRMED`, `EMBEDDING_PROVIDER`, `EMBEDDING_MODEL`, `EMBEDDING_DIMENSION`, `EMBEDDING_TIMEOUT_MS`, `EMBEDDING_BATCH_SIZE` | AI/semantic rollout icin kosullu | Key/encryption evet | Hayir | Default mock/lexical fail-safe | Evet |
 | Seed | `SEED_PROFILE`, `SEED_DEMO_DATA`, `ADMIN_EMAIL`, `ADMIN_PASSWORD` | Staging seed icin kosullu | Password evet | Hayir | Staging profili demo verisini kapatir | Evet |
@@ -22,7 +22,9 @@ Bu sozlesme `.env.example` ve `lib/config/production-readiness.ts` ile uyumlu st
 
 ## Storage Env Alanları
 
-`S3_ENDPOINT`, `S3_REGION`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`, `S3_REQUEST_TIMEOUT_MS` ve `STORAGE_DISPOSABLE_ACCEPTANCE_PASSED` server-side alanlardır. Endpoint, bucket ve credential admin UI, public HTML, readiness veya ops output içinde gösterilmez. `S3_BUCKET_PUBLIC=true` production'da blocked kabul edilir.
+`S3_ENDPOINT`, `S3_REGION`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`, `S3_REQUEST_TIMEOUT_MS`, `STORAGE_DISPOSABLE_ACCEPTANCE_PASSED` ve `STAGING_STORAGE_ACCEPTANCE_PASSED` server-side alanlardır. Endpoint, bucket ve credential admin UI, public HTML, readiness veya ops output içinde gösterilmez. `S3_BUCKET_PUBLIC=true` production'da blocked kabul edilir. Staging acceptance bayrağı production bucket onayı yerine geçmez.
+
+Cloudflare R2 staging sözleşmesi `S3_REGION=auto`, EU jurisdiction endpoint, private bucket, boş `S3_PUBLIC_BASE_URL` ve `S3_KEY_PREFIX=rasit-sengun/staging` kullanır. Acceptance object'leri yalnız bu prefix altındaki run-scoped `acceptance/<run-id>/` alanında oluşturulur ve sonunda sıfırlanır.
 
 ## Fail-Closed Kurallari
 

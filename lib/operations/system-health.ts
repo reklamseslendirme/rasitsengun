@@ -49,13 +49,23 @@ export async function collectSystemHealth(input: {
     isolated("local_storage", "Local storage", checkedAt, async () => {
       const status = storageRuntimeStatus(env);
       if ((env.STORAGE_PROVIDER ?? "LOCAL").toUpperCase() !== "LOCAL") {
-        return status.disposableAcceptancePassed
+        const stagingStorageAccepted = status.stagingAcceptancePassed && status.provider === "S3" && status.configured && status.privateAccessExpected;
+        return stagingStorageAccepted
+          ? healthy("Cloudflare R2 EU staging private storage kabulü başarılı.", {
+              provider: status.provider,
+              privateAccessExpected: status.privateAccessExpected,
+              deleteCapabilityExpected: status.deleteCapabilityExpected,
+              reconciliationCapabilityExpected: status.reconciliationCapabilityExpected,
+              stagingAcceptancePassed: stagingStorageAccepted
+            })
+          : status.disposableAcceptancePassed
           ? warning("S3-compatible storage aktif; disposable MinIO kabulü geçilmiş, gerçek staging bucket bekliyor.", "verify_staging_private_bucket", {
               provider: status.provider,
               privateAccessExpected: status.privateAccessExpected,
               deleteCapabilityExpected: status.deleteCapabilityExpected,
               reconciliationCapabilityExpected: status.reconciliationCapabilityExpected,
-              disposableAcceptancePassed: status.disposableAcceptancePassed
+              disposableAcceptancePassed: status.disposableAcceptancePassed,
+              stagingAcceptancePassed: status.stagingAcceptancePassed
             })
           : notConfigured("Local storage aktif değil; S3-compatible provider için staging/private bucket kabulü beklenir.", {
               provider: status.provider,

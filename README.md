@@ -29,6 +29,8 @@ Uygulama varsayılan olarak `http://localhost:3000` adresinde çalışır. Produ
 - `npm run test:security-authorization`: Local SQLite üzerinde geçici iki müvekkil/avukat veri setiyle route, rol, session durumu ve nesne sahipliği saldırı senaryolarını doğrular; test kayıtlarını sonunda temizler.
 - `npm run test:storage-security`: MIME imzası, boyut sınırı, path traversal, UUID storage key ve güvenli indirme dosya adı kontrollerini dış servis kullanmadan çalıştırır.
 - `npm run test:storage:acceptance`: Disposable local MinIO ile private S3-compatible upload/read/head/delete, compensation, reconciliation ve outage kabulünü çalıştırır; test sonunda container/volume temizler.
+- `npm run test:staging:storage:preflight`: Yalnız onaylı Cloudflare R2 EU staging bucket kimliğini, private erişimi ve least-privilege sınırlarını secret göstermeden doğrular.
+- `npm run test:staging:storage:acceptance`: Gerçek R2 staging bucket üzerinde sentetik fixture, proxy download sözleşmesi, compensation, reconciliation, outage ve cleanup kabulünü çalıştırır.
 - `npm run ops:storage:check`: Storage env sözleşmesini remote bağlantı yapmadan ve endpoint/credential yazdırmadan raporlar.
 - `npm run test:local-workflows`: Demo verisiyle temel local form ve hesaplama akışlarını dış provider çağrısı olmadan doğrular.
 - `npm run test:vector-utils`: Embedding/vector yardımcılarının boyut, finite sayı, sıfır norm ve cosine guard testlerini çalıştırır.
@@ -80,7 +82,7 @@ Local kabul kapsamı ve manuel sunum kontrol listesi için [docs/22-local-kabul-
 - `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASSWORD`: SMTP provider için server-side bağlantı alanları.
 - `MAIL_FROM_NAME`, `MAIL_FROM_ADDRESS`, `MAIL_REPLY_TO`: E-posta gönderici ve yanıt adresleri. SMTP şifresi client tarafına çıkarılmaz.
 - `STORAGE_PROVIDER`, `S3_ENDPOINT`, `S3_REGION`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`, `S3_BUCKET_PUBLIC`, `S3_SIGNED_URL_TTL_SECONDS`, `S3_KEY_PREFIX`: Production belge yükleme için private S3/R2/MinIO sözleşmesi. `S3_BUCKET_PUBLIC=true` production readiness tarafından reddedilir.
-- `S3_REQUEST_TIMEOUT_MS`, `STORAGE_DISPOSABLE_ACCEPTANCE_PASSED`: S3-compatible provider timeout ve disposable MinIO kabul durumu. Disposable kabul production `pass` sayılmaz; gerçek staging bucket ayrı doğrulanmalıdır.
+- `S3_REQUEST_TIMEOUT_MS`, `STORAGE_DISPOSABLE_ACCEPTANCE_PASSED`, `STAGING_STORAGE_ACCEPTANCE_PASSED`: Provider timeout, disposable MinIO ve gerçek staging storage kabul sinyalleri. Staging kabulü production bucket onayı anlamına gelmez.
 - `SEED_PROFILE`: Varsayılan `local`. Staging PostgreSQL kabulünde `staging` profili demo/presentation kayıtlarını üretmeden reserved `.test` kullanıcıları ve sistem verilerini kurar.
 - `STAGING_POSTGRES_ACCEPTANCE_PASSED`, `STAGING_POSTGRES_BACKUP_RESTORE_PASSED`: Gerçek staging migration ve dump/restore kabul kanıtını release gate'e taşır. Production database veya production PITR onayı anlamına gelmez.
 
@@ -217,7 +219,7 @@ Staging seed, `ADMIN_EMAIL` ve `ADMIN_PASSWORD` ile admin oluşturur. Production
 
 ### Upload Durumu
 
-Vercel local filesystem kalıcı olmadığı için belge yükleme production modunda local storage ile kapalıdır. S3/R2/MinIO adapter bağlanana kadar public site, admin panel, hesaplama araçları, CRM listeleri ve SEO modülleri çalışır; belge upload denemeleri güvenli hata/uyarı verir.
+Vercel local filesystem kalıcı olmadığı için belge yükleme production modunda local storage ile kapalıdır. Cloudflare R2 EU staging private bucket kabulü tamamlanmıştır; production upload yalnız ayrı production bucket, credential, lifecycle/versioning ve backup/export kabulünden sonra açılmalıdır.
 
 ### Preview Test URL Listesi
 
@@ -310,7 +312,7 @@ Staging deploy sonrası şu URL'leri kontrol edin:
 
 - Admin CRUD ekranlarını hizmet alanı, makale, SSS, sözlük ve SEO ayarları için tamamlamak.
 - NextAuth/Auth.js veya kurumsal SSO gereksinimi varsa mevcut session katmanını genişletmek.
-- Gerçek S3/R2/MinIO bucket ayarlarını staging ortamında doğrulamak.
+- Production private storage bucket, lifecycle/versioning ve backup/export kararlarını doğrulamak.
 - Gerçek embedding backfill ve shadow rollout fazını ayrı onay, maliyet limiti ve rollback planıyla uygulamak.
 - Randevu bildirimleri için e-posta/SMS entegrasyonu eklemek.
 - Gerçek biyografi, baro sicil/TBB numarası, iletişim bilgileri ve ofis görsellerini doğrulamak.
@@ -324,7 +326,7 @@ Faz 6C-2D-1 ile merkezi HTTP guvenlik basliklari, CSP, request ID, preview/stagi
 - HSTS yalniz production runtime'da ve konservatif `max-age=15552000` ile uygulanir.
 - `/api/health/live` yalniz process canliligini, `/api/health/ready` ise secret icermeyen toplu durumu dondurur.
 - Preview, staging, test ve local presentation ortamlari robots/metadata seviyesinde `noindex, nofollow, noarchive` davranir.
-- Private beta release gate staging database/migration kabulunu `pass` olarak ayirir; production database/PITR, storage, mail, monitoring, KVKK ve domain/DNS blokajlari devam eder.
+- Private beta release gate staging database/migration ve gerçek staging storage kabulünü `pass` olarak ayırır; production database/PITR, production storage, mail, monitoring, KVKK ve domain/DNS blokajları devam eder.
 
 # Gercek Staging PostgreSQL Kabulu
 
@@ -353,7 +355,7 @@ Faz 6C-2D-1 ile merkezi HTTP guvenlik basliklari, CSP, request ID, preview/stagi
 - HSTS yalniz production runtime'da ve konservatif `max-age=15552000` ile uygulanir.
 - `/api/health/live` yalniz process canliligini, `/api/health/ready` ise secret icermeyen toplu durumu dondurur.
 - Preview, staging, test ve local presentation ortamlari robots/metadata seviyesinde `noindex, nofollow, noarchive` davranir.
-- Private beta release gate staging PostgreSQL kabulunu production database/PITR kabulunden ayirir; storage, mail, monitoring, KVKK, domain/DNS ve production DB blokajlari devam eder.
+- Private beta release gate staging PostgreSQL ve staging storage kabulünü production database/PITR ve production storage kabulünden ayırır; mail, monitoring, KVKK ve domain/DNS blokajları devam eder.
 
 Detay: [docs/34-internete-acilma-guvenlik-katmani.md](./docs/34-internete-acilma-guvenlik-katmani.md), [docs/35-private-beta-release-gate.md](./docs/35-private-beta-release-gate.md), [docs/36-browser-mobil-kabul-matrisi.md](./docs/36-browser-mobil-kabul-matrisi.md).
 # SMTP Mailpit Acceptance

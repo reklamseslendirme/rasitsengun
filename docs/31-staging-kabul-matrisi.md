@@ -11,9 +11,11 @@ Staging'de gerçek provider seçilmeden memory/noop geçerli kabul edilmez. Prox
 ## Private Storage Kabul Ekleri
 
 - `npm run test:storage:acceptance`
+- `npm run test:staging:storage:preflight`
+- `npm run test:staging:storage:acceptance`
 - `npm run ops:storage:check`
 
-Gerçek staging bucket çalışmasında private access, runtime least-privilege, DELETE, app proxy download, compensation, reconciliation, outage ve no-public-URL davranışı ayrıca doğrulanmalıdır.
+Cloudflare R2 EU staging bucket üzerinde private access, runtime least-privilege, DELETE, app proxy download, compensation, reconciliation, outage ve no-public-URL davranışı doğrulandı. Anonymous `400 InvalidArgument`, non-2xx/no-data ve redirectsiz provider-specific deny olarak kabul edilir.
 
 Bu matris staging ortami hazir oldugunda calistirilacak kabul testlerini tanimlar. Faz 6C-1 kapsaminda bu testler remote ortama baglanmadan sadece planlandi.
 

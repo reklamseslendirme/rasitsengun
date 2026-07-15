@@ -44,6 +44,8 @@ Yeni güvenlik eventleri: `rate_limit.exceeded`, `rate_limit.provider_unavailabl
 ## Storage Incident Eventleri
 
 Storage olaylarında `storage.public_access_detected`, `storage.provider_unavailable`, `storage.compensation_failed`, `storage.reconciliation.issue`, `storage.credential_overprivileged` ve upload/download/delete eventleri incelenir. Ham object key, bucket URL, endpoint, access key, secret veya belge adı loglarda aranmaz ve yazılmaz.
+
+Cloudflare R2 anonymous path-style GET/LIST isteği `400 InvalidArgument` döndürebilir. Bu yanıt yalnız non-2xx, fixture/object listesi içermeyen, redirect üretmeyen ve `5xx` olmayan durumda provider-specific deny kabul edilir. Herhangi bir `2xx`, fixture body/list dönüşü veya public redirect `storage.public_access_detected` kritik olayıdır ve release durdurulur.
 - Loglar: request ID, route, actor role yoksa anonim, maskeli email.
 - Rotate: hedef hesap ele gecmis supheliyse sifre ve session secret degerlendirilir.
 - Kapanis: login test, auth regression, audit kontrolu.

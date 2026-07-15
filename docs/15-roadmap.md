@@ -8,7 +8,7 @@ Geniş MVP/Beta adayı bir platform vardır. Public site, admin paneli, CRM, mü
 
 Hybrid foundation; embedding provider sözleşmesi, vector yardımcıları, hybrid lexical-semantic ranker, diversity katmanı, sentetik semantic test adaptörü ve pgvector tasarım belgesinden oluşur. Supabase staging pgvector migration tamamlanmıştır; production retrieval hâlâ lexical varsayılanla çalışır ve gerçek embedding backfill yapılmamıştır.
 
-Canlıya çıkış için gerçek KVKK/metin onayları, production PostgreSQL doğrulaması, gerçek storage bucket konfigürasyonu, SMTP/WhatsApp gibi provider bilgileri, OpenAI production provider doğrulaması, monitoring ve kapsamlı smoke/E2E kontrolleri gerekir.
+Canlıya çıkış için gerçek KVKK/metin onayları, production PostgreSQL doğrulaması, production storage bucket konfigürasyonu, SMTP/WhatsApp gibi provider bilgileri, OpenAI production provider doğrulaması, monitoring ve kapsamlı smoke/E2E kontrolleri gerekir. Cloudflare R2 EU staging private bucket kabulü tamamlanmıştır.
 
 ## 3. Hedef Mimari
 Roadmap, önce güvenli ve doğrulanmış tek-avukat production çıkışını, sonra AI/RAG/SEO intelligence ve uzun vadede SaaS/çoklu ofis potansiyelini hedefler.
@@ -17,7 +17,7 @@ Roadmap, önce güvenli ve doğrulanmış tek-avukat production çıkışını, 
 - FAZ 1: Blueprint ve dokümantasyon. Tamamlandı, belgeler güncellenerek sürdürülür.
 - FAZ 2: İçerik ve avukat gerçek bilgileri. Temel bilgiler işlendi; hukukçu onaylı KVKK ve bazı public içerik kontrolleri gerekir.
 - FAZ 3: Production staging. Supabase PostgreSQL migration/env kabulu tamamlandi; Vercel runtime, private provider ve browser kabulü gerekir.
-- FAZ 4: Storage + Mail + WhatsApp. Storage ve mail provider altyapısı hazır; gerçek bucket/SMTP/WhatsApp bağlantıları ayrı fazdır.
+- FAZ 4: Storage + Mail + WhatsApp. Storage provider altyapısı ve gerçek R2 staging kabulü hazır; production bucket, gerçek SMTP ve WhatsApp ayrı fazdır.
 - FAZ 5: OpenAI + RAG + OCR. Staging pgvector migration dahil foundation hazır; gerçek embedding backfill, OCR ve production provider doğrulaması bekler.
 - FAZ 6: SEO Intelligence + Knowledge Graph. Programmatic SEO ve bilgi merkezi temeli hazır; gerçek graph/semantic search aktivasyonu bekler.
 - FAZ 7: Production launch. Production checklist, monitoring ve smoke doğrulaması gerekir.
@@ -36,7 +36,7 @@ RAG retrieval kalitesi sentetik fixture setiyle regression gate'e bağlanmışt�
 - Çoklu ofis/SaaS hedefi erken refactor baskısı yaratabilir.
 
 ## 7. Sonraki Adımlar
-Sıradaki güvenli faz gerçek staging private bucket veya staging SMTP kabulüdür. AI/RAG tarafında gerçek embedding backfill, shadow gözlem planı, production içerik corpus'u, OpenAI provider doğrulaması ve KVKK onayı ayrı faz olarak kalır.
+Sıradaki güvenli provider fazı gerçek staging SMTP kabulüdür. Production storage bucket/lifecycle/backup, gerçek embedding backfill, shadow gözlem planı, production içerik corpus'u, OpenAI provider doğrulaması ve KVKK onayı ayrı faz olarak kalır.
 
 ## 8. 2026-07-14 Durum Guncellemesi
 pgvector semantic shadow storage fazinda PostgreSQL-only migration dosyasi, `KnowledgeChunkEmbedding` schema temsili, semantic store repository, shadow retrieval wrapper, deterministik content hash ve dry-run backfill planlayici hazirlandi. Local SQLite schema degismedi; production DB, Supabase, OpenAI embedding ve gercek backfill calistirilmadi.
@@ -71,7 +71,7 @@ Dağıtık rate-limit için provider-neutral altyapı tamamlandı: memory local/
 
 ## Faz 6C-2B-1 Güncellemesi
 
-Private S3-compatible storage foundation disposable MinIO ile doğrulandı. Sıradaki storage adımı gerçek staging bucket üzerinde aynı private access, DELETE, compensation, reconciliation ve outage smoke testlerini açık kullanıcı onayıyla çalıştırmaktır.
+Private S3-compatible storage foundation disposable MinIO ve Cloudflare R2 EU staging private bucket üzerinde doğrulandı. Sıradaki storage adımı production bucket kimliği, ayrı credential, lifecycle/versioning ve backup/export kabulüdür.
 
 ## 12. Faz 6B-2 Kritik İş Akışları ve Veri Bütünlüğü
 
@@ -138,4 +138,8 @@ Supabase staging PostgreSQL 17 kimligi project-ref ve database sozlesmesiyle kil
 
 `SEED_PROFILE=staging` idempotent calisti: `52` hizmet alani, `81` sehir, reserved `.test` admin ve sifir demo/gercek is verisi. Sentetik workflow, transaction rollback, duplicate conversion, concurrency, foreign key, unique, audit ve mock pgvector smoke cleanup ile gecti. Pre/post dump checksum'lari ve PG17 disposable restore + Prisma read kabul edildi.
 
-Siradaki guvenli production hazirlik fazi gercek staging private bucket veya staging SMTP kabuludur. Production database/PITR, Vercel deploy, DNS, KVKK, distributed rate-limit provider ve external monitoring ayri blokaj olarak kalir.
+Gerçek staging private storage kabulü tamamlandı. Sıradaki güvenli production hazırlık fazı gerçek staging SMTP kabulüdür. Production database/PITR, production storage, Vercel deploy, DNS, KVKK, distributed rate-limit provider ve external monitoring ayrı blokaj olarak kalır.
+
+# Faz 6C-2B-2B Gerçek Cloudflare R2 Staging Kabulü
+
+Cloudflare R2 EU jurisdiction private staging bucket üzerinde 95 kontrollü kabul tamamlandı. Anonymous `400 InvalidArgument` yanıtı non-2xx/no-data provider-specific deny olarak kabul edildi; upload/read/head/list/delete, MIME/signature, checksum, proxy download sözleşmesi, compensation, reconciliation, timeout, invalid credential/signature, least privilege ve cleanup `0` doğrulandı. Storage release gate staging için `pass`; production storage ayrı `blocked` durumundadır.

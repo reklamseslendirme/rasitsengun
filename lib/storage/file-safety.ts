@@ -39,15 +39,17 @@ export async function validateUploadFile(file: File) {
   }
 }
 
-export function buildStorageObjectName(file: File, folder = "documents"): StorageObjectName {
+export function buildStorageObjectName(file: File, folder = "documents", keyPrefix?: string): StorageObjectName {
   const safeFolder = sanitizeFolder(folder);
+  const safePrefix = keyPrefix ? sanitizeKeyPrefix(keyPrefix) : "";
   const storedName = `${randomUUID()}${extensionForFile(file)}`;
+  const key = [safePrefix, safeFolder, storedName].filter(Boolean).join("/");
 
   return {
     displayName: sanitizeDisplayFileName(file.name),
     storedName,
-    folder: safeFolder,
-    key: `${safeFolder}/${storedName}`
+    folder: [safePrefix, safeFolder].filter(Boolean).join("/"),
+    key
   };
 }
 
@@ -62,7 +64,7 @@ export function assertPathInside(baseDir: string, targetPath: string) {
 }
 
 export function assertStorageKey(storageKey: string) {
-  if (!/^[a-z0-9-]+\/[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\.(pdf|jpg|png|doc|docx)$/i.test(storageKey)) {
+  if (!/^(?:[a-z0-9-]+\/)+[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\.(pdf|jpg|png|doc|docx)$/i.test(storageKey)) {
     throw new Error("Gecersiz storage anahtari.");
   }
 }
@@ -82,6 +84,14 @@ function sanitizeFolder(folder: string) {
     .toLowerCase();
 
   return safe || "documents";
+}
+
+function sanitizeKeyPrefix(prefix: string) {
+  const clean = prefix.replace(/\\/g, "/").replace(/^\/+|\/+$/g, "");
+  if (!clean || clean.includes("..") || /[\u0000-\u001f\u007f]/.test(clean)) throw new Error("Gecersiz storage prefix'i.");
+  const segments = clean.split("/");
+  if (segments.some((segment) => !/^[a-z0-9-]+$/i.test(segment))) throw new Error("Gecersiz storage prefix'i.");
+  return segments.map((segment) => segment.toLowerCase()).join("/");
 }
 
 function sanitizeDisplayFileName(fileName: string) {

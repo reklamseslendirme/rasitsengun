@@ -46,7 +46,7 @@ Provider-neutral rate-limit katmanı, HMAC tabanlı güvenli key üretimi, clien
 
 ## Faz 6C-2B-1 Private Storage Notu
 
-Disposable MinIO kabulü private bucket, anonymous access reddi, object key güvenliği, compensation cleanup ve salt-okunur reconciliation davranışını doğruladı. Gerçek staging/production bucket için KVKK alt işleyen, saklama-imha, versioning/lifecycle ve runtime least-privilege kararları hâlâ hukuk/operasyon onayı bekler.
+Disposable MinIO kabulünün ardından Cloudflare R2 EU staging private bucket da doğrulandı. Anonymous GET/LIST `400 InvalidArgument` ile non-2xx ve veri döndürmeden reddedildi; bucket-scoped token çapraz bucket ve bucket yönetiminde `403` aldı. Production için ayrı bucket/credential, KVKK alt işleyen, saklama-imha, versioning/lifecycle ve backup/export kararları hâlâ hukuk/operasyon onayı bekler.
 # Faz 6C-2D-1 Internet Exposure Katmani
 
 Merkezi guvenlik basliklari `proxy.ts` uzerinden eklenir: `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`, `X-Frame-Options`, `Cross-Origin-Opener-Policy`, `Cross-Origin-Resource-Policy`, CSP ve production-only HSTS. Admin, panel, auth, API, upload, download, export ve health rotalari `no-store`; admin/panel/API rotalari `X-Robots-Tag: noindex, nofollow, noarchive` davranir.

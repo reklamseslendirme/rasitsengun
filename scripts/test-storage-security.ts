@@ -29,6 +29,12 @@ async function main() {
   check(objectName.displayName === "secret.exe", "Display name must be reduced to a safe leaf name.");
   assert.doesNotThrow(() => assertStorageKey(objectName.key));
   assertions += 1;
+  const prefixedObject = buildStorageObjectName(validPdf, "documents", "rasit-sengun/staging");
+  check(prefixedObject.key.startsWith("rasit-sengun/staging/documents/"), "Configured key prefix must be preserved.");
+  assert.doesNotThrow(() => assertStorageKey(prefixedObject.key));
+  assertions += 1;
+  assert.throws(() => buildStorageObjectName(validPdf, "documents", "../escape"), /prefix/i);
+  assertions += 1;
   assert.throws(() => assertStorageKey("../../secret.pdf"), /storage/i);
   assertions += 1;
 

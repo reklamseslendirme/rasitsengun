@@ -2,7 +2,7 @@
 
 ## Faz 6C-2B-1 Storage Notu
 
-S3-compatible storage provider disposable MinIO uzerinde private bucket kabul provasindan gecirildi. App proxy download modeli canonical kabul edildi; public object URL ve signed URL production davranisi olarak etkinlestirilmedi. Gercek staging S3/R2 bucket icin staging-only credential, private policy, least-privilege runtime policy, DELETE izni, lifecycle/versioning ve backup/export karari ayrica onaylanmalidir.
+S3-compatible storage provider önce disposable MinIO, ardından Cloudflare R2 EU staging private bucket üzerinde kabulden geçirildi. App proxy download modeli canonical kaldı; public object URL üretilmedi. Bucket-scoped Object Read & Write token ile upload/read/head/list/delete, compensation, reconciliation, outage ve çapraz bucket/admin retleri doğrulandı. Production bucket, lifecycle/versioning ve backup/export kararı ayrıdır.
 
 ## 1. Amaç
 LegalOS'un dış servislerle nasıl bağlanacağını ve mevcut mock/adapter durumunu tanımlamak.
@@ -12,7 +12,7 @@ OpenAI için admin ayar, credential saklama ve provider-backed grounded assistan
 
 Embedding provider sözleşmesi, vector guard yardımcıları ve hybrid semantic retrieval foundation hazırlanmıştır. PostgreSQL için ayrı `KnowledgeChunkEmbedding` tablosunu oluşturan pgvector migration dosyası ve native SQL semantic store katmanı hazırdır. Ancak migration uygulanmamıştır, production semantic retrieval kapalıdır ve gerçek embedding üretimi/backfill yapılmamıştır.
 
-Mail için `IntegrationEvent` kuyruğu, mock provider, SMTP provider ve güvenli test aksiyonu hazırdır; background worker/cron yoktur. Storage tarafında Local ve S3/R2/MinIO uyumlu provider abstraction hazırdır; gerçek bucket konfigürasyonu yapılmamıştır. WhatsApp, Search Console ve monitoring entegrasyonları henüz yoktur.
+Mail için `IntegrationEvent` kuyruğu, mock provider, SMTP provider ve güvenli test aksiyonu hazırdır; background worker/cron yoktur. Storage tarafında Local ve S3/R2/MinIO uyumlu provider abstraction ile gerçek Cloudflare R2 staging private bucket kabulü tamamlanmıştır. Production storage konfigürasyonu yapılmamıştır. WhatsApp, Search Console ve monitoring entegrasyonları henüz yoktur.
 
 ## 3. Hedef Mimari
 Tüm dış servisler adapter ve event queue üzerinden bağlanmalıdır. Kritik entegrasyonlar retry, hata kaydı, status güncelleme, audit ve güvenli secret yönetimiyle çalışmalıdır. Semantic retrieval tarafında önce shadow evaluation, sonra kontrollü feature flag ile aktivasyon hedeflenmelidir.
@@ -21,7 +21,7 @@ Tüm dış servisler adapter ve event queue üzerinden bağlanmalıdır. Kritik 
 - OpenAI: admin ayar/credential altyapısı ve provider-backed grounded generation hazır; production provider doğrulaması ayrı faz.
 - Embedding: provider sözleşmesi, model/dimension/timeout/batch ayarları, vector guard helper'ları, PostgreSQL semantic store repository ve dry-run backfill planlayıcısı hazır; gerçek provider çağrısı ve backfill ayrı faz.
 - RAG: Hukuk Bilgi Merkezi chunk'larıyla kaynaklı lexical retrieval ve güvenli generation hazır; hybrid ranker, diversity ve shadow mode test altyapısı hazır, production pgvector rollout ayrı faz.
-- R2/S3/MinIO: kalıcı belge storage için provider altyapısı hazır, gerçek bucket ayrı faz.
+- R2/S3/MinIO: provider altyapısı ve gerçek R2 staging kabulü hazır; production bucket ayrı faz.
 - SMTP/mail provider: lead, randevu ve iletişim bildirim şablonları ve event processor hazır, worker/cron ayrı faz.
 - WhatsApp provider: internal lead ve randevu bildirimleri için eksik.
 - Google Search Console: SEO performansı için eksik.
@@ -41,7 +41,7 @@ AI tarafında OpenAI credential server-side saklanır; public asistan yalnızca 
 - Secret yönetimi ve kişisel veri aktarımı KVKK açısından kritik konudur.
 
 ## 7. Sonraki Adımlar
-Gerçek storage bucket ve SMTP bilgileri güvenli env ile bağlanmalı, mail worker/cron tasarlanmalı, WhatsApp provider seçilmeli, OpenAI provider production doğrulaması yapılmalı, pgvector migration önce disposable/staging ortamda denenmeli, backfill ayrı onayla uygulanmalı, RAG kalite test seti production içerikle genişletilmeli, monitoring ve alerting kurulmalıdır.
+Production storage bucket ve SMTP bilgileri güvenli env ile bağlanmalı, mail worker/cron tasarlanmalı, WhatsApp provider seçilmeli, OpenAI provider production doğrulaması yapılmalı, backfill ayrı onayla uygulanmalı, RAG kalite test seti production içerikle genişletilmeli, monitoring ve alerting kurulmalıdır.
 
 ## 8. Faz 6C-1 Staging/Production Entegrasyon Sözleşmesi
 

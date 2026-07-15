@@ -47,4 +47,4 @@ Eklenen storage eventleri upload, download, delete, compensation, provider outag
 
 ## Sinirlar
 
-Disposable MinIO kabul sonucu production `pass` degildir. Gercek staging bucket, provider-specific policy, versioning/lifecycle, backup/export ve KVKK alt isleyen kararları ayrica onaylanmalidir.
+Disposable MinIO kabul sonucu tek başına production `pass` değildir. Faz 6C-2B-2B ile Cloudflare R2 EU staging private bucket kabulü ayrıca tamamlandı. Provider-specific anonymous `400 InvalidArgument`, non-2xx/no-data/redirectsiz güvenli ret olarak kabul edildi. Production bucket, versioning/lifecycle, backup/export ve KVKK alt işleyen kararları ayrıca onaylanmalıdır.

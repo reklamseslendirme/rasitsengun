@@ -10,6 +10,7 @@ if (productionLike && status.provider === "LOCAL") issues.push("local_storage_no
 if (productionLike && status.publicBucket) issues.push("public_bucket_blocked");
 if (status.provider === "S3" && !status.configured) issues.push("s3_configuration_incomplete");
 if (productionLike && !status.disposableAcceptancePassed) issues.push("disposable_acceptance_missing");
+if (runtime === "staging" && !status.stagingAcceptancePassed) issues.push("staging_storage_acceptance_missing");
 if (productionLike && !status.privateAccessExpected) issues.push("private_bucket_required");
 
 console.log("Storage configuration dry-run check");
@@ -22,6 +23,7 @@ console.log(`Public bucket flag: ${status.publicBucket ? "blocked" : "false"}`);
 console.log(`Delete capability expected: ${status.deleteCapabilityExpected}`);
 console.log(`Reconciliation capability expected: ${status.reconciliationCapabilityExpected}`);
 console.log(`Disposable MinIO acceptance: ${status.disposableAcceptancePassed}`);
+console.log(`Real staging storage acceptance: ${status.stagingAcceptancePassed}`);
 console.log(`Status: ${issues.length ? "blocked_or_configuration_required" : "pass"}`);
 if (issues.length) {
   console.log("Issues:");

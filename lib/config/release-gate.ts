@@ -27,6 +27,7 @@ export function createPrivateBetaReleaseGate(env: Record<string, string | undefi
   const observability = observabilityStatus(env);
   const rateLimit = rateLimitStatus(env);
   const storage = storageRuntimeStatus(env);
+  const stagingStorageAccepted = storage.stagingAcceptancePassed && storage.provider === "S3" && storage.configured && storage.privateAccessExpected;
   const mail = getMailProviderStatus(env);
   const stagingPostgresAccepted = env.STAGING_POSTGRES_ACCEPTANCE_PASSED === "true";
   const stagingBackupRestoreAccepted = stagingPostgresAccepted && env.STAGING_POSTGRES_BACKUP_RESTORE_PASSED === "true";
@@ -44,11 +45,16 @@ export function createPrivateBetaReleaseGate(env: Record<string, string | undefi
     item("Production database", "blocked", "Production PostgreSQL kimligi, backup/PITR ve migration onayi ayri kabul gerektirir."),
     item(
       "Storage",
-      storage.disposableAcceptancePassed ? "ready_with_configuration" : env.STORAGE_PROVIDER && env.STORAGE_PROVIDER !== "LOCAL" ? "warning" : "blocked",
-      storage.disposableAcceptancePassed
-        ? "Disposable MinIO private bucket kabulü gecti; gercek staging bucket, delete policy, versioning/lifecycle ve backup karari bekliyor."
-        : "Production icin private S3/R2 bucket ve download politikasi dogrulanmali."
+      stagingStorageAccepted ? "pass" : storage.disposableAcceptancePassed ? "ready_with_configuration" : env.STORAGE_PROVIDER && env.STORAGE_PROVIDER !== "LOCAL" ? "warning" : "blocked",
+      stagingStorageAccepted
+        ? "Cloudflare R2 EU staging private bucket acceptance passed with object operations, compensation, reconciliation and least-privilege checks."
+        : storage.disposableAcceptancePassed
+        ? "Disposable MinIO private bucket acceptance passed; real staging bucket verification is pending."
+        : "Production requires a verified private S3/R2 bucket and download policy."
     ),
+    item("Production storage", "blocked", "Production bucket identity, separate credentials and private-access acceptance are pending."),
+    item("Storage lifecycle/versioning", "blocked", "Production retention, versioning, lifecycle and deletion policy approval are pending."),
+    item("Storage backup/export", "blocked", "Production object backup/export and restore rehearsal are pending."),
     item(
       "Mail",
       mail.disposableAcceptancePassed ? "ready_with_configuration" : env.MAIL_PROVIDER && env.MAIL_PROVIDER !== "MOCK" ? "warning" : "blocked",

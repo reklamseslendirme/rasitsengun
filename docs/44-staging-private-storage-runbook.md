@@ -1,5 +1,9 @@
 # Staging Private Storage Runbook
 
+## Gerçek R2 Staging Kabul Durumu
+
+Cloudflare R2 EU jurisdiction içindeki private staging bucket kabulü tamamlandı. Acceptance runner yalnız `rasit-sengun/staging/acceptance/<run-id>/` prefix'ine yazar, failure dahil cleanup çalıştırır ve kalan object sayısını `0` doğrular. Anonymous GET/LIST için exact `401/403` aranmaz; non-2xx, no-data, redirect yok ve `5xx` değil sözleşmesi uygulanır. R2 `400 InvalidArgument` bu koşullarda güvenli deny kabul edilir.
+
 Bu runbook gercek staging private bucket calismasina baslamadan once gerekli alanlari ve durdurma kriterlerini listeler. Bu belgede gercek credential veya endpoint yazilmaz.
 
 ## Gerekli Alanlar
@@ -47,6 +51,8 @@ Gercek staging credential baglanmadan once disposable kabul:
 
 ```bash
 npm run test:storage:acceptance
+npm run test:staging:storage:preflight
+npm run test:staging:storage:acceptance
 npm run ops:storage:check
 ```
 

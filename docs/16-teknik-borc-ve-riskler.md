@@ -15,7 +15,7 @@ Teknik borçlar fazlara bölünerek kapatılmalı; her risk için owner, önceli
 - OpenAI: credential/ayar altyapısı ve provider-backed grounded generation hazır; production provider doğrulaması eksik.
 - Embedding/semantic retrieval: provider sözleşmesi, vector guard, hybrid ranker, diversity ve sentetik test adapter hazır; gerçek embedding, pgvector ve backfill eksik.
 - RAG: Hukuk Bilgi Merkezi chunk'larıyla kaynaklı lexical retrieval, güvenli generation ve sentetik kalite baseline'ı var; production içerikle kalite doğrulaması eksik.
-- Upload: local davranış korunur, production için S3/R2/MinIO provider altyapısı hazır; gerçek bucket doğrulaması eksik.
+- Upload: local davranış korunur, S3/R2/MinIO provider altyapısı ve gerçek Cloudflare R2 staging private bucket kabulü hazır; production bucket doğrulaması eksik.
 - PostgreSQL: canlı/staging test tamamlanmadı.
 - KVKK metinleri: placeholder/onay bekleyen alanlar var.
 - İçerikler: hizmet alanları ve profil için avukat onayı gerekir.
@@ -37,7 +37,7 @@ Risklerin çoğu veri akışında ortaya çıkar: kullanıcı kişisel veri gön
 - pgvector migration/backfill sırasında maliyet, latency, model/dimension uyumsuzluğu veya rollback zorluğu.
 
 ## 7. Sonraki Adımlar
-P0 riskler: KVKK, production secrets, production PostgreSQL/PITR, gerçek storage bucket doğrulaması, RBAC audit. P1 riskler: OpenAI production doğrulaması, production içerikle RAG kalite doğrulaması, embedding backfill, OCR, WhatsApp, mail worker/cron, E2E, monitoring. P2 riskler: SEO intelligence, advanced analytics, SaaS readiness.
+P0 riskler: KVKK, production secrets, production PostgreSQL/PITR, production storage bucket/lifecycle/backup doğrulaması, RBAC audit. P1 riskler: OpenAI production doğrulaması, production içerikle RAG kalite doğrulaması, embedding backfill, OCR, WhatsApp, mail worker/cron, E2E, monitoring. P2 riskler: SEO intelligence, advanced analytics, SaaS readiness.
 
 ## 8. Semantic Storage Risk Notu
 pgvector migration dosyasi ve semantic store kodu hazirdir. Migration zinciri project-scoped disposable Docker PostgreSQL + pgvector ortaminda basariyla uygulanmistir; bu test production veya Supabase dogrulamasi degildir. Mevcut lexical production davranisi korunur ve semantic retrieval varsayilan olarak kapali kalir.
@@ -74,7 +74,7 @@ En güvenli rollback retrieval modunu `lexical` yapmak ve embedding kayıtların
 - Login için mevcut in-memory limiter kullanılır. Çoklu instance/Vercel ortamında Redis/Upstash benzeri dağıtık rate limiting gerekir; iletişim ve upload spam politikası da Faz 6C'de tamamlanmalıdır.
 - JWT session aktif kullanıcı ve güncel rol ile DB'den doğrulanır; merkezi token blacklist/session revocation ve MFA yoktur.
 - AuditLog kritik create/update/archive, export ve download işlemlerini kapsar; audit yazımı best-effort çalışır ve merkezi alarm/immutability/retention politikası yoktur.
-- Upload başarılı olup DB metadata kaydı başarısız olursa Local/S3 provider `delete` compensation çalışır; gerçek bucket üzerindeki DELETE yetkisi ve cleanup alarmı staging'de ayrıca doğrulanmalıdır.
+- Upload başarılı olup DB metadata kaydı başarısız olursa Local/S3 provider `delete` compensation çalışır; gerçek R2 staging bucket üzerindeki DELETE yetkisi ve cleanup alarmı doğrulandı. Production bucket için ayrı kabul gerekir.
 - Deterministik testler server-side policy ve local DB izolasyonunu kapsar; production reverse proxy, gerçek S3 ACL ve tam browser E2E ayrıca test edilmelidir.
 
 ## 12. İş Akışı Bütünlüğü Sonrası Açık Riskler
@@ -84,7 +84,7 @@ En güvenli rollback retrieval modunu `lexical` yapmak ve embedding kayıtların
 - Randevu modelinde bitiş zamanı/süre alanı yoktur. Çakışma kontrolü aynı gün ve aynı saat slotuyla sınırlıdır; kapsamlı takvim motoru değildir.
 - Task ve Hearing status alanları string olarak kalır. Server action geçiş helper'ları koruma sağlar, ancak DB seviyesinde enum/check constraint yoktur.
 - Audit best-effort çalışır. Merkezi immutable hedef, alarm, retention ve başarısız audit gözlemi Faz 6B-3/6C işidir.
-- Storage compensation gerçek S3/R2 DELETE policy, timeout ve ağ kesintisi altında staging ortamında doğrulanmamıştır.
+- Storage compensation gerçek Cloudflare R2 staging bucket üzerinde DELETE, kontrollü delete failure, timeout ve cleanup senaryolarıyla doğrulandı. Production credential/bucket davranışı ayrıca doğrulanmalıdır.
 
 ## 13. Local Backup/Restore Sonrası Açık Riskler
 
@@ -122,7 +122,7 @@ En güvenli rollback retrieval modunu `lexical` yapmak ve embedding kayıtların
 - Staging/production env sözleşmesi ve statik readiness testi eklendi; ancak bu test gerçek PostgreSQL, Supabase, S3/R2, SMTP, Vercel veya DNS doğrulaması değildir.
 - `test:production-readiness` production'da presentation mode, SQLite, local storage, mock mail, default auth secret, public bucket, HTTP canonical, public secret env ve readiness onaysız `hybrid_active` kullanımını reddeder.
 - PostgreSQL migration zinciri halen staging ortamda uygulanmalı ve ikinci deploy no-op davranışı doğrulanmalıdır.
-- Storage için private bucket, signed/proxy download, versioning, lifecycle, delete compensation ve orphan reconciliation staging'de gerçek provider ile test edilmelidir.
+- Storage için private access, proxy download, delete compensation ve orphan reconciliation gerçek R2 staging provider ile test edildi. Production versioning, lifecycle ve backup/export kararı açık kalır.
 - Mail için test SMTP allowlist, SPF/DKIM/DMARC, timeout/retry ve duplicate koruması staging'de doğrulanmalıdır.
 - Monitoring, dağıtık rate limiting, KVKK/onay metinleri, production backup/PITR ve incident runbook hâlâ production blocker olarak kalır.
 
@@ -135,7 +135,7 @@ En güvenli rollback retrieval modunu `lexical` yapmak ve embedding kayıtların
 - pg_dump/restore disposable DB'de geçti; production backup stratejisi, retention, encryption ve erişim yetkileri ayrıca tasarlanmalıdır.
 # Faz 6C-2D-1 Guncel Risk Notu
 
-Internet exposure icin security headers, CSP, request ID, redaction, health ve release gate hazirlandi. Staging PostgreSQL kabulü tamamlandi. Kalan P0/P1 blokajlar: production DB/PITR, private storage bucket dogrulamasi, SMTP allowlist/domain kayitlari, monitoring provider eksikligi, dagitik rate limiting, KVKK hukukcu onayi, DNS/HTTPS redirect karari ve manuel browser/mobile kabul testleri.
+Internet exposure için security headers, CSP, request ID, redaction, health ve release gate hazırlandı. Staging PostgreSQL ve Cloudflare R2 EU staging private storage kabulleri tamamlandı. Kalan P0/P1 blokajlar: production DB/PITR, production storage bucket/lifecycle/backup, SMTP allowlist/domain kayıtları, monitoring provider eksikliği, dağıtık rate limiting, KVKK hukukçu onayı, DNS/HTTPS redirect kararı ve manuel browser/mobile kabul testleri.
 
 ## Faz 6C-2D-3 Rate Limit Teknik Borcu
 
@@ -143,7 +143,7 @@ Merkezi rate-limit sözleşmesi hazırdır; ancak production için gerçek dağ�
 
 ## Faz 6C-2B-1 Storage Teknik Borcu
 
-Disposable MinIO kabulü gerçek cloud provider kabulünün yerine geçmez. Kalan riskler: gerçek staging bucket policy farkları, R2/AWS/MinIO uyum farkları, versioning/lifecycle kararı, backup/export stratejisi, provider quota/outage davranışı ve KVKK alt işleyen onayıdır.
+Disposable MinIO kabulü Cloudflare R2 EU staging kabulüyle tamamlandı. Kalan riskler: production bucket ve credential ayrımı, versioning/lifecycle kararı, backup/export stratejisi, quota/incident operasyonu ve KVKK alt işleyen onayıdır. `GetBucketPolicy`/`PutBucketPolicy` R2 S3 API üzerinde `501 unsupported` olduğundan permission kanıtı sayılmaz; yönetim yetkisi CreateBucket/DeleteBucket ve account/cross-bucket `403` sonuçlarıyla değerlendirilir.
 
 `style-src 'unsafe-inline'` Next/Tailwind uyumu icin gecici CSP istisnasidir; nonce/hash gecisi teknik borc olarak kalir. Local testlerin gecmesi storage/mail/monitoring/KVKK blokajlarini production-ready yapmaz.
 

@@ -6,6 +6,7 @@ export type S3StorageConfig = {
   bucket: string;
   accessKeyId: string;
   secretAccessKey: string;
+  keyPrefix?: string;
   publicBaseUrl?: string;
   requestTimeoutMs: number;
 };
@@ -23,6 +24,7 @@ export function readS3StorageConfig(): S3StorageConfig {
     bucket: requiredEnv("S3_BUCKET"),
     accessKeyId: requiredEnv("S3_ACCESS_KEY_ID"),
     secretAccessKey: requiredEnv("S3_SECRET_ACCESS_KEY"),
+    keyPrefix: optionalEnv("S3_KEY_PREFIX"),
     publicBaseUrl: optionalEnv("S3_PUBLIC_BASE_URL"),
     requestTimeoutMs: numberEnv("S3_REQUEST_TIMEOUT_MS", 10_000)
   };
@@ -38,6 +40,7 @@ export function storageRuntimeStatus(env: Record<string, string | undefined> = p
     privateAccessExpected: provider === "S3" && !publicBucket,
     publicBucket,
     disposableAcceptancePassed: env.STORAGE_DISPOSABLE_ACCEPTANCE_PASSED === "true",
+    stagingAcceptancePassed: env.STAGING_STORAGE_ACCEPTANCE_PASSED === "true",
     deleteCapabilityExpected: provider === "S3",
     reconciliationCapabilityExpected: provider === "S3"
   };

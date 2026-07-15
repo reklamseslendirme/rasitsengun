@@ -21,7 +21,7 @@ Production ayarlari local presentation'a sizmamalidir. `PRESENTATION_MODE=true` 
 | --- | --- | --- |
 | PostgreSQL | pass_staging | Supabase staging PostgreSQL 17 migration, seed ve workflow kabulu gecti; production DB ayridir. |
 | Migrations | pass_staging | 4 PostgreSQL migration uygulandi, ikinci deploy no-op ve drift sifir dogrulandi. |
-| Storage | ready_with_configuration | LOCAL ve S3 provider katmani var; private bucket/signed veya proxy download staging'de dogrulanmali. |
+| Storage | pass (staging) | Cloudflare R2 EU private staging bucket, proxy download, compensation, reconciliation ve least privilege doğrulandı; production storage ayrı blocked. |
 | Mail | ready_with_configuration | MOCK ve SMTP provider katmani var; test SMTP allowlist ve domain kayitlari bekler. |
 | Auth | ready_with_configuration | Cookie/JWT/RBAC mevcut; production secret, HTTPS cookie ve MFA/revocation kararlari bekler. |
 | Rate limiting | needs_staging_validation | In-memory limiter local icin yeterli; multi-instance icin dagitik limiter gerekir. |
@@ -86,7 +86,7 @@ Readiness özetine `rateLimitConfigured`, `rateLimitProvider`, `distributedRateL
 
 ## Faz 6C-2B-1 Storage Readiness
 
-Readiness özetinde storage provider, private access beklentisi, delete capability, reconciliation capability ve disposable acceptance alanları yer alır. Disposable MinIO kabulü `ready_with_configuration` sağlar; gerçek staging bucket doğrulanmadan storage `pass` sayılmaz.
+Readiness özetinde storage provider, private access beklentisi, delete capability, reconciliation capability, disposable acceptance ve gerçek staging acceptance alanları yer alır. `STAGING_STORAGE_ACCEPTANCE_PASSED=true` yalnız staging storage satırını `pass` yapar; production storage, lifecycle/versioning ve backup/export blokajlarını kaldırmaz.
 
 ## Monitoring ve Backup
 
@@ -123,7 +123,7 @@ Readiness özetinde storage provider, private access beklentisi, delete capabili
 
 Remote credential olmadan tamamlanan yeni katman: merkezi security headers, CSP, preview/staging noindex, private route no-store, production-only HSTS, request ID, redaction helper, liveness/readiness endpointleri ve `npm run test:release-readiness` statik preflight.
 
-Release gate mevcut durumda private beta icin `blocked` kalir. Staging PostgreSQL satirlari pass olsa da production database/PITR, private storage bucket, SMTP staging allowlist, monitoring provider, KVKK hukukcu onayi ve DNS/domain kabulü blokajdir.
+Release gate mevcut durumda private beta için `blocked` kalır. Staging PostgreSQL ve staging storage satırları pass olsa da production database/PITR, production storage, SMTP staging allowlist, monitoring provider, KVKK hukukçu onayı ve DNS/domain kabulü blokajdır.
 
 # Faz 6C-2D-2 Monitoring Readiness
 

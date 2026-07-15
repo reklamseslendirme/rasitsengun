@@ -15,11 +15,11 @@ class S3CompatibleStorageProvider implements StorageProvider {
 
   async upload(file: File, folder = "documents") {
     await validateUploadFile(file);
-    const objectName = buildStorageObjectName(file, folder);
+    const objectName = buildStorageObjectName(file, folder, this.config.keyPrefix);
     const body = Buffer.from(await file.arrayBuffer());
     const payloadHash = sha256Hex(body);
     const uploadUrl = buildObjectUrl(this.config.endpoint, this.config.bucket, objectName.key);
-    const headers = this.signedPutHeaders(uploadUrl, file.type, payloadHash);
+    const headers = this.signedPutHeaders(uploadUrl, file.type, payloadHash, file.size);
 
     const response = await fetch(uploadUrl, {
       method: "PUT",
@@ -68,7 +68,7 @@ class S3CompatibleStorageProvider implements StorageProvider {
     return {
       storageKey,
       mimeType: response.headers.get("content-type"),
-      size: Number(response.headers.get("content-length") ?? 0),
+      size: Number(response.headers.get("content-length") ?? response.headers.get("x-amz-meta-file-size") ?? 0),
       etag: response.headers.get("etag"),
       lastModified: response.headers.get("last-modified") ? new Date(response.headers.get("last-modified")!) : null
     };
@@ -92,13 +92,14 @@ class S3CompatibleStorageProvider implements StorageProvider {
     }));
   }
 
-  private signedPutHeaders(url: URL, contentType: string, payloadHash: string) {
+  private signedPutHeaders(url: URL, contentType: string, payloadHash: string, fileSize: number) {
     return this.signedHeaders("PUT", url, payloadHash, [
       `content-type:${contentType}`,
       `host:${url.host}`,
       `x-amz-content-sha256:${payloadHash}`,
-      "x-amz-date:__AMZ_DATE__"
-    ], { "Content-Type": contentType });
+      "x-amz-date:__AMZ_DATE__",
+      `x-amz-meta-file-size:${fileSize}`
+    ], { "Content-Type": contentType, "X-Amz-Meta-File-Size": String(fileSize) });
   }
 
   private signedDeleteHeaders(url: URL) {

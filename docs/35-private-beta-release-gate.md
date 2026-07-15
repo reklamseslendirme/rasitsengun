@@ -22,7 +22,10 @@ Bu belge Faz 6C-2D-1 kapsaminda hazirlanan private beta release gate sozlesmesin
 | Database | pass | Supabase staging PostgreSQL 17 kabulu gecti; production DB ayridir |
 | Migrations | pass | 4/4 migration, ikinci no-op ve sifir drift dogrulandi |
 | Production database | blocked | Production project kimligi, migration onayi ve rollback plani yok |
-| Storage | blocked | Private S3/R2 bucket ve download politikasi dogrulanmadi |
+| Storage | pass | Cloudflare R2 EU staging private bucket ve proxy download/compensation/reconciliation kabulü doğrulandı |
+| Production storage | blocked | Production bucket, ayrı credential ve private-access kabulü bekliyor |
+| Storage lifecycle/versioning | blocked | Production retention/versioning/lifecycle kararı bekliyor |
+| Storage backup/export | blocked | Production object backup/export ve restore provası bekliyor |
 | Mail | blocked | SMTP staging allowlist ve domain kayitlari yok |
 | Auth | pass/warning | Temel RBAC/cookie mevcut; production secret ayrimi zorunlu |
 | Security headers | pass | Merkezi header katmani hazir |
@@ -53,7 +56,7 @@ Rate limiting satiri provider-neutral altyapi tamamlandigi icin `ready_with_conf
 
 ## Faz 6C-2B-1 Storage Guncellemesi
 
-Storage satiri disposable MinIO kabulunden sonra `ready_with_configuration` olabilir. Gercek staging private bucket, DELETE policy, versioning/lifecycle, backup/export ve provider-specific private access dogrulanmadan `pass` sayilmaz.
+Storage satırı disposable MinIO kabulünden sonra `ready_with_configuration`, gerçek Cloudflare R2 EU staging kabulünden sonra `pass` olur. Bu durum production storage satırını açmaz; production bucket, lifecycle/versioning ve backup/export ayrı `blocked` kalır.
 ## Faz 6C-2C-1 Mail Guncellemesi
 
 Mail satiri disposable Mailpit kabulu gecince `ready_with_configuration` olur. Gercek staging SMTP, allowlist, TLS, SPF/DKIM/DMARC ve delivery/bounce gorunurlugu tamamlanmadan `pass` sayilmaz.
