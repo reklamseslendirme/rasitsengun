@@ -35,3 +35,7 @@ Alarm kurallari threshold, zaman penceresi, severity, event type, aksiyon ve run
 ## Rate Limit Event Metadata
 
 Rate-limit eventleri `policyId`, route pattern, environment, provider, actor role, retry-after ve outcome taşıyabilir. Ham IP, e-posta, telefon, belge ID'si, session token, rate-limit key veya form içeriği metadata'ya yazılmaz.
+
+## Storage Event Metadata
+
+Storage eventleri provider türü, operation, outcome, request ID, safe object category, size bucket, error category ve environment taşıyabilir. Ham object key, endpoint, bucket URL, access key, secret, orijinal dosya adı veya belge içeriği metadata'ya yazılmaz.

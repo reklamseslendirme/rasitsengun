@@ -4,11 +4,13 @@ import { alertRules } from "@/lib/observability/alert-rules";
 import { observabilityStatus } from "@/lib/observability/providers";
 import { releaseInfo } from "@/lib/observability/release";
 import { rateLimitStatus } from "@/lib/rate-limit/provider";
+import { storageRuntimeStatus } from "@/lib/storage/config";
 
 export function createReadinessSummary(env: Record<string, string | undefined> = process.env) {
   const productionReadiness = evaluateProductionReadiness(env);
   const observability = observabilityStatus(env);
   const rateLimit = rateLimitStatus(env);
+  const storage = storageRuntimeStatus(env);
   const release = releaseInfo(env);
   const migration = inspectPostgresMigrationPreflight({
     databaseUrl: env.DATABASE_URL,
@@ -26,6 +28,11 @@ export function createReadinessSummary(env: Record<string, string | undefined> =
     checks: {
       databaseConfigured: Boolean(env.DATABASE_URL?.trim()),
       storageConfigured: storageConfigured(env),
+      storageProvider: storage.provider,
+      storagePrivateAccessExpected: storage.privateAccessExpected,
+      storageDeleteCapabilityExpected: storage.deleteCapabilityExpected,
+      storageReconciliationCapabilityExpected: storage.reconciliationCapabilityExpected,
+      storageDisposableAcceptance: storage.disposableAcceptancePassed,
       mailConfigured: mailConfigured(env),
       presentationMode: env.PRESENTATION_MODE === "true",
       migrationReadiness: migration.ok ? "ready_for_preflight" : "blocked",

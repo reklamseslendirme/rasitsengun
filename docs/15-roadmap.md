@@ -69,6 +69,10 @@ Güvenlik regression seti local SQLite üzerinde 29 auth/ownership ve 13 storage
 
 Dağıtık rate-limit için provider-neutral altyapı tamamlandı: memory local/test provider, unconfigured production placeholder, güvenli key üretimi, client IP sözleşmesi, policy kataloğu, observability eventleri ve abuse runbook hazırlandı. Sıradaki güvenli adım gerçek dağıtık provider seçimi ve staging smoke doğrulamasıdır; bu adım migration gerektirmez fakat provider/KVKK/onay gerektirir.
 
+## Faz 6C-2B-1 Güncellemesi
+
+Private S3-compatible storage foundation disposable MinIO ile doğrulandı. Sıradaki storage adımı gerçek staging bucket üzerinde aynı private access, DELETE, compensation, reconciliation ve outage smoke testlerini açık kullanıcı onayıyla çalıştırmaktır.
+
 ## 12. Faz 6B-2 Kritik İş Akışları ve Veri Bütünlüğü
 
 Lead -> client/appointment/case dönüşümleri transaction ve idempotent tekrar davranışıyla sağlamlaştırıldı. Public form duplicate azaltma, iletişim normalizasyonu, case/client ilişki kontrolü, randevu slot çakışması, görev/duruşma terminal durumları, kapalı case yazma engeli, notification ownership ve upload storage compensation eklendi.

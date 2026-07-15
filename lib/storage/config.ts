@@ -1,5 +1,3 @@
-import "server-only";
-
 export type StorageProviderName = "LOCAL" | "S3";
 
 export type S3StorageConfig = {
@@ -9,6 +7,7 @@ export type S3StorageConfig = {
   accessKeyId: string;
   secretAccessKey: string;
   publicBaseUrl?: string;
+  requestTimeoutMs: number;
 };
 
 export function getStorageProviderName(): StorageProviderName {
@@ -24,7 +23,23 @@ export function readS3StorageConfig(): S3StorageConfig {
     bucket: requiredEnv("S3_BUCKET"),
     accessKeyId: requiredEnv("S3_ACCESS_KEY_ID"),
     secretAccessKey: requiredEnv("S3_SECRET_ACCESS_KEY"),
-    publicBaseUrl: optionalEnv("S3_PUBLIC_BASE_URL")
+    publicBaseUrl: optionalEnv("S3_PUBLIC_BASE_URL"),
+    requestTimeoutMs: numberEnv("S3_REQUEST_TIMEOUT_MS", 10_000)
+  };
+}
+
+export function storageRuntimeStatus(env: Record<string, string | undefined> = process.env) {
+  const provider = (env.STORAGE_PROVIDER ?? "LOCAL").trim().toUpperCase();
+  const s3Configured = provider === "S3" && ["S3_ENDPOINT", "S3_REGION", "S3_BUCKET", "S3_ACCESS_KEY_ID", "S3_SECRET_ACCESS_KEY"].every((key) => Boolean(env[key]?.trim()));
+  const publicBucket = env.S3_BUCKET_PUBLIC?.trim().toLowerCase() === "true";
+  return {
+    provider,
+    configured: provider === "LOCAL" || s3Configured,
+    privateAccessExpected: provider === "S3" && !publicBucket,
+    publicBucket,
+    disposableAcceptancePassed: env.STORAGE_DISPOSABLE_ACCEPTANCE_PASSED === "true",
+    deleteCapabilityExpected: provider === "S3",
+    reconciliationCapabilityExpected: provider === "S3"
   };
 }
 
@@ -37,4 +52,9 @@ function requiredEnv(name: string) {
 function optionalEnv(name: string) {
   const value = process.env[name]?.trim();
   return value || undefined;
+}
+
+function numberEnv(name: string, fallback: number) {
+  const value = Number(process.env[name]);
+  return Number.isFinite(value) && value > 0 ? value : fallback;
 }

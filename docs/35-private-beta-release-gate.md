@@ -44,3 +44,7 @@ Monitoring satiri provider-neutral altyapi tamamlandigi icin `ready_with_configu
 ## Faz 6C-2D-3 Guncellemesi
 
 Rate limiting satiri provider-neutral altyapi tamamlandigi icin `ready_with_configuration` olarak degerlendirilir. Memory/noop provider production icin `pass` sayilmaz. Gercek distributed provider, hash secret, proxy trust ve provider smoke tamamlanmadan private beta/production gecisi onaylanmaz.
+
+## Faz 6C-2B-1 Storage Guncellemesi
+
+Storage satiri disposable MinIO kabulunden sonra `ready_with_configuration` olabilir. Gercek staging private bucket, DELETE policy, versioning/lifecycle, backup/export ve provider-specific private access dogrulanmadan `pass` sayilmaz.

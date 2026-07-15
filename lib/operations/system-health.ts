@@ -13,6 +13,7 @@ import { observabilityStatus } from "@/lib/observability/providers";
 import { releaseInfo } from "@/lib/observability/release";
 import { rateLimitStatus } from "@/lib/rate-limit/provider";
 import { rateLimitPolicies } from "@/lib/rate-limit/policies";
+import { storageRuntimeStatus } from "@/lib/storage/config";
 
 export type HealthStatus = "healthy" | "warning" | "critical" | "not_configured" | "not_checked";
 export type SystemHealthResult = {
@@ -46,7 +47,22 @@ export async function collectSystemHealth(input: {
       return healthy("SQLite erişilebilir ve bütünlük kontrolü başarılı.", { latencyMs: Date.now() - startedAt });
     }),
     isolated("local_storage", "Local storage", checkedAt, async () => {
-      if ((env.STORAGE_PROVIDER ?? "LOCAL").toUpperCase() !== "LOCAL") return notConfigured("Local storage aktif değil.");
+      const status = storageRuntimeStatus(env);
+      if ((env.STORAGE_PROVIDER ?? "LOCAL").toUpperCase() !== "LOCAL") {
+        return status.disposableAcceptancePassed
+          ? warning("S3-compatible storage aktif; disposable MinIO kabulü geçilmiş, gerçek staging bucket bekliyor.", "verify_staging_private_bucket", {
+              provider: status.provider,
+              privateAccessExpected: status.privateAccessExpected,
+              deleteCapabilityExpected: status.deleteCapabilityExpected,
+              reconciliationCapabilityExpected: status.reconciliationCapabilityExpected,
+              disposableAcceptancePassed: status.disposableAcceptancePassed
+            })
+          : notConfigured("Local storage aktif değil; S3-compatible provider için staging/private bucket kabulü beklenir.", {
+              provider: status.provider,
+              configured: status.configured,
+              privateAccessExpected: status.privateAccessExpected
+            });
+      }
       await access(paths.storageRoot);
       return healthy("Local storage okunabilir.");
     }),

@@ -71,7 +71,7 @@ export async function GET(request: Request, context: RouteContext) {
       entityId: document.id,
       metadata: { mimeType: document.mimeType, size: document.size }
     });
-    return new NextResponse(body, {
+    return new NextResponse(Buffer.from(body), {
       headers: {
         "Content-Type": document.mimeType,
         "Content-Disposition": safeContentDisposition(document.fileName),

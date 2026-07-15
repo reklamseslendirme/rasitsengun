@@ -2,6 +2,7 @@ import { classifyRuntimeEnvironment } from "@/lib/config/runtime-environment";
 import { evaluateProductionReadiness } from "@/lib/config/production-readiness";
 import { observabilityStatus } from "@/lib/observability/providers";
 import { rateLimitStatus } from "@/lib/rate-limit/provider";
+import { storageRuntimeStatus } from "@/lib/storage/config";
 import { buildContentSecurityPolicy } from "@/lib/security/headers";
 
 export type ReleaseGateStatus = "pass" | "ready_with_configuration" | "warning" | "blocked" | "deferred";
@@ -24,10 +25,17 @@ export function createPrivateBetaReleaseGate(env: Record<string, string | undefi
   const csp = buildContentSecurityPolicy(environment);
   const observability = observabilityStatus(env);
   const rateLimit = rateLimitStatus(env);
+  const storage = storageRuntimeStatus(env);
   const items: ReleaseGateItem[] = [
     item("Database", env.STAGING_REMOTE_MIGRATION_APPROVED === "true" ? "warning" : "blocked", "Gercek staging PostgreSQL kabulü tamamlanmadan production acilmaz."),
     item("Migrations", env.STAGING_REMOTE_MIGRATION_APPROVED === "true" ? "warning" : "blocked", "Disposable kabul gecti; gercek staging deploy onayi bekliyor."),
-    item("Storage", env.STORAGE_PROVIDER && env.STORAGE_PROVIDER !== "LOCAL" ? "warning" : "blocked", "Production icin private S3/R2 bucket ve download politikasi dogrulanmali."),
+    item(
+      "Storage",
+      storage.disposableAcceptancePassed ? "ready_with_configuration" : env.STORAGE_PROVIDER && env.STORAGE_PROVIDER !== "LOCAL" ? "warning" : "blocked",
+      storage.disposableAcceptancePassed
+        ? "Disposable MinIO private bucket kabulü gecti; gercek staging bucket, delete policy, versioning/lifecycle ve backup karari bekliyor."
+        : "Production icin private S3/R2 bucket ve download politikasi dogrulanmali."
+    ),
     item("Mail", env.MAIL_PROVIDER && env.MAIL_PROVIDER !== "MOCK" ? "warning" : "blocked", "SMTP staging allowlist ve domain kayitlari bekliyor."),
     item("Auth", readiness.issues.some((issue) => issue.code === "default_auth_secret") ? "blocked" : "pass", "Cookie/JWT/RBAC temel kontrolleri mevcut; production secret ayrimi gerekir."),
     item("Security headers", csp.includes("object-src 'none'") ? "pass" : "blocked", "Merkezi header ve CSP minimumlari hazir."),

@@ -19,6 +19,10 @@ Bu sozlesme `.env.example` ve `lib/config/production-readiness.ts` ile uyumlu st
 
 `RATE_LIMIT_PROVIDER`, `RATE_LIMIT_PREFIX`, `RATE_LIMIT_HASH_SECRET`, `RATE_LIMIT_TRUST_PROXY` ve `RATE_LIMIT_DRY_RUN` server-side alanlardır. `RATE_LIMIT_HASH_SECRET` production'da boş bırakılamaz ve public env olarak tanımlanamaz. `RATE_LIMIT_TRUST_PROXY` yalnız doğrulanmış reverse proxy/serverless sözleşmesiyle açılmalıdır.
 
+## Storage Env Alanları
+
+`S3_ENDPOINT`, `S3_REGION`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`, `S3_REQUEST_TIMEOUT_MS` ve `STORAGE_DISPOSABLE_ACCEPTANCE_PASSED` server-side alanlardır. Endpoint, bucket ve credential admin UI, public HTML, readiness veya ops output içinde gösterilmez. `S3_BUCKET_PUBLIC=true` production'da blocked kabul edilir.
+
 ## Fail-Closed Kurallari
 
 `npm run test:production-readiness` asagidaki durumlari reddeder:

@@ -40,6 +40,10 @@ Bu belge Faz 6C-2D-2 icin provider baglamadan hazirlanan teknik incident respons
 ## Rate Limit Eventleri
 
 Yeni güvenlik eventleri: `rate_limit.exceeded`, `rate_limit.provider_unavailable`, `rate_limit.fail_open`, `rate_limit.invalid_client_ip`, `rate_limit.suspicious_burst`, `rate_limit.dry_run_exceeded`. İncelemede ham IP, e-posta, telefon veya key aranmaz; `policyId`, route, actor role, provider ve retry-after alanları kullanılır.
+
+## Storage Incident Eventleri
+
+Storage olaylarında `storage.public_access_detected`, `storage.provider_unavailable`, `storage.compensation_failed`, `storage.reconciliation.issue`, `storage.credential_overprivileged` ve upload/download/delete eventleri incelenir. Ham object key, bucket URL, endpoint, access key, secret veya belge adı loglarda aranmaz ve yazılmaz.
 - Loglar: request ID, route, actor role yoksa anonim, maskeli email.
 - Rotate: hedef hesap ele gecmis supheliyse sifre ve session secret degerlendirilir.
 - Kapanis: login test, auth regression, audit kontrolu.

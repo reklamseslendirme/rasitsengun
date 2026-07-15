@@ -78,6 +78,10 @@ Disposable kabul detayi: `docs/32-postgresql-migration-kabul-provasi.md`. Gercek
 
 Readiness özetine `rateLimitConfigured`, `rateLimitProvider`, `distributedRateLimit` ve `rateLimitDryRun` alanları eklendi. Staging/production'da `memory`, `noop`, boş hash secret, dry-run ve doğrulanmamış proxy trust kabul edilmez. Gerçek distributed provider smoke yapılmadan release gate `pass` sayılmamalıdır.
 
+## Faz 6C-2B-1 Storage Readiness
+
+Readiness özetinde storage provider, private access beklentisi, delete capability, reconciliation capability ve disposable acceptance alanları yer alır. Disposable MinIO kabulü `ready_with_configuration` sağlar; gerçek staging bucket doğrulanmadan storage `pass` sayılmaz.
+
 ## Monitoring ve Backup
 
 - Izlenecekler: uptime, unhandled error, API error rate, login failure, storage/mail failure, backup failure, reconciliation issue, audit anomaly, DB health, slow request, quota, migration state, commit/version.

@@ -74,6 +74,13 @@ Internet exposure icin statik guvenlik katmani hazirdir; ancak gercek staging Po
 - [42 - Rate Limit Policy Sozlesmesi](./42-rate-limit-policy-sozlesmesi.md): merkezi policy katalogu, fail mode ve guvenli key sozlesmesi.
 
 Rate-limit altyapisi provider-neutral olarak hazirdir. Local/test memory provider production icin yeterli sayilmaz; dagitik provider, hash secret ve proxy trust sozlesmesi staging/production oncesi dogrulanmalidir.
+
+# Faz 6C-2B-1 Ek Belgeler
+
+- [43 - S3-Compatible Private Storage Kabul Provasi](./43-s3-compatible-private-storage-kabul-provasi.md): disposable MinIO private bucket, provider smoke, compensation, reconciliation ve outage kabul sonucu.
+- [44 - Staging Private Storage Runbook](./44-staging-private-storage-runbook.md): gercek staging private bucket icin gerekli alanlar, least-privilege ve durdurma kriterleri.
+
+Storage foundation disposable MinIO ile dogrulanmistir. Gercek staging bucket, provider policy, versioning/lifecycle ve backup/export kararlari tamamlanmadan storage release gate `pass` sayilmaz.
 # Faz 6C-2D-1 Ek Belgeler
 
 - [34 - Internete Acilma Guvenlik Katmani](./34-internete-acilma-guvenlik-katmani.md): merkezi security headers, CSP, request ID, health/readiness, robots ve release preflight davranisi.

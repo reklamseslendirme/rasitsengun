@@ -141,6 +141,10 @@ Internet exposure icin security headers, CSP, request ID, redaction, health ve r
 
 Merkezi rate-limit sözleşmesi hazırdır; ancak production için gerçek dağıtık provider henüz seçilmedi. Memory provider serverless/çoklu instance ortamında tutarlı değildir. Production öncesi provider atomik increment/TTL, quota, AB/Türkiye veri bölgesi, monitoring, failover ve KVKK alt işleyen değerlendirmesi tamamlanmalıdır.
 
+## Faz 6C-2B-1 Storage Teknik Borcu
+
+Disposable MinIO kabulü gerçek cloud provider kabulünün yerine geçmez. Kalan riskler: gerçek staging bucket policy farkları, R2/AWS/MinIO uyum farkları, versioning/lifecycle kararı, backup/export stratejisi, provider quota/outage davranışı ve KVKK alt işleyen onayıdır.
+
 `style-src 'unsafe-inline'` Next/Tailwind uyumu icin gecici CSP istisnasidir; nonce/hash gecisi teknik borc olarak kalir. Local testlerin gecmesi storage/mail/monitoring/KVKK blokajlarini production-ready yapmaz.
 
 # Faz 6C-2D-2 Guncel Risk Notu

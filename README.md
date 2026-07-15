@@ -28,6 +28,8 @@ Uygulama varsayılan olarak `http://localhost:3000` adresinde çalışır. Produ
 - `npm run test:auth-roles`: Admin ve müvekkil presentation kimliklerinin rol ve veri kapsamını doğrular.
 - `npm run test:security-authorization`: Local SQLite üzerinde geçici iki müvekkil/avukat veri setiyle route, rol, session durumu ve nesne sahipliği saldırı senaryolarını doğrular; test kayıtlarını sonunda temizler.
 - `npm run test:storage-security`: MIME imzası, boyut sınırı, path traversal, UUID storage key ve güvenli indirme dosya adı kontrollerini dış servis kullanmadan çalıştırır.
+- `npm run test:storage:acceptance`: Disposable local MinIO ile private S3-compatible upload/read/head/delete, compensation, reconciliation ve outage kabulünü çalıştırır; test sonunda container/volume temizler.
+- `npm run ops:storage:check`: Storage env sözleşmesini remote bağlantı yapmadan ve endpoint/credential yazdırmadan raporlar.
 - `npm run test:local-workflows`: Demo verisiyle temel local form ve hesaplama akışlarını dış provider çağrısı olmadan doğrular.
 - `npm run test:vector-utils`: Embedding/vector yardımcılarının boyut, finite sayı, sıfır norm ve cosine guard testlerini çalıştırır.
 - `npm run test:rag-hybrid`: Sentetik semantic test sinyaliyle lexical ve hybrid retrieval metriklerini yan yana karşılaştırır; gerçek embedding, DB veya OpenAI çağrısı yapmaz.
@@ -77,6 +79,7 @@ Local kabul kapsamı ve manuel sunum kontrol listesi için [docs/22-local-kabul-
 - `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASSWORD`: SMTP provider için server-side bağlantı alanları.
 - `MAIL_FROM_NAME`, `MAIL_FROM_ADDRESS`, `MAIL_REPLY_TO`: E-posta gönderici ve yanıt adresleri. SMTP şifresi client tarafına çıkarılmaz.
 - `STORAGE_PROVIDER`, `S3_ENDPOINT`, `S3_REGION`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`, `S3_BUCKET_PUBLIC`, `S3_SIGNED_URL_TTL_SECONDS`, `S3_KEY_PREFIX`: Production belge yükleme için private S3/R2/MinIO sözleşmesi. `S3_BUCKET_PUBLIC=true` production readiness tarafından reddedilir.
+- `S3_REQUEST_TIMEOUT_MS`, `STORAGE_DISPOSABLE_ACCEPTANCE_PASSED`: S3-compatible provider timeout ve disposable MinIO kabul durumu. Disposable kabul production `pass` sayılmaz; gerçek staging bucket ayrı doğrulanmalıdır.
 - `SEED_PROFILE`: Varsayılan `local`. Staging PostgreSQL kabulünde `staging` profili demo/presentation kayıtlarını üretmeden reserved `.test` kullanıcıları ve sistem verilerini kurar.
 
 Production/staging hazırlık belgeleri için [docs/29-staging-production-readiness.md](./docs/29-staging-production-readiness.md), [docs/30-environment-ve-secret-sozlesmesi.md](./docs/30-environment-ve-secret-sozlesmesi.md) ve [docs/31-staging-kabul-matrisi.md](./docs/31-staging-kabul-matrisi.md) dosyalarına bakın.

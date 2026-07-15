@@ -1,5 +1,9 @@
 # Entegrasyonlar
 
+## Faz 6C-2B-1 Storage Notu
+
+S3-compatible storage provider disposable MinIO uzerinde private bucket kabul provasindan gecirildi. App proxy download modeli canonical kabul edildi; public object URL ve signed URL production davranisi olarak etkinlestirilmedi. Gercek staging S3/R2 bucket icin staging-only credential, private policy, least-privilege runtime policy, DELETE izni, lifecycle/versioning ve backup/export karari ayrica onaylanmalidir.
+
 ## 1. Amaç
 LegalOS'un dış servislerle nasıl bağlanacağını ve mevcut mock/adapter durumunu tanımlamak.
 
