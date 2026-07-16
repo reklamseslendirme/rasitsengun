@@ -41,7 +41,7 @@ function unavailable(input: RateLimitCheckInput, provider: "unconfigured") {
     retryAfterSeconds: input.policy.windowSeconds,
     policyId: input.policy.id,
     provider,
-    reason: "provider_unavailable" as const,
+    reason: "configuration_invalid" as const,
     providerAvailable: false
   };
 }

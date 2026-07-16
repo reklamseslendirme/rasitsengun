@@ -39,7 +39,9 @@ Bu belge Faz 6C-2D-2 icin provider baglamadan hazirlanan teknik incident respons
 
 ## Rate Limit Eventleri
 
-Yeni güvenlik eventleri: `rate_limit.exceeded`, `rate_limit.provider_unavailable`, `rate_limit.fail_open`, `rate_limit.invalid_client_ip`, `rate_limit.suspicious_burst`, `rate_limit.dry_run_exceeded`. İncelemede ham IP, e-posta, telefon veya key aranmaz; `policyId`, route, actor role, provider ve retry-after alanları kullanılır.
+Rate-limit eventleri: `rate_limit.exceeded`, `rate_limit.provider_unavailable`, `rate_limit.provider_timeout`, `rate_limit.provider_auth_failed`, `rate_limit.provider_response_invalid`, `rate_limit.provider_rate_limited`, `rate_limit.configuration_invalid`, `rate_limit.fail_open`, `rate_limit.invalid_client_ip`, `rate_limit.suspicious_burst`, `rate_limit.dry_run_exceeded`. İncelemede token, tam URL, ham Redis key, IP, e-posta, telefon veya form içeriği aranmaz; `policyId`, route, actor role, provider ve güvenli hata kategorisi kullanılır.
+
+Upstash auth/config hatasında hassas policy'ler fail-closed kalır. Yalnız mevcut katalogda `fail_open_with_event` olan public form policy'leri event üreterek açılabilir; yeni global fail-open yoktur. Timeout/quota artışı gerçek route limit aşımıyla karıştırılmaz.
 
 ## Storage Incident Eventleri
 

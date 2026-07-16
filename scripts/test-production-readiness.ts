@@ -25,7 +25,9 @@ const productionBase = {
   SMTP_USER: "mailer",
   SMTP_PASSWORD: "secret",
   MAIL_FROM_ADDRESS: "info@rasitsengun.av.tr",
-  RATE_LIMIT_PROVIDER: "distributed_pending",
+  RATE_LIMIT_PROVIDER: "upstash",
+  UPSTASH_REDIS_REST_URL: "https://offline-production-fixture.upstash.io",
+  UPSTASH_REDIS_REST_TOKEN: "offline-production-token",
   RATE_LIMIT_HASH_SECRET: "rate-limit-production-secret-2026",
   RATE_LIMIT_TRUST_PROXY: "true",
   RATE_LIMIT_DRY_RUN: "false",
@@ -54,6 +56,10 @@ expectError("rate_limit_provider_not_distributed", { ...productionBase, RATE_LIM
 expectError("rate_limit_hash_secret_missing", { ...productionBase, RATE_LIMIT_HASH_SECRET: "" });
 expectError("rate_limit_dry_run_production", { ...productionBase, RATE_LIMIT_DRY_RUN: "true" });
 expectError("rate_limit_proxy_contract_missing", { ...productionBase, RATE_LIMIT_TRUST_PROXY: "false" });
+expectError("upstash_url_missing", { ...productionBase, UPSTASH_REDIS_REST_URL: "" });
+expectError("upstash_token_missing", { ...productionBase, UPSTASH_REDIS_REST_TOKEN: "" });
+expectError("upstash_url_https_required", { ...productionBase, UPSTASH_REDIS_REST_URL: "http://offline-production-fixture.upstash.io" });
+expectError("upstash_url_credentials_rejected", { ...productionBase, UPSTASH_REDIS_REST_URL: "https://user:pass@offline-production-fixture.upstash.io" });
 expectError("public_bucket_production", { ...productionBase, S3_BUCKET_PUBLIC: "true" });
 expectError("hybrid_active_without_readiness", {
   ...productionBase,
@@ -64,10 +70,12 @@ expectError("hybrid_active_without_readiness", {
 const redacted = redactEnvironment({
   SMTP_PASSWORD: "secret",
   S3_SECRET_ACCESS_KEY: "secret",
+  UPSTASH_REDIS_REST_TOKEN: "upstash-secret",
   NEXT_PUBLIC_SITE_URL: "https://rasitsengun.av.tr"
 });
 assert.equal(redacted.SMTP_PASSWORD, "[REDACTED]");
 assert.equal(redacted.S3_SECRET_ACCESS_KEY, "[REDACTED]");
+assert.equal(redacted.UPSTASH_REDIS_REST_TOKEN, "[REDACTED]");
 assert.equal(redacted.NEXT_PUBLIC_SITE_URL, "https://rasitsengun.av.tr");
 assert.ok(!JSON.stringify(redacted).includes("secret"));
 

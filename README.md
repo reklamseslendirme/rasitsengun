@@ -22,6 +22,7 @@ Uygulama varsayılan olarak `http://localhost:3000` adresinde çalışır. Produ
 - `npm run test:production-readiness`: Staging/production env sözleşmesini statik olarak doğrular; remote DB, SMTP, S3/R2, OpenAI veya Vercel bağlantısı yapmaz.
 - `npm run test:rate-limit`: Provider-neutral rate-limit memory provider, HMAC key, client IP ve policy katalog testlerini remote servis kullanmadan çalıştırır.
 - `npm run test:rate-limit:integration`: 429/header, provider outage fail mode, dry-run ve observability redaction davranışını doğrular.
+- `npm run test:rate-limit:upstash`: Gerçek credential kullanmadan atomik EVAL/TTL, concurrency, timeout, auth/quota/network hata eşleme ve HMAC key privacy kontrollerini çalıştırır.
 - `npm run ops:rate-limit:check`: Rate-limit provider/env kararını secret veya key yazdırmadan raporlar; remote bağlantı yapmaz.
 - `npm run test:routes:presentation`: Local SQLite ve geçici `127.0.0.1:3011` sunucusuyla temel public, admin ve panel rotalarını doğrular; test sonunda yalnız kendi açtığı sunucuyu kapatır.
 - `npm run test:presentation-mode`: Presentation bypass'ın yalnız local hostlarda çalıştığını ve managed/production ortamlarda kapalı kaldığını doğrular.
@@ -69,8 +70,9 @@ Local kabul kapsamı ve manuel sunum kontrol listesi için [docs/22-local-kabul-
 - `AUTH_SECRET`: JWT oturum imzalama anahtarı. Production ortamında uzun ve rastgele olmalıdır.
 - `NEXT_PUBLIC_SITE_URL`: Canonical, sitemap, OpenGraph ve schema URL’leri için site URL’si. Production: `https://rasitsengun.av.tr`.
 - `PRESENTATION_MODE`: Yalnız local sunum için kullanılabilir; production ve staging readiness bunu reddeder.
-- `RATE_LIMIT_PROVIDER`: Varsayılan `memory`. Local/test içindir; staging/production için gerçek dağıtık provider ayrı fazda seçilmelidir.
-- `RATE_LIMIT_PREFIX`, `RATE_LIMIT_HASH_SECRET`, `RATE_LIMIT_TRUST_PROXY`, `RATE_LIMIT_DRY_RUN`: Rate-limit namespace, HMAC secret, proxy trust ve dry-run sözleşmesi. Secret client tarafına çıkarılmaz.
+- `RATE_LIMIT_PROVIDER`: Varsayılan `memory`. Local/test için `memory`, dağıtık staging/production hazırlığı için `upstash` desteklenir; `noop` ve `unconfigured` production'da reddedilir.
+- `RATE_LIMIT_PREFIX`, `RATE_LIMIT_HASH_SECRET`, `RATE_LIMIT_TRUST_PROXY`, `RATE_LIMIT_DRY_RUN`, `RATE_LIMIT_PROVIDER_TIMEOUT_MS`, `RATE_LIMIT_DISTRIBUTED_ACCEPTANCE_PASSED`: Namespace, HMAC secret, proxy trust, dry-run, timeout ve gerçek staging kabul sözleşmesi.
+- `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN`: Yalnız server-side Upstash REST/TLS bağlantı alanlarıdır. Token secret'tır; URL ve token loglanmaz veya `NEXT_PUBLIC_` olarak tanımlanmaz.
 - `LOG_LEVEL`: Production'da `debug` veya `trace` kullanılmamalıdır.
 - `MAX_UPLOAD_SIZE_MB`: Dosya yükleme üst limiti.
 - `AI_PROVIDER`: Şimdilik `mock`.

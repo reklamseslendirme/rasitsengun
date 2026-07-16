@@ -80,11 +80,14 @@ export function createPrivateBetaReleaseGate(env: Record<string, string | undefi
     item("Monitoring", observability.configured ? "ready_with_configuration" : "ready_with_configuration", "Provider-neutral observability ve alarm kurallari hazir; external provider ve alert delivery production oncesi secilmeli."),
     item(
       "Rate limiting",
-      rateLimit.productionReady ? "pass" : "ready_with_configuration",
-      rateLimit.productionReady
-        ? "Provider-neutral dagitik rate-limit sozlesmesi production icin yapilandirilmis gorunuyor."
-        : "Provider-neutral rate-limit altyapisi hazir; gercek dagitik provider, hash secret ve proxy sozlesmesi production oncesi dogrulanmali."
+      rateLimit.productionReady && rateLimit.distributedAcceptancePassed ? "pass" : "ready_with_configuration",
+      rateLimit.productionReady && rateLimit.distributedAcceptancePassed
+        ? "Distributed rate-limit provider configuration and real staging acceptance are complete."
+        : rateLimit.effectiveProvider === "upstash" && rateLimit.configured
+        ? "Upstash provider implementation is configured; real staging distributed acceptance is pending."
+        : "Provider-neutral rate-limit infrastructure is ready; Upstash configuration and real staging acceptance are pending."
     ),
+    item("Production rate limiting", "blocked", "Production Upstash credentials, quota and remote acceptance are separate blockers."),
     item("KVKK", "blocked", "Aydinlatma, saklama/imha ve alt isleyen hukukcu onayi bekliyor."),
     item("AI", env.AI_PROVIDER && env.AI_PROVIDER !== "mock" ? "warning" : "warning", "Grounded akış mevcut; production provider ve kalite kabulü bekliyor."),
     item("Mobile/browser acceptance", "warning", "Manuel cihaz matrisi hazirlanmali ve staging'de uygulanmali."),

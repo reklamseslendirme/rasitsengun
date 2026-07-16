@@ -121,6 +121,9 @@ function verifySecurityOperationWorkflowEvents() {
   check(securityEvents.includes("auth.login.failed"), "Failed login security event must exist.");
   check(securityEvents.includes("authz.ownership.violation"), "Ownership security event must exist.");
   check(securityEvents.includes("storage.path_traversal.rejected"), "Path traversal event must exist.");
+  check(securityEvents.includes("rate_limit.provider_timeout"), "Rate-limit timeout event must exist.");
+  check(securityEvents.includes("rate_limit.provider_auth_failed"), "Rate-limit auth failure event must exist.");
+  check(securityEvents.includes("rate_limit.configuration_invalid"), "Rate-limit config event must exist.");
   check(operationEvents.includes("backup.failed"), "Backup failure event must exist.");
   check(operationEvents.includes("restore.failed"), "Restore failure event must exist.");
   check(operationEvents.includes("ai.provider.fallback"), "AI fallback event must exist.");

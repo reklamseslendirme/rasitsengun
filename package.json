@@ -16,6 +16,7 @@
     "ops:observability:check": "tsx scripts/observability-check.ts",
     "test:rate-limit": "tsx scripts/test-rate-limit.ts",
     "test:rate-limit:integration": "tsx scripts/test-rate-limit-integration.ts",
+    "test:rate-limit:upstash": "tsx scripts/test-rate-limit-upstash.ts",
     "ops:rate-limit:check": "tsx scripts/rate-limit-check.ts",
     "test:mail:mailpit": "tsx scripts/mailpit-acceptance.ts mailpit",
     "test:mail:security": "tsx scripts/mailpit-acceptance.ts security",
@@ -89,6 +90,7 @@
   },
   "dependencies": {
     "@prisma/client": "^6.16.0",
+    "@upstash/redis": "^1.38.0",
     "bcryptjs": "^2.4.3",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",

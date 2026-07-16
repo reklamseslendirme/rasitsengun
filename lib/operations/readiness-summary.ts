@@ -54,6 +54,7 @@ export function createReadinessSummary(env: Record<string, string | undefined> =
       rateLimitProvider: rateLimit.effectiveProvider,
       distributedRateLimit: rateLimit.distributed,
       rateLimitDryRun: rateLimit.dryRun,
+      rateLimitDistributedAcceptance: rateLimit.distributedAcceptancePassed,
       alertRulesLoaded: alertRules.length,
       releaseKnown: !release.release.endsWith("+unknown")
     },

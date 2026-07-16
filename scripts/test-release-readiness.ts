@@ -36,7 +36,9 @@ const productionEnv = {
   SMTP_USER: "mailer",
   SMTP_PASSWORD: "secret",
   MAIL_FROM_ADDRESS: "info@rasitsengun.av.tr",
-  RATE_LIMIT_PROVIDER: "distributed_pending",
+  RATE_LIMIT_PROVIDER: "upstash",
+  UPSTASH_REDIS_REST_URL: "https://offline-release-fixture.upstash.io",
+  UPSTASH_REDIS_REST_TOKEN: "offline-release-token",
   RATE_LIMIT_HASH_SECRET: "rate-limit-production-secret-2026",
   RATE_LIMIT_TRUST_PROXY: "true",
   RATE_LIMIT_DRY_RUN: "false",
@@ -155,6 +157,11 @@ function verifyReleaseGate() {
   check(gate.items.some((item) => item.area === "SaaS" && item.status === "deferred"), "SaaS must remain deferred.");
   check(gate.items.some((item) => item.area === "KVKK" && item.status === "blocked"), "KVKK legal approval must remain blocked.");
   check(gate.items.some((item) => item.area === "Rate limiting" && item.status === "ready_with_configuration"), "Rate limiting must be ready with configuration until real distributed provider smoke passes.");
+  check(gate.items.some((item) => item.area === "Production rate limiting" && item.status === "blocked"), "Production rate limiting must remain a separate blocker.");
+
+  const acceptedRateLimit = createPrivateBetaReleaseGate({ ...productionEnv, RATE_LIMIT_DISTRIBUTED_ACCEPTANCE_PASSED: "true" });
+  check(acceptedRateLimit.items.some((item) => item.area === "Rate limiting" && item.status === "pass"), "Real staging distributed acceptance must pass the staging rate-limit gate.");
+  check(acceptedRateLimit.items.some((item) => item.area === "Production rate limiting" && item.status === "blocked"), "Staging acceptance must not pass production rate limiting.");
 
   const stagingAccepted = createPrivateBetaReleaseGate({
     ...productionEnv,

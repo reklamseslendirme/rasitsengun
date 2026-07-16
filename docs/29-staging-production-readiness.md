@@ -24,7 +24,7 @@ Production ayarlari local presentation'a sizmamalidir. `PRESENTATION_MODE=true` 
 | Storage | pass (staging) | Cloudflare R2 EU private staging bucket, proxy download, compensation, reconciliation ve least privilege doğrulandı; production storage ayrı blocked. |
 | Mail | ready_with_configuration | MOCK ve SMTP provider katmani var; test SMTP allowlist ve domain kayitlari bekler. |
 | Auth | ready_with_configuration | Cookie/JWT/RBAC mevcut; production secret, HTTPS cookie ve MFA/revocation kararlari bekler. |
-| Rate limiting | needs_staging_validation | In-memory limiter local icin yeterli; multi-instance icin dagitik limiter gerekir. |
+| Rate limiting | ready_with_configuration | Upstash adapter ve offline atomicity testleri hazır; gerçek staging URL/token ve remote acceptance bekliyor. |
 | Monitoring | blocked | Harici alarm/uptime/error tracking provider karari ve kurulum yok. |
 | Backup/restore | pass_staging | Pre/post staging dump, checksum ve PG17 disposable restore gecti; production PITR ayridir. |
 | Domain/DNS | needs_staging_validation | Hedef domain `rasitsengun.av.tr`; DNS degisikligi bu fazda yapilmadi. |
@@ -82,7 +82,7 @@ Release gate'te `Database`, `Migrations` ve staging `Backup/restore` kanita daya
 
 ## Faz 6C-2D-3 Rate Limit Readiness
 
-Readiness özetine `rateLimitConfigured`, `rateLimitProvider`, `distributedRateLimit` ve `rateLimitDryRun` alanları eklendi. Staging/production'da `memory`, `noop`, boş hash secret, dry-run ve doğrulanmamış proxy trust kabul edilmez. Gerçek distributed provider smoke yapılmadan release gate `pass` sayılmamalıdır.
+Readiness özetinde provider, distributed, dry-run, timeout ve `rateLimitDistributedAcceptance` sinyalleri bulunur. Staging/production'da `memory`, `noop`, boş hash secret, dry-run ve doğrulanmamış proxy trust kabul edilmez. Upstash config geçerli olsa bile `RATE_LIMIT_DISTRIBUTED_ACCEPTANCE_PASSED=true` olmadan staging release gate `pass` sayılmaz; production rate limiting ayrı blocked kalır.
 
 ## Faz 6C-2B-1 Storage Readiness
 

@@ -50,6 +50,21 @@ function verifyProviderConfig() {
   check(productionMemory.issues.includes("memory_provider_not_allowed"), "Production memory issue must be explicit.");
   const productionNoop = getRateLimitConfig({ APP_ENV: "production", NODE_ENV: "production", RATE_LIMIT_PROVIDER: "noop" });
   check(productionNoop.effectiveProvider === "unconfigured", "Production must not use noop provider.");
+  const stagingUpstash = getRateLimitConfig({
+    APP_ENV: "staging",
+    NODE_ENV: "production",
+    RATE_LIMIT_PROVIDER: "upstash",
+    UPSTASH_REDIS_REST_URL: "https://offline-fixture.upstash.io",
+    UPSTASH_REDIS_REST_TOKEN: "offline-token",
+    RATE_LIMIT_HASH_SECRET: "staging-hash-secret",
+    RATE_LIMIT_TRUST_PROXY: "true"
+  });
+  check(stagingUpstash.effectiveProvider === "upstash" && stagingUpstash.configured && stagingUpstash.distributed, "Valid staging Upstash config must select distributed provider.");
+  check(stagingUpstash.distributedAcceptancePassed === false, "Offline provider config must not imply real distributed acceptance.");
+  check(getRateLimitConfig({ APP_ENV: "staging", RATE_LIMIT_PROVIDER: "upstash", UPSTASH_REDIS_REST_TOKEN: "x" }).issues.includes("upstash_url_missing"), "Missing Upstash URL must fail config.");
+  check(getRateLimitConfig({ APP_ENV: "staging", RATE_LIMIT_PROVIDER: "upstash", UPSTASH_REDIS_REST_URL: "https://offline-fixture.upstash.io" }).issues.includes("upstash_token_missing"), "Missing Upstash token must fail config.");
+  check(getRateLimitConfig({ APP_ENV: "staging", RATE_LIMIT_PROVIDER: "upstash", UPSTASH_REDIS_REST_URL: "http://offline-fixture.upstash.io", UPSTASH_REDIS_REST_TOKEN: "x" }).issues.includes("upstash_url_https_required"), "Upstash URL must require HTTPS.");
+  check(getRateLimitConfig({ APP_ENV: "staging", RATE_LIMIT_PROVIDER: "upstash", UPSTASH_REDIS_REST_URL: "https://user:pass@offline-fixture.upstash.io", UPSTASH_REDIS_REST_TOKEN: "x" }).issues.includes("upstash_url_credentials_rejected"), "Upstash URL must reject embedded credentials.");
   const dryRun = getRateLimitConfig({ APP_ENV: "production", NODE_ENV: "production", RATE_LIMIT_PROVIDER: "memory", RATE_LIMIT_DRY_RUN: "true" });
   check(dryRun.issues.includes("rate_limit_dry_run_enabled"), "Production dry-run must not pass readiness.");
   const secret = getRateLimitConfig({ APP_ENV: "production", NODE_ENV: "production", RATE_LIMIT_PROVIDER: "memory", RATE_LIMIT_HASH_SECRET: "" });
@@ -68,6 +83,7 @@ function verifyKeys() {
   check(!keyA.includes("192.0.2.10"), "Raw IP must not appear in key.");
   check(!keyA.includes("person@example.test"), "Raw email must not appear in key.");
   check(!keyA.includes("0500"), "Raw phone must not appear in key.");
+  check(keyA.length <= 180, "Canonical rate-limit key must remain bounded.");
 }
 
 function verifyClientIp() {

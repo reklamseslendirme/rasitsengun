@@ -50,7 +50,7 @@ export async function enforceRateLimit(input: EnforceRateLimitInput): Promise<Ra
   }
 
   if (!providerResult.providerAvailable) {
-    await captureRateLimitEvent(securityEventTypes.rateLimitProviderUnavailable, input, providerResult, {
+    await captureRateLimitEvent(providerFailureEvent(providerResult.reason), input, providerResult, {
       failMode: policy.failMode
     });
     if (policy.failMode === "fail_open_with_event") {
@@ -107,13 +107,13 @@ async function captureRateLimitEvent(
   await captureEvent({
     eventType,
     category: "security",
-    severity: eventType === securityEventTypes.rateLimitProviderUnavailable ? "error" : getRateLimitPolicy(input.policyId).severity,
+    severity: providerFailureEvents.has(eventType) ? "error" : getRateLimitPolicy(input.policyId).severity,
     route: input.route,
     method: input.method,
     statusCode: result.reason === "limit_exceeded" ? 429 : undefined,
     actorRole: input.actorRole,
     operation: input.policyId,
-    outcome: result.reason === "provider_unavailable" ? "failure" : "rejected",
+    outcome: result.providerAvailable ? "rejected" : "failure",
     provider: result.provider,
     errorCode: result.reason,
     metadata: {
@@ -124,4 +124,22 @@ async function captureRateLimitEvent(
       ...metadata
     }
   });
+}
+
+const providerFailureEvents = new Set<string>([
+  securityEventTypes.rateLimitProviderUnavailable,
+  securityEventTypes.rateLimitProviderTimeout,
+  securityEventTypes.rateLimitProviderAuthFailed,
+  securityEventTypes.rateLimitProviderResponseInvalid,
+  securityEventTypes.rateLimitProviderRateLimited,
+  securityEventTypes.rateLimitConfigurationInvalid
+]);
+
+function providerFailureEvent(reason: RateLimitDecision["reason"]) {
+  if (reason === "provider_timeout") return securityEventTypes.rateLimitProviderTimeout;
+  if (reason === "provider_auth_failed") return securityEventTypes.rateLimitProviderAuthFailed;
+  if (reason === "provider_response_invalid") return securityEventTypes.rateLimitProviderResponseInvalid;
+  if (reason === "provider_rate_limited") return securityEventTypes.rateLimitProviderRateLimited;
+  if (reason === "configuration_invalid") return securityEventTypes.rateLimitConfigurationInvalid;
+  return securityEventTypes.rateLimitProviderUnavailable;
 }

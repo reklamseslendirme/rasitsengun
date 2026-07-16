@@ -67,7 +67,7 @@ Güvenlik regression seti local SQLite üzerinde 29 auth/ownership ve 13 storage
 
 ## Faz 6C-2D-3 Güncellemesi
 
-Dağıtık rate-limit için provider-neutral altyapı tamamlandı: memory local/test provider, unconfigured production placeholder, güvenli key üretimi, client IP sözleşmesi, policy kataloğu, observability eventleri ve abuse runbook hazırlandı. Sıradaki güvenli adım gerçek dağıtık provider seçimi ve staging smoke doğrulamasıdır; bu adım migration gerektirmez fakat provider/KVKK/onay gerektirir.
+Dağıtık rate-limit için provider-neutral altyapıya Upstash Redis adapter'ı eklendi. Resmî REST istemcisi, atomik Lua `INCR + EXPIRE + TTL`, timeout, hata kategorileri, HMAC key privacy ve 53 kontrollü offline test hazırdır. Frankfurt/eu-central-1 staging kaynağı oluşturulmuş olsa da URL/token projeye eklenmedi ve gerçek staging acceptance yapılmadı. Sıradaki adım yalnız onaylı staging env ile remote acceptance'tır.
 
 ## Faz 6C-2B-1 Güncellemesi
 
@@ -138,7 +138,7 @@ Supabase staging PostgreSQL 17 kimligi project-ref ve database sozlesmesiyle kil
 
 `SEED_PROFILE=staging` idempotent calisti: `52` hizmet alani, `81` sehir, reserved `.test` admin ve sifir demo/gercek is verisi. Sentetik workflow, transaction rollback, duplicate conversion, concurrency, foreign key, unique, audit ve mock pgvector smoke cleanup ile gecti. Pre/post dump checksum'lari ve PG17 disposable restore + Prisma read kabul edildi.
 
-Gerçek staging private storage kabulü tamamlandı. Sıradaki güvenli production hazırlık fazı gerçek staging SMTP kabulüdür. Production database/PITR, production storage, Vercel deploy, DNS, KVKK, distributed rate-limit provider ve external monitoring ayrı blokaj olarak kalır.
+Gerçek staging private storage kabulü tamamlandı. Upstash distributed rate-limit provider implementasyonu offline doğrulandı; gerçek Upstash staging acceptance pending kaldı. Production database/PITR, production storage/rate-limit, Vercel deploy, DNS, KVKK ve external monitoring ayrı blokajdır.
 
 # Faz 6C-2B-2B Gerçek Cloudflare R2 Staging Kabulü
 

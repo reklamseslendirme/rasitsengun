@@ -1,4 +1,5 @@
 import { classifyRuntimeEnvironment } from "@/lib/config/runtime-environment";
+import { getRateLimitConfig } from "@/lib/rate-limit/config";
 
 export type ReadinessEnvironment = "local" | "staging" | "production";
 
@@ -26,6 +27,7 @@ export function evaluateProductionReadiness(env: Record<string, string | undefin
   const environment = deploymentEnvironment(env);
   const issues: ReadinessIssue[] = [];
   const production = environment === "production";
+  const rateLimit = getRateLimitConfig(env);
 
   if (production && truthy(env.PRESENTATION_MODE)) {
     issues.push(error("presentation_mode_production", "PRESENTATION_MODE cannot be enabled in production."));
@@ -69,8 +71,16 @@ export function evaluateProductionReadiness(env: Record<string, string | undefin
     }
   }
 
-  if (production && ["MEMORY", "NOOP", "UNCONFIGURED"].includes(provider(env.RATE_LIMIT_PROVIDER, "MEMORY"))) {
-    issues.push(error("rate_limit_provider_not_distributed", "Production RATE_LIMIT_PROVIDER must use a distributed provider, not MEMORY/NOOP."));
+  if (production && provider(env.RATE_LIMIT_PROVIDER, "MEMORY") !== "UPSTASH") {
+    issues.push(error("rate_limit_provider_not_distributed", "Production RATE_LIMIT_PROVIDER must use the configured UPSTASH distributed provider."));
+  }
+
+  if (production && provider(env.RATE_LIMIT_PROVIDER, "MEMORY") === "UPSTASH") {
+    if (!env.UPSTASH_REDIS_REST_URL?.trim()) issues.push(error("upstash_url_missing", "Production Upstash REST URL must be configured server-side."));
+    if (!env.UPSTASH_REDIS_REST_TOKEN?.trim()) issues.push(error("upstash_token_missing", "Production Upstash REST token must be configured server-side."));
+    for (const code of rateLimit.issues.filter((issue) => issue.startsWith("upstash_url_") || issue === "rate_limit_provider_timeout_invalid")) {
+      if (!issues.some((issue) => issue.code === code)) issues.push(error(code, "Production Upstash provider configuration is invalid."));
+    }
   }
 
   if (production && !env.RATE_LIMIT_HASH_SECRET?.trim()) {

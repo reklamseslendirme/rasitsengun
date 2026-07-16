@@ -139,7 +139,7 @@ Internet exposure için security headers, CSP, request ID, redaction, health ve 
 
 ## Faz 6C-2D-3 Rate Limit Teknik Borcu
 
-Merkezi rate-limit sözleşmesi hazırdır; ancak production için gerçek dağıtık provider henüz seçilmedi. Memory provider serverless/çoklu instance ortamında tutarlı değildir. Production öncesi provider atomik increment/TTL, quota, AB/Türkiye veri bölgesi, monitoring, failover ve KVKK alt işleyen değerlendirmesi tamamlanmalıdır.
+Merkezi rate-limit sözleşmesi ve Upstash Redis adapter'ı hazırdır. Atomik increment/TTL, concurrency, timeout ve hata eşleme offline fake transport ile doğrulandı. Gerçek staging URL/token henüz projede yoktur; remote quota, gerçek latency/outage, token write yetkisi, monitoring ve KVKK alt işleyen kabulü tamamlanmadan staging/production `pass` verilmez. Memory provider serverless/çoklu instance için yeterli değildir.
 
 ## Faz 6C-2B-1 Storage Teknik Borcu
 

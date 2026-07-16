@@ -27,6 +27,10 @@ function main() {
     event(operationEventTypes.mailRecipientBlocked, "mail", "warning", now),
     event(operationEventTypes.mailInvalidHeader, "mail", "warning", now),
     event(operationEventTypes.mailRetryExhausted, "mail", "error", now)
+    ,event(securityEventTypes.rateLimitProviderTimeout, "security", "error", now)
+    ,event(securityEventTypes.rateLimitProviderTimeout, "security", "error", now)
+    ,event(securityEventTypes.rateLimitProviderAuthFailed, "security", "critical", now)
+    ,event(securityEventTypes.rateLimitConfigurationInvalid, "security", "error", now)
   ];
 
   const evaluations = evaluateAlertRules(events, alertRules, now);
@@ -39,6 +43,9 @@ function main() {
   check(evaluations.some((item) => item.ruleId === "mail_allowlist_blocked" && item.triggered), "Mail allowlist block must trigger.");
   check(evaluations.some((item) => item.ruleId === "mail_header_injection" && item.triggered), "Mail header injection must trigger.");
   check(evaluations.some((item) => item.ruleId === "mail_retry_exhausted" && item.triggered), "Mail retry exhaustion must trigger.");
+  check(evaluations.some((item) => item.ruleId === "rate_limit_provider_timeout" && item.triggered), "Rate-limit provider timeout must trigger.");
+  check(evaluations.some((item) => item.ruleId === "rate_limit_provider_auth_failed" && item.triggered), "Rate-limit provider auth failure must trigger.");
+  check(evaluations.some((item) => item.ruleId === "rate_limit_configuration_invalid" && item.triggered), "Rate-limit invalid configuration must trigger.");
   check(evaluations.some((item) => item.ruleId === "login_rate_limit_spike" && !item.triggered), "Below-threshold login rate limits must not alert.");
   check(evaluations.every((item) => item.runbook.includes("docs/37")), "Alerts must point to incident runbook.");
 

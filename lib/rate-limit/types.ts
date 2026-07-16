@@ -1,6 +1,6 @@
 import type { ObservabilitySeverity } from "@/lib/observability/types";
 
-export type RateLimitProviderName = "memory" | "noop" | "unconfigured";
+export type RateLimitProviderName = "memory" | "upstash" | "noop" | "unconfigured";
 export type RateLimitFailMode = "fail_closed" | "fail_open_with_event" | "dry_run";
 export type RateLimitScope = "pre_auth" | "public_form" | "authenticated" | "admin" | "system";
 
@@ -41,7 +41,17 @@ export type RateLimitResult = {
   retryAfterSeconds: number;
   policyId: RateLimitPolicyId;
   provider: RateLimitProviderName;
-  reason: "ok" | "limit_exceeded" | "provider_unavailable" | "dry_run_exceeded";
+  reason:
+    | "ok"
+    | "limit_exceeded"
+    | "provider_unavailable"
+    | "provider_timeout"
+    | "provider_auth_failed"
+    | "provider_rate_limited"
+    | "provider_response_invalid"
+    | "provider_command_error"
+    | "configuration_invalid"
+    | "dry_run_exceeded";
   providerAvailable: boolean;
 };
 

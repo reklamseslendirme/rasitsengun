@@ -73,8 +73,9 @@ Internet exposure, staging PostgreSQL ve staging private storage kabulü hazırd
 - [40 - Distributed Rate Limit Provider Secim Matrisi](./40-distributed-rate-limit-provider-secim-matrisi.md): gercek dagitik rate-limit provider secimi icin kriterler.
 - [41 - Rate Limit ve Abuse Response](./41-rate-limit-ve-abuse-response.md): brute-force, form spam, AI maliyet, upload, export ve provider outage runbook'u.
 - [42 - Rate Limit Policy Sozlesmesi](./42-rate-limit-policy-sozlesmesi.md): merkezi policy katalogu, fail mode ve guvenli key sozlesmesi.
+- [49 - Upstash Distributed Rate Limit Provider](./49-upstash-distributed-rate-limit-provider.md): REST/TLS adapter, atomik sayaç/TTL, offline testler, env ve staging kabul sınırları.
 
-Rate-limit altyapisi provider-neutral olarak hazirdir. Local/test memory provider production icin yeterli sayilmaz; dagitik provider, hash secret ve proxy trust sozlesmesi staging/production oncesi dogrulanmalidir.
+Rate-limit altyapısı provider-neutral kalırken Upstash Redis adapter'ı ve offline testleri hazırlanmıştır. Local/test memory provider production için yeterli değildir; gerçek staging URL/token, write yetkisi, hash secret, proxy trust ve remote acceptance doğrulanmadan release gate `pass` olmaz.
 
 # Faz 6C-2B-1 Ek Belgeler
 

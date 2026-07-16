@@ -68,8 +68,8 @@ async function verifyProviderUnavailableFailModes() {
   const publicForm = await enforceRateLimit({ policyId: "contact_form", headers: new Headers(), route: "/iletisim", method: "POST", identity: { email: "person@example.test" } });
   check(publicForm.allowed && publicForm.failOpen, "Public form provider outage must fail open with event.");
   const upload = await enforceRateLimit({ policyId: "document_upload", headers: new Headers(), route: "/belge-yukle", method: "POST" });
-  check(!upload.allowed && upload.reason === "provider_unavailable", "Upload provider outage must fail closed.");
-  check(observability.events.some((event) => event.eventType === securityEventTypes.rateLimitProviderUnavailable), "Provider outage must emit event.");
+  check(!upload.allowed && upload.reason === "configuration_invalid", "Upload invalid provider configuration must fail closed.");
+  check(observability.events.some((event) => event.eventType === securityEventTypes.rateLimitConfigurationInvalid), "Invalid provider configuration must emit a distinct event.");
   check(observability.events.some((event) => event.eventType === securityEventTypes.rateLimitFailOpen), "Fail-open must emit event.");
 }
 

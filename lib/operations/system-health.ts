@@ -233,13 +233,15 @@ export async function collectSystemHealth(input: {
         dryRun: status.dryRun,
         trustProxy: status.trustProxy,
         productionReady: status.productionReady,
+        distributedAcceptancePassed: status.distributedAcceptancePassed,
         issueCount: status.issues.length
       };
       if (!status.productionReady && (status.effectiveProvider === "unconfigured" || status.issues.length)) {
         return warning("Provider-neutral rate-limit hazır; production için dağıtık provider ve proxy/hash secret doğrulaması gerekir.", "configure_distributed_rate_limit", metric);
       }
       if (!status.distributed) return notConfigured("Local/test memory rate-limit aktif; çoklu instance için yeterli değil.", metric);
-      return healthy("Rate-limit provider sözleşmesi production için hazır görünüyor.", metric);
+      if (!status.distributedAcceptancePassed) return warning("Upstash provider offline doğrulandı; gerçek staging distributed acceptance bekliyor.", "verify_staging_upstash_rate_limit", metric);
+      return healthy("Dağıtık rate-limit provider ve staging kabulü hazır.", metric);
     }),
     isolated("runtime", "Çalışma zamanı", checkedAt, async () => {
       const disk = await statfs(path.parse(process.cwd()).root);

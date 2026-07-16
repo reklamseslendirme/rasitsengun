@@ -16,6 +16,7 @@ console.log(`Dry-run: ${status.dryRun}`);
 console.log(`Trusted proxy: ${status.trustProxy}`);
 console.log(`Hash secret configured: ${status.hashSecretConfigured}`);
 console.log(`Production ready: ${status.productionReady}`);
+console.log(`Distributed acceptance: ${status.distributedAcceptancePassed}`);
 console.log(`Policies loaded: ${rateLimitPolicies.length}`);
 console.log(`Status: ${status.productionReady ? "pass" : "blocked_or_configuration_required"}`);
 

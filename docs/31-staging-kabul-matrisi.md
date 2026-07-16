@@ -4,9 +4,10 @@
 
 - `npm run test:rate-limit`
 - `npm run test:rate-limit:integration`
+- `npm run test:rate-limit:upstash`
 - `npm run ops:rate-limit:check`
 
-Staging'de gerçek provider seçilmeden memory/noop geçerli kabul edilmez. Proxy zinciri, hash secret, fail-open/fail-closed davranışı ve 429 headerları staging smoke sırasında doğrulanmalıdır.
+Upstash adapter'ı offline olarak doğrulanmıştır; memory/noop staging için geçerli değildir. Gerçek staging kabulünde REST/TLS bağlantısı, write-capable token, proxy zinciri, hash secret, fail-open/fail-closed davranışı, quota ve 429 headerları ayrıca doğrulanmalıdır. Offline test sonucu gerçek provider acceptance yerine geçmez.
 
 ## Private Storage Kabul Ekleri
 
