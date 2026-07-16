@@ -75,6 +75,7 @@ Internet exposure, staging PostgreSQL ve staging private storage kabulü hazırd
 - [42 - Rate Limit Policy Sozlesmesi](./42-rate-limit-policy-sozlesmesi.md): merkezi policy katalogu, fail mode ve guvenli key sozlesmesi.
 - [49 - Upstash Distributed Rate Limit Provider](./49-upstash-distributed-rate-limit-provider.md): REST/TLS adapter, atomik sayaç/TTL, offline testler, env ve staging kabul sınırları.
 - [50 - Gerçek Upstash Staging Rate Limit Kabulü](./50-gercek-upstash-staging-rate-limit-kabulu.md): gerçek staging PING, atomicity, concurrency, auth, redaction, cleanup ve release gate kanıtı.
+- [51 - Staging Ana Yönetici Provisioning](./51-staging-admin-provisioning.md): staging-only identity guard, runtime parola, idempotent SUPER_ADMIN upsert, audit ve production ayrımı.
 
 Rate-limit altyapısı provider-neutral kalırken Upstash Redis adapter'ı, offline testleri ve onaylı gerçek staging kabulü tamamlandı. Staging rate-limit gate `pass`; local/test memory provider production için yeterli değildir ve production proxy/credential/quota/remote acceptance ayrı `blocked` kalır.
 
