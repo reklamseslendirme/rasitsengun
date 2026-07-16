@@ -43,6 +43,8 @@ Rate-limit eventleri: `rate_limit.exceeded`, `rate_limit.provider_unavailable`, 
 
 Upstash auth/config hatasında hassas policy'ler fail-closed kalır. Yalnız mevcut katalogda `fail_open_with_event` olan public form policy'leri event üreterek açılabilir; yeni global fail-open yoktur. Timeout/quota artışı gerçek route limit aşımıyla karıştırılmaz.
 
+Gerçek staging kabulünde allowed/denied kararları, `provider_auth_failed`, kontrollü offline `provider_timeout`, `provider_unavailable`, `configuration_invalid` ve policy bazlı fail-open eventleri redaction altında doğrulandı. Eventlerde endpoint, host, token, Redis key, HMAC çıktısı, run ID veya ham sentetik subject bulunmadı. Harici monitoring delivery production öncesi hâlâ gereklidir.
+
 ## Storage Incident Eventleri
 
 Storage olaylarında `storage.public_access_detected`, `storage.provider_unavailable`, `storage.compensation_failed`, `storage.reconciliation.issue`, `storage.credential_overprivileged` ve upload/download/delete eventleri incelenir. Ham object key, bucket URL, endpoint, access key, secret veya belge adı loglarda aranmaz ve yazılmaz.

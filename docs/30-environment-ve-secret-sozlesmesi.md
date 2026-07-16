@@ -20,7 +20,7 @@ Bu sozlesme `.env.example` ve `lib/config/production-readiness.ts` ile uyumlu st
 
 `RATE_LIMIT_PROVIDER`, `RATE_LIMIT_PREFIX`, `RATE_LIMIT_HASH_SECRET`, `RATE_LIMIT_TRUST_PROXY`, `RATE_LIMIT_DRY_RUN`, `RATE_LIMIT_PROVIDER_TIMEOUT_MS`, `RATE_LIMIT_DISTRIBUTED_ACCEPTANCE_PASSED`, `UPSTASH_REDIS_REST_URL` ve `UPSTASH_REDIS_REST_TOKEN` server-side alanlardır. `RATE_LIMIT_HASH_SECRET` ve Upstash token production'da boş bırakılamaz veya public env olarak tanımlanamaz. Upstash URL yalnız HTTPS ve `*.upstash.io` host sözleşmesini kabul eder; username/password/query credential reddedilir. `RATE_LIMIT_TRUST_PROXY` yalnız doğrulanmış reverse proxy/serverless sözleşmesiyle açılmalıdır.
 
-Bu fazda `RATE_LIMIT_DISTRIBUTED_ACCEPTANCE_PASSED=false` kalır. Gerçek staging URL/token projeye eklenmedi; değerler yalnız ileride onaylı staging acceptance sırasında server-side env'e girilmelidir.
+Gerçek staging kabulü tamamlandıktan sonra yalnız Git-ignore edilen `.env.staging.local` içinde `RATE_LIMIT_DISTRIBUTED_ACCEPTANCE_PASSED=true` yapıldı. Upstash URL, token ve HMAC secret source, dokümantasyon, log veya Git diff içine alınmaz. Bu flag yalnız onaylı staging kaynağına aittir; production acceptance anlamına gelmez.
 
 ## Storage Env Alanları
 

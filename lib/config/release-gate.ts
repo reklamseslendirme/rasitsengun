@@ -80,8 +80,8 @@ export function createPrivateBetaReleaseGate(env: Record<string, string | undefi
     item("Monitoring", observability.configured ? "ready_with_configuration" : "ready_with_configuration", "Provider-neutral observability ve alarm kurallari hazir; external provider ve alert delivery production oncesi secilmeli."),
     item(
       "Rate limiting",
-      rateLimit.productionReady && rateLimit.distributedAcceptancePassed ? "pass" : "ready_with_configuration",
-      rateLimit.productionReady && rateLimit.distributedAcceptancePassed
+      rateLimit.configured && rateLimit.distributed && rateLimit.distributedAcceptancePassed ? "pass" : "ready_with_configuration",
+      rateLimit.configured && rateLimit.distributed && rateLimit.distributedAcceptancePassed
         ? "Distributed rate-limit provider configuration and real staging acceptance are complete."
         : rateLimit.effectiveProvider === "upstash" && rateLimit.configured
         ? "Upstash provider implementation is configured; real staging distributed acceptance is pending."

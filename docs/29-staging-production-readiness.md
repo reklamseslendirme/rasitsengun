@@ -24,7 +24,7 @@ Production ayarlari local presentation'a sizmamalidir. `PRESENTATION_MODE=true` 
 | Storage | pass (staging) | Cloudflare R2 EU private staging bucket, proxy download, compensation, reconciliation ve least privilege doğrulandı; production storage ayrı blocked. |
 | Mail | ready_with_configuration | MOCK ve SMTP provider katmani var; test SMTP allowlist ve domain kayitlari bekler. |
 | Auth | ready_with_configuration | Cookie/JWT/RBAC mevcut; production secret, HTTPS cookie ve MFA/revocation kararlari bekler. |
-| Rate limiting | ready_with_configuration | Upstash adapter ve offline atomicity testleri hazır; gerçek staging URL/token ve remote acceptance bekliyor. |
+| Rate limiting | pass_staging | Gerçek Upstash staging REST/TLS, atomik sayaç/TTL, concurrency, auth ve cleanup kabulü geçti; production ayrı kapıdır. |
 | Monitoring | blocked | Harici alarm/uptime/error tracking provider karari ve kurulum yok. |
 | Backup/restore | pass_staging | Pre/post staging dump, checksum ve PG17 disposable restore gecti; production PITR ayridir. |
 | Domain/DNS | needs_staging_validation | Hedef domain `rasitsengun.av.tr`; DNS degisikligi bu fazda yapilmadi. |
@@ -82,7 +82,7 @@ Release gate'te `Database`, `Migrations` ve staging `Backup/restore` kanita daya
 
 ## Faz 6C-2D-3 Rate Limit Readiness
 
-Readiness özetinde provider, distributed, dry-run, timeout ve `rateLimitDistributedAcceptance` sinyalleri bulunur. Staging/production'da `memory`, `noop`, boş hash secret, dry-run ve doğrulanmamış proxy trust kabul edilmez. Upstash config geçerli olsa bile `RATE_LIMIT_DISTRIBUTED_ACCEPTANCE_PASSED=true` olmadan staging release gate `pass` sayılmaz; production rate limiting ayrı blocked kalır.
+Readiness özetinde provider, distributed, dry-run, timeout ve `rateLimitDistributedAcceptance` sinyalleri bulunur. Gerçek staging kabulü sonrası Git-ignore edilen env'de `RATE_LIMIT_DISTRIBUTED_ACCEPTANCE_PASSED=true` durumundadır ve staging rate-limit gate `pass` verir. `RATE_LIMIT_TRUST_PROXY=false` staging provider kabulünü bozmaz ancak production proxy sözleşmesi, production credential ve production remote acceptance ayrı `blocked` kalır.
 
 ## Faz 6C-2B-1 Storage Readiness
 

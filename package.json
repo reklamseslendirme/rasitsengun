@@ -17,6 +17,8 @@
     "test:rate-limit": "tsx scripts/test-rate-limit.ts",
     "test:rate-limit:integration": "tsx scripts/test-rate-limit-integration.ts",
     "test:rate-limit:upstash": "tsx scripts/test-rate-limit-upstash.ts",
+    "test:staging:rate-limit:preflight": "tsx scripts/test-staging-rate-limit-acceptance.ts preflight",
+    "test:staging:rate-limit:acceptance": "tsx scripts/test-staging-rate-limit-acceptance.ts acceptance",
     "ops:rate-limit:check": "tsx scripts/rate-limit-check.ts",
     "test:mail:mailpit": "tsx scripts/mailpit-acceptance.ts mailpit",
     "test:mail:security": "tsx scripts/mailpit-acceptance.ts security",

@@ -37,7 +37,7 @@ Bu belge Faz 6C-2D-1 kapsaminda hazirlanan private beta release gate sozlesmesin
 | Backup/restore | pass | Staging pre/post dump ve PG17 disposable restore gecti |
 | Production backup/PITR | blocked | Production retention, encryption, PITR ve restore provasi bekliyor |
 | Monitoring | blocked | Provider ve alarm kurulu degil |
-| Rate limiting | ready_with_configuration | Upstash adapter/offline test hazır; gerçek staging acceptance bekliyor |
+| Rate limiting | pass | Gerçek Upstash staging bağlantı, atomicity, TTL, concurrency, auth ve cleanup kabulü geçti |
 | Production rate limiting | blocked | Production credential, quota ve remote acceptance bekliyor |
 | KVKK | blocked | Hukukcu onayi bekliyor |
 | AI | warning | Production provider ve kalite kabul bekliyor |
@@ -53,7 +53,7 @@ Monitoring satiri provider-neutral altyapi tamamlandigi icin `ready_with_configu
 
 ## Faz 6C-2D-3 Guncellemesi
 
-Rate limiting satırı Upstash adapter ve offline testler tamamlandığı için `ready_with_configuration` seviyesindedir. Yalnız geçerli Upstash config, hash secret, proxy trust ve `RATE_LIMIT_DISTRIBUTED_ACCEPTANCE_PASSED=true` birlikte staging satırını `pass` yapabilir. Memory/noop/unconfigured veya stale acceptance flag geçmez. Production rate limiting ayrı blocked kalır.
+Rate limiting satırı gerçek staging kabulü ve `RATE_LIMIT_DISTRIBUTED_ACCEPTANCE_PASSED=true` sonrasında `pass` seviyesindedir. Bu pass yalnız configured distributed provider ve gerçek staging kanıtına bağlıdır; memory/noop/unconfigured veya stale acceptance flag geçmez. Production proxy sözleşmesi, ayrı production credential, quota ve remote acceptance nedeniyle production rate limiting `blocked` kalır.
 
 ## Faz 6C-2B-1 Storage Guncellemesi
 

@@ -71,7 +71,7 @@ En güvenli rollback retrieval modunu `lexical` yapmak ve embedding kayıtların
 
 - Local belge erişimi session + ownership kontrollü download route'a taşındı ve doğrudan `/uploads` erişimi kapatıldı. Production S3/R2 bucket private ACL, signed URL veya server-side imzalı GET ile ayrıca doğrulanmalıdır.
 - MIME allowlist ve dosya imza kontrolü vardır; antivirüs/malware taraması, karantina ve içerik ayrıştırma güvenliği henüz yoktur.
-- Login için mevcut in-memory limiter kullanılır. Çoklu instance/Vercel ortamında Redis/Upstash benzeri dağıtık rate limiting gerekir; iletişim ve upload spam politikası da Faz 6C'de tamamlanmalıdır.
+- Local/test için memory limiter korunur; staging Upstash dağıtık provider kabulü tamamlandı. Production için ayrı Upstash kaynağı/credential, proxy trust, kota, external monitoring ve production acceptance hâlâ gereklidir.
 - JWT session aktif kullanıcı ve güncel rol ile DB'den doğrulanır; merkezi token blacklist/session revocation ve MFA yoktur.
 - AuditLog kritik create/update/archive, export ve download işlemlerini kapsar; audit yazımı best-effort çalışır ve merkezi alarm/immutability/retention politikası yoktur.
 - Upload başarılı olup DB metadata kaydı başarısız olursa Local/S3 provider `delete` compensation çalışır; gerçek R2 staging bucket üzerindeki DELETE yetkisi ve cleanup alarmı doğrulandı. Production bucket için ayrı kabul gerekir.
@@ -139,7 +139,7 @@ Internet exposure için security headers, CSP, request ID, redaction, health ve 
 
 ## Faz 6C-2D-3 Rate Limit Teknik Borcu
 
-Merkezi rate-limit sözleşmesi ve Upstash Redis adapter'ı hazırdır. Atomik increment/TTL, concurrency, timeout ve hata eşleme offline fake transport ile doğrulandı. Gerçek staging URL/token henüz projede yoktur; remote quota, gerçek latency/outage, token write yetkisi, monitoring ve KVKK alt işleyen kabulü tamamlanmadan staging/production `pass` verilmez. Memory provider serverless/çoklu instance için yeterli değildir.
+Merkezi rate-limit sözleşmesi ve Upstash Redis adapter'ı hazırdır. Gerçek staging REST/TLS, writable token, atomik increment/TTL, limit denial, düşük hacimli concurrency, HMAC privacy, auth failure ve cleanup kabulü tamamlandı; staging gate `pass` durumundadır. Gerçek quota tüketimi yapılmadı; production kaynak/credential, proxy trust, gerçek latency/outage, monitoring ve KVKK alt işleyen değerlendirmesi açık kalır. Memory provider serverless/çoklu instance için yeterli değildir.
 
 ## Faz 6C-2B-1 Storage Teknik Borcu
 

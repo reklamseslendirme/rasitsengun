@@ -5,9 +5,11 @@
 - `npm run test:rate-limit`
 - `npm run test:rate-limit:integration`
 - `npm run test:rate-limit:upstash`
+- `npm run test:staging:rate-limit:preflight`
+- `npm run test:staging:rate-limit:acceptance`
 - `npm run ops:rate-limit:check`
 
-Upstash adapter'ı offline olarak doğrulanmıştır; memory/noop staging için geçerli değildir. Gerçek staging kabulünde REST/TLS bağlantısı, write-capable token, proxy zinciri, hash secret, fail-open/fail-closed davranışı, quota ve 429 headerları ayrıca doğrulanmalıdır. Offline test sonucu gerçek provider acceptance yerine geçmez.
+Upstash adapter'ı hem 53 kontrollü offline testle hem de onaylı gerçek staging kaynağında doğrulandı. REST/TLS PING, writable token, atomik counter/TTL, limit denial, 15 kontrollü paralel istek, subject/policy/run izolasyonu, HMAC privacy, auth failure, kontrollü timeout ve exact cleanup geçti. Remote quota tüketilmedi; quota/malformed response ayrımı offline testte kaldı. Cleanup kalan key sayısı 0'dır.
 
 ## Private Storage Kabul Ekleri
 

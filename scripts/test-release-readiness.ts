@@ -162,6 +162,9 @@ function verifyReleaseGate() {
   const acceptedRateLimit = createPrivateBetaReleaseGate({ ...productionEnv, RATE_LIMIT_DISTRIBUTED_ACCEPTANCE_PASSED: "true" });
   check(acceptedRateLimit.items.some((item) => item.area === "Rate limiting" && item.status === "pass"), "Real staging distributed acceptance must pass the staging rate-limit gate.");
   check(acceptedRateLimit.items.some((item) => item.area === "Production rate limiting" && item.status === "blocked"), "Staging acceptance must not pass production rate limiting.");
+  const acceptedWithoutProxyContract = createPrivateBetaReleaseGate({ ...productionEnv, RATE_LIMIT_TRUST_PROXY: "false", RATE_LIMIT_DISTRIBUTED_ACCEPTANCE_PASSED: "true" });
+  check(acceptedWithoutProxyContract.items.some((item) => item.area === "Rate limiting" && item.status === "pass"), "Staging provider acceptance must remain separate from the production proxy contract.");
+  check(acceptedWithoutProxyContract.items.some((item) => item.area === "Production rate limiting" && item.status === "blocked"), "Missing production proxy acceptance must not unblock production rate limiting.");
 
   const stagingAccepted = createPrivateBetaReleaseGate({
     ...productionEnv,

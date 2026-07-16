@@ -138,7 +138,11 @@ Supabase staging PostgreSQL 17 kimligi project-ref ve database sozlesmesiyle kil
 
 `SEED_PROFILE=staging` idempotent calisti: `52` hizmet alani, `81` sehir, reserved `.test` admin ve sifir demo/gercek is verisi. Sentetik workflow, transaction rollback, duplicate conversion, concurrency, foreign key, unique, audit ve mock pgvector smoke cleanup ile gecti. Pre/post dump checksum'lari ve PG17 disposable restore + Prisma read kabul edildi.
 
-Gerçek staging private storage kabulü tamamlandı. Upstash distributed rate-limit provider implementasyonu offline doğrulandı; gerçek Upstash staging acceptance pending kaldı. Production database/PITR, production storage/rate-limit, Vercel deploy, DNS, KVKK ve external monitoring ayrı blokajdır.
+Gerçek staging private storage ve Upstash distributed rate-limit kabulleri tamamlandı. Upstash kabulünde REST/TLS PING, atomik Lua EVAL, TTL, limit denial, 15 kontrollü paralel istek, HMAC privacy, auth sınıflandırması ve exact cleanup doğrulandı. Production database/PITR, production storage/rate-limit, Vercel deploy, DNS, KVKK ve external monitoring ayrı blokajdır.
+
+## Faz 6C-3B Güncellemesi
+
+`rasit-sengun-staging-rate-limit` Free plan Frankfurt / `eu-central-1` kaynağı yalnız Git-ignore edilen staging env ile kabul edildi. Ana testte 15 paralel isteğin 7'si allowed, 8'i denied oldu; counter 15, lost update 0 ve cleanup kalan key sayısı 0 olarak doğrulandı. Staging rate-limit gate `pass`, production rate-limit gate `blocked` kaldı.
 
 # Faz 6C-2B-2B Gerçek Cloudflare R2 Staging Kabulü
 

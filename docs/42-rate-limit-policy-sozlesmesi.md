@@ -17,3 +17,5 @@ Merkezi katalog `lib/rate-limit/policies.ts` icindedir. Degerler route dosyalari
 Key icinde ham IP, e-posta, telefon, cookie, session token, belge ID, muvekkil ID veya form icerigi bulunmaz. Keyler `RATE_LIMIT_HASH_SECRET` ile HMAC-SHA256 uzerinden uretilir. Local/test memory provider deterministiktir; production veya staging icin dagitik provider yerine gecmez.
 
 Upstash provider aynı fixed-window semantiğini atomik Lua `EVAL` içinde `INCR`, ilk sayımda `EXPIRE` ve `TTL` ile uygular. Ayrı INCR/EXPIRE round-trip'i yoktur; TTL'siz kalıcı key oluşursa aynı atomik script TTL'yi onarır. Provider timeout, auth, quota, malformed response, network ve config hatalarını gerçek `limit_exceeded` sonucundan ayrı döndürür. Policy bazlı fail mode limiter katmanında aynen korunur.
+
+Gerçek staging kabulünde ana window 30 saniye, expiry fixture 2 saniye ve concurrency fixture 15 istekle sınırlandı. Paralel sonuç 7 allowed / 8 denied ve counter 15 oldu; TTL pozitif kaldı, uzatılmadı ve lost update oluşmadı. Test key'leri yalnız canonical HMAC builder ile üretildi ve exact cleanup sonucu 0 olarak doğrulandı.

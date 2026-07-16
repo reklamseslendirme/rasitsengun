@@ -1,10 +1,10 @@
 # Upstash Distributed Rate Limit Provider
 
-Bu belge Faz 6C-3A kapsamında eklenen Upstash Redis dağıtık rate-limit provider temelini kaydeder. Gerçek Upstash credential kullanılmadı, gerçek Redis komutu gönderilmedi ve `.env.staging.local` okunmadı veya değiştirilmedi.
+Bu belge Faz 6C-3A kapsamında eklenen Upstash Redis dağıtık rate-limit provider temelini ve Faz 6C-3B gerçek staging kabul sonucunu kaydeder. Credential değerleri yalnız Git-ignore edilen `.env.staging.local` içinde tutulur; source, dokümantasyon ve kullanıcı çıktısına yazılmaz.
 
 ## Kaynak ve Rol
 
-Kullanıcı tarafından `rasit-sengun-staging-rate-limit` adlı Free plan staging kaynağı Frankfurt / `eu-central-1` bölgesinde oluşturuldu. REST API ve TLS aktiftir. Bu fazda database URL ve token projeye eklenmedi.
+Kullanıcı tarafından `rasit-sengun-staging-rate-limit` adlı Free plan staging kaynağı Frankfurt / `eu-central-1` bölgesinde oluşturuldu. REST API ve TLS aktiftir. Endpoint/token çifti kullanıcı tarafından staging kaynağı olarak manuel doğrulandı; provider API database adını güvenilir biçimde döndürmediği için kimlik tahmin edilmedi.
 
 Upstash yalnız mevcut provider-neutral rate-limit katmanının distributed counter adapter'ıdır. Route policy kataloğu, limit/window değerleri, HMAC key üretimi ve policy bazlı fail-open/fail-closed kararları mevcut uygulama katmanında kalır.
 
@@ -62,10 +62,10 @@ Offline test sayısı: 53 kontrol. Gerçek URL, token, kullanıcı verisi veya r
 
 - Upstash provider implementasyonu: hazır
 - Offline integration testleri: pass
-- Gerçek staging distributed acceptance: pending/blocked
+- Gerçek staging distributed acceptance: pass
 - Production distributed rate limiting: blocked
 
-`RATE_LIMIT_DISTRIBUTED_ACCEPTANCE_PASSED` bu fazda `false` kalır. Geçerli config tek başına release gate'i tam `pass` yapmaz. Production credential, quota, gerçek latency/outage, monitoring delivery ve KVKK alt işleyen değerlendirmesi ayrı kabul gerektirir.
+Gerçek PING, atomik counter/TTL, limit denial, concurrency, isolation, auth failure, redaction ve cleanup tamamlandıktan sonra yalnız ignored staging env'de `RATE_LIMIT_DISTRIBUTED_ACCEPTANCE_PASSED=true` yapıldı. Geçerli config tek başına yeterli değildir; production credential, quota, gerçek latency/outage, monitoring delivery ve KVKK alt işleyen değerlendirmesi ayrı kabul gerektirir.
 
 ## Sonraki Manuel Adım
 
