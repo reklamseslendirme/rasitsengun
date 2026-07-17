@@ -146,3 +146,17 @@ Staging kabulunde `ops:observability:check` dry-run sonucu, alert rule sayisi, r
 # Faz 6C-2C-1 Mailpit Disposable Kabul
 
 Staging SMTP oncesi `test:mail:acceptance` calistirilir. Kabul; localhost-bound Mailpit, allowlisted TO/CC/BCC, allowlist disi bloklama, header injection reddi, text/HTML icerik, outage ve redakte observability eventlerini dogrular.
+
+## Faz 7A-1B-1 Editoryal Migration Kapısı
+
+| Kontrol | Durum | Kanıt |
+| --- | --- | --- |
+| Editoryal Prisma model foundation | `pass` | SQLite/PostgreSQL schema parity |
+| Disposable SQLite migration | `pass` | Legacy fingerprint değişmedi, 25 kontrol |
+| Disposable PostgreSQL migration | `pass` | No-op, drift zero, 25 kontrol |
+| PostgreSQL dump/restore | `pass` | Restore sonrası composite FK/CHECK ve Prisma query |
+| Gerçek staging editoryal migration | `blocked` | Bu fazda remote write yasak |
+| Gerçek staging backfill/reapproval | `blocked` | Planner ve açık onay henüz yok |
+| Persistence service ve avukat onay merkezi DB entegrasyonu | `blocked` | Faz 7A-1B-2 |
+
+Bu satırlar mevcut staging PostgreSQL genel kabulünü geri almaz; yalnız yeni editoryal migration'ın gerçek staging hedefinde henüz uygulanmadığını belirtir.

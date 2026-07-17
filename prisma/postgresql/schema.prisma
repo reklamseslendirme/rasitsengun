@@ -131,6 +131,51 @@ enum KnowledgeSourceType {
   OTHER
 }
 
+enum EditorialWorkflowStatus {
+  IDEA
+  AI_DRAFT
+  IN_REVIEW
+  CHANGES_REQUESTED
+  APPROVED
+  SCHEDULED
+  PUBLISHED
+  ARCHIVED
+}
+
+enum EditorialContentFamily {
+  PROGRAMMATIC_LANDING
+  SERVICE_AREA
+  ARTICLE
+  FAQ
+  GLOSSARY_TERM
+  PETITION_TEMPLATE
+  DOCUMENT_TEMPLATE
+  COURT_DECISION
+  KNOWLEDGE_DOCUMENT
+  INTERNAL_NOTE
+}
+
+enum EditorialRevisionSourceType {
+  HUMAN
+  AI
+  IMPORT
+  SYSTEM
+}
+
+enum EditorialApprovalDecision {
+  APPROVED
+  CHANGES_REQUESTED
+  REJECTED
+}
+
+enum EditorialPublicationAction {
+  SCHEDULED
+  PUBLISHED
+  UNPUBLISHED
+  RETURNED_TO_REVIEW
+  ARCHIVED
+}
+
 model User {
   id               String          @id @default(cuid())
   name             String?
@@ -169,6 +214,11 @@ model User {
   reviewedContentDrafts ContentDraft[] @relation("ReviewedContentDrafts")
   approvedContentDrafts ContentDraft[] @relation("ApprovedContentDrafts")
   calculationResults CalculationResult[]
+  createdEditorialItems EditorialItem[] @relation("EditorialItemCreatedBy")
+  updatedEditorialItems EditorialItem[] @relation("EditorialItemUpdatedBy")
+  createdEditorialRevisions EditorialRevision[] @relation("EditorialRevisionCreatedBy")
+  reviewedEditorialApprovals EditorialApproval[] @relation("EditorialApprovalReviewedBy")
+  performedEditorialPublications EditorialPublication[] @relation("EditorialPublicationPerformedBy")
 }
 
 model LawyerProfile {
@@ -216,6 +266,7 @@ model ServiceArea {
   cityLandings         CityServiceLanding[]
   seoContentBlocks     SeoContentBlock[]
   contentDrafts        ContentDraft[]
+  editorialTargetLink EditorialTargetLink?
 }
 
 model City {
@@ -277,6 +328,7 @@ model CityServiceLanding {
   city               City              @relation(fields: [cityId], references: [id], onDelete: Cascade)
   serviceArea        ServiceArea       @relation(fields: [serviceAreaId], references: [id], onDelete: Cascade)
   seoContentBlocks   SeoContentBlock[]
+  editorialTargetLink EditorialTargetLink?
 
   @@unique([cityId, serviceAreaId])
   @@unique([cityId, slug])
@@ -369,6 +421,7 @@ model Article {
   author         User?     @relation(fields: [authorId], references: [id], onDelete: SetNull)
   createdAt      DateTime  @default(now())
   updatedAt      DateTime  @updatedAt
+  editorialTargetLink EditorialTargetLink?
 }
 
 model FAQ {
@@ -382,6 +435,7 @@ model FAQ {
   serviceArea   ServiceArea? @relation(fields: [serviceAreaId], references: [id], onDelete: SetNull)
   createdAt     DateTime     @default(now())
   updatedAt     DateTime     @updatedAt
+  editorialTargetLink EditorialTargetLink?
 
   @@unique([question])
 }
@@ -397,6 +451,124 @@ model GlossaryTerm {
   isPublished    Boolean  @default(true)
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
+  editorialTargetLink EditorialTargetLink?
+}
+
+model EditorialItem {
+  id                      String                   @id @default(cuid())
+  contentFamily           EditorialContentFamily
+  workflowStatus          EditorialWorkflowStatus @default(IDEA)
+  currentRevisionNumber   Int?
+  version                 Int                      @default(1)
+  publicVisibilityAllowed Boolean                  @default(false)
+  createdByUserId         String?
+  updatedByUserId         String?
+  archivedAt              DateTime?
+  createdAt               DateTime                 @default(now())
+  updatedAt               DateTime                 @default(now()) @updatedAt
+  createdByUser           User?                    @relation("EditorialItemCreatedBy", fields: [createdByUserId], references: [id], onDelete: SetNull)
+  updatedByUser           User?                    @relation("EditorialItemUpdatedBy", fields: [updatedByUserId], references: [id], onDelete: SetNull)
+  target                  EditorialTargetLink?
+  revisions               EditorialRevision[]      @relation("EditorialItemRevisions")
+  approvals               EditorialApproval[]      @relation("EditorialItemApprovals")
+  publications            EditorialPublication[]   @relation("EditorialItemPublications")
+
+  @@unique([id, contentFamily])
+  @@index([workflowStatus, contentFamily])
+  @@index([workflowStatus, updatedAt])
+  @@index([contentFamily, workflowStatus, updatedAt])
+}
+
+model EditorialRevision {
+  id                 String                      @id @default(cuid())
+  editorialItemId    String
+  revisionNumber     Int
+  sourceType         EditorialRevisionSourceType
+  title              String
+  summary            String?
+  content            String
+  structuredMetadata Json?
+  contentHash        String
+  changeSummary      String?
+  contentScore       Int?
+  uniquenessScore    Int?
+  createdByUserId    String?
+  createdAt          DateTime                    @default(now())
+  editorialItem      EditorialItem               @relation("EditorialItemRevisions", fields: [editorialItemId], references: [id], onDelete: Restrict)
+  createdByUser      User?                       @relation("EditorialRevisionCreatedBy", fields: [createdByUserId], references: [id], onDelete: Restrict)
+  approvals          EditorialApproval[]         @relation("EditorialRevisionApprovals")
+  publications       EditorialPublication[]      @relation("EditorialRevisionPublications")
+
+  @@unique([editorialItemId, revisionNumber])
+  @@unique([editorialItemId, id])
+  @@index([editorialItemId, createdAt])
+  @@index([createdByUserId])
+}
+
+model EditorialApproval {
+  id                  String                    @id @default(cuid())
+  editorialItemId     String
+  editorialRevisionId String
+  decision            EditorialApprovalDecision
+  reviewedByUserId    String
+  reason              String?
+  metadata            Json?
+  invalidatedAt       DateTime?
+  createdAt           DateTime                  @default(now())
+  editorialItem       EditorialItem             @relation("EditorialItemApprovals", fields: [editorialItemId], references: [id], onDelete: Restrict)
+  editorialRevision   EditorialRevision         @relation("EditorialRevisionApprovals", fields: [editorialItemId, editorialRevisionId], references: [editorialItemId, id], onDelete: Restrict)
+  reviewedByUser      User                      @relation("EditorialApprovalReviewedBy", fields: [reviewedByUserId], references: [id], onDelete: Restrict)
+
+  @@index([editorialItemId, createdAt])
+  @@index([editorialRevisionId])
+  @@index([reviewedByUserId, createdAt])
+}
+
+model EditorialPublication {
+  id                  String                     @id @default(cuid())
+  editorialItemId     String
+  editorialRevisionId String
+  action              EditorialPublicationAction
+  scheduledAt         DateTime?
+  publishedAt         DateTime?
+  unpublishedAt       DateTime?
+  archivedAt          DateTime?
+  performedByUserId   String
+  reason              String?
+  idempotencyKey      String?                    @unique
+  metadata            Json?
+  createdAt           DateTime                   @default(now())
+  editorialItem       EditorialItem              @relation("EditorialItemPublications", fields: [editorialItemId], references: [id], onDelete: Restrict)
+  editorialRevision   EditorialRevision          @relation("EditorialRevisionPublications", fields: [editorialItemId, editorialRevisionId], references: [editorialItemId, id], onDelete: Restrict)
+  performedByUser     User                       @relation("EditorialPublicationPerformedBy", fields: [performedByUserId], references: [id], onDelete: Restrict)
+
+  @@index([editorialItemId, createdAt])
+  @@index([editorialRevisionId])
+  @@index([action, scheduledAt])
+  @@index([performedByUserId, createdAt])
+}
+
+model EditorialTargetLink {
+  id                   String                   @id @default(cuid())
+  editorialItemId      String                   @unique
+  contentFamily        EditorialContentFamily
+  cityServiceLandingId String?                  @unique
+  serviceAreaId        String?                  @unique
+  articleId            String?                  @unique
+  faqId                String?                  @unique
+  glossaryTermId       String?                  @unique
+  knowledgeDocumentId  String?                  @unique
+  createdAt            DateTime                 @default(now())
+  editorialItem        EditorialItem            @relation(fields: [editorialItemId, contentFamily], references: [id, contentFamily], onDelete: Cascade)
+  cityServiceLanding   CityServiceLanding?      @relation(fields: [cityServiceLandingId], references: [id], onDelete: Restrict)
+  serviceArea          ServiceArea?             @relation(fields: [serviceAreaId], references: [id], onDelete: Restrict)
+  article              Article?                 @relation(fields: [articleId], references: [id], onDelete: Restrict)
+  faq                  FAQ?                     @relation(fields: [faqId], references: [id], onDelete: Restrict)
+  glossaryTerm         GlossaryTerm?            @relation(fields: [glossaryTermId], references: [id], onDelete: Restrict)
+  knowledgeDocument    KnowledgeDocument?       @relation(fields: [knowledgeDocumentId], references: [id], onDelete: Restrict)
+
+  @@unique([editorialItemId, contentFamily])
+  @@index([contentFamily])
 }
 
 model Lead {
@@ -809,6 +981,7 @@ model KnowledgeDocument {
   revisions       KnowledgeRevision[]
   tags            KnowledgeDocumentTag[]
   chunks          KnowledgeChunk[]
+  editorialTargetLink EditorialTargetLink?
 
   @@index([categoryId])
   @@index([sourceType, isPublished])

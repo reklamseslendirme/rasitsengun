@@ -151,3 +151,11 @@ Gerçek staging private storage ve Upstash distributed rate-limit kabulleri tama
 Bütün public, programatik, editoryal ve knowledge içerik aileleri için saf TypeScript canonical lifecycle, rol yetenekleri, revision/onay bağı, kaynak/risk kapıları, 70/60 kalite eşiği ve merkezi publication gate tanımlandı. AI approve/publish yetkisine sahip değildir. Schema/migration veya gerçek veri değişmedi. Faz 7A-1B disposable PostgreSQL üzerinde FK-safe item/revision/approval/publication ve domain-specific target link migration tasarımını doğrulamalıdır.
 
 Cloudflare R2 EU jurisdiction private staging bucket üzerinde 95 kontrollü kabul tamamlandı. Anonymous `400 InvalidArgument` yanıtı non-2xx/no-data provider-specific deny olarak kabul edildi; upload/read/head/list/delete, MIME/signature, checksum, proxy download sözleşmesi, compensation, reconciliation, timeout, invalid credential/signature, least privilege ve cleanup `0` doğrulandı. Storage release gate staging için `pass`; production storage ayrı `blocked` durumundadır.
+
+## Faz 7A-1B-1 Editoryal Persistence Foundation
+
+Canonical editoryal contract, iki Prisma provider'ında additive `EditorialItem`, `EditorialRevision`, `EditorialApproval`, `EditorialPublication` ve typed `EditorialTargetLink` modellerine dönüştürüldü. FK'sız polymorphic target kullanılmadı; approval/publication revision aidiyeti composite FK, target exactly-one/family eşleşmesi CHECK constraint ile korunur.
+
+Disposable SQLite ve PostgreSQL migration kabulleri, 25'er constraint/transaction kontrolü, PostgreSQL no-op/drift ve dump/restore ile tamamlandı. Legacy veri, mevcut publish/index/sitemap ve gerçek staging PostgreSQL değiştirilmedi.
+
+Sıradaki tek güvenli faz `7A-1B-2` persistence service ve read-only dry-run backfill planner'dır. Gerçek staging migration/backfill ayrı açık onay, PostgreSQL 17 backup/restore kanıtı ve project identity guard gerektirir.

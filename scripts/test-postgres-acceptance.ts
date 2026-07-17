@@ -26,7 +26,8 @@ const MIGRATION_HASHES = {
   "20260621100000_init": "5927E66EF45D701AA3529DCF18FEC1D8912522AB1BF2D350160BD941B129DE64",
   "20260713010000_legal_knowledge_center": "80B4A48E16A08C815747C421533C522434FE46EA0754726FE765047F72B668B8",
   "20260713020000_knowledge_document_chunking": "EFD6E7CBA4921A01F87B507338DBE04EB36AE33DCEDDBA2065B231963746BAEE",
-  "20260714010000_pgvector_semantic_shadow_storage": "46E01534F2A304B1A26C0C65C8E1F551CA951FD5C2EC6642BC7B82D8DBF71759"
+  "20260714010000_pgvector_semantic_shadow_storage": "46E01534F2A304B1A26C0C65C8E1F551CA951FD5C2EC6642BC7B82D8DBF71759",
+  "20260717010000_add_editorial_workflow_persistence_foundation": "25F7A7E0AC32A0EA8F888BAF56CACD790D7EB92866CF973EEB9321443AE3E799"
 } as const;
 
 const CONFIG = {
@@ -155,7 +156,20 @@ async function validateMigrations(db: PgClient, Prisma: PrismaNamespace, migrati
     ORDER BY table_name
   `);
   const tableNames = new Set(tables.map((table) => table.table_name));
-  for (const required of ["User", "Lead", "ClientCase", "Document", "KnowledgeChunk", "KnowledgeChunkEmbedding", "_prisma_migrations"]) {
+  for (const required of [
+    "User",
+    "Lead",
+    "ClientCase",
+    "Document",
+    "KnowledgeChunk",
+    "KnowledgeChunkEmbedding",
+    "EditorialItem",
+    "EditorialRevision",
+    "EditorialApproval",
+    "EditorialPublication",
+    "EditorialTargetLink",
+    "_prisma_migrations"
+  ]) {
     assert.ok(tableNames.has(required), `${required} table should exist.`);
   }
 

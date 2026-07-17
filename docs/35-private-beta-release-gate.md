@@ -65,3 +65,7 @@ Storage satırı disposable MinIO kabulünden sonra `ready_with_configuration`, 
 ## Faz 6C-2C-1 Mail Guncellemesi
 
 Mail satiri disposable Mailpit kabulu gecince `ready_with_configuration` olur. Gercek staging SMTP, allowlist, TLS, SPF/DKIM/DMARC ve delivery/bounce gorunurlugu tamamlanmadan `pass` sayilmaz.
+
+## Faz 7A-1B-1 Editoryal Gate
+
+Editoryal domain contract, Prisma foundation, disposable SQLite/PostgreSQL migration, schema parity, constraint ve dump/restore kabulü `pass` durumundadır. Gerçek staging editoryal migration, legacy backfill/reapproval, persistence service, avukat onay merkezi DB entegrasyonu ve production editoryal migration `blocked` kalır. Bu nedenle yeni editoryal omurga private beta public serving için henüz aktive edilmez; mevcut legacy serving davranışı korunur.

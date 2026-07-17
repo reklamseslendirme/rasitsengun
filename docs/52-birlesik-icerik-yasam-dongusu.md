@@ -67,3 +67,9 @@ AI aktörü yalnız `create_draft` yeteneğine sahiptir. AI onay veremez, revisi
 ## Sonraki Faz
 
 Faz 7A-1B önce disposable PostgreSQL üzerinde FK güvenli workflow/revision/approval/publication modellerini, backfill ve rollback provasını hazırlamalıdır. Açık kullanıcı onayı olmadan staging migration veya backfill çalıştırılmamalıdır.
+
+## Faz 7A-1B-1 Kalıcılık Güncellemesi
+
+FK güvenli persistence foundation tamamlandı. Canonical status ve content family değerleri SQLite/PostgreSQL Prisma enumlarıyla birebir eşlendi. Approval ve publication belirli revision'ın aynı item'a ait olduğunu composite FK ile doğrular; target bağlantısı gerçek domain FK'leri, exactly-one CHECK'i ve family-target CHECK'i kullanır.
+
+Bu güncelleme lifecycle'ı public serving'e bağlamaz. Gerçek staging migration/backfill, append-only persistence service ve avukat onay merkezi entegrasyonu sonraki ayrı kapılardır. Detay `docs/55-editorial-persistence-ve-migration-temeli.md` belgesindedir.

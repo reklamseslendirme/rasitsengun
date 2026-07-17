@@ -373,3 +373,13 @@ Faz 6C-2C-1 ile mail provider altyapisi gercek credential kullanmadan disposable
 - `npm run ops:mail:check`: Mail env sozlesmesini remote SMTP baglantisi yapmadan ve host/recipient/secret yazdirmadan raporlar.
 
 Bu kabul gercek staging SMTP, SPF/DKIM/DMARC veya bounce/delivery gorunurlugunun yerine gecmez.
+
+# Editoryal Persistence Foundation
+
+Faz 7A-1B-1 ile canonical editoryal yaşam döngüsü `EditorialItem`, append-only revision temeli, revision'a bağlı lawyer approval, publication history ve gerçek domain FK'leri kullanan typed target link modeliyle SQLite/PostgreSQL şemalarına additive olarak eklendi.
+
+- `npm run test:editorial:schema-parity`
+- `npm run test:editorial:migration:sqlite`
+- `npm run test:editorial:migration:postgres`
+
+Disposable kabulde her provider için 25 bütünlük/transaction kontrolü geçti; PostgreSQL ikinci deploy no-op, drift sıfır ve dump/restore doğrulandı. Mevcut içerik, public status/index/sitemap ve legacy kayıtlar değiştirilmedi. Gerçek staging migration, backfill ve persistence service hâlâ blokludur. Detay: [docs/55-editorial-persistence-ve-migration-temeli.md](./docs/55-editorial-persistence-ve-migration-temeli.md).

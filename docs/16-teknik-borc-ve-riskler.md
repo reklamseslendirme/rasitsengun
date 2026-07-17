@@ -165,3 +165,12 @@ Canonical workflow ve publication gate domain seviyesinde hazırdır; ancak Arti
 - Staging dump'in `public` uygulama semasi PG17 + pgvector disposable hedefte restore edildi. Supabase yonetimli sistem semalari plain container restore kapsaminda degildir.
 - Runtime pooled URL davranisi, Vercel network/pool limitleri ve gercek staging deploy/browser smoke ayri kabul gerektirir.
 - Gercek embedding backfill yapilmadi; retrieval `lexical`, `hybrid_active` kapali kaldi.
+
+## Faz 7A-1B-1 Editoryal Persistence Risk Güncellemesi
+
+- Model/migration foundation disposable SQLite ve PostgreSQL'de `pass` durumundadır.
+- Revision immutability henüz servis katmanında uygulanmadı; doğrudan raw DB update'i bu fazın kapsamı dışındadır.
+- `KnowledgeDocument` hedef family ile `sourceType` eşleşmesi bir sonraki persistence service'te fail-closed doğrulanmalıdır.
+- Legacy published içerikler için sahte hukuki onay üretilmedi. Backfill ve reapproval politikası gerçek veride hâlâ `blocked` durumundadır.
+- Gerçek staging PostgreSQL 17 editoryal migration uygulanmadı. Disposable harness PostgreSQL 16 uyumlu container kullanır; exact staging rehearsal ayrı kapıdır.
+- Public serving, index ve sitemap henüz canonical editoryal item'dan okunmaz. Dual-read/backfill tamamlanmadan legacy alanlar kaldırılmamalıdır.

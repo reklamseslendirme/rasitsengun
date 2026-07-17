@@ -102,3 +102,7 @@ Internet exposure, staging PostgreSQL ve staging private storage kabulü hazırd
 - [46 - Staging SMTP ve Domain Runbook](./46-staging-smtp-ve-domain-runbook.md): gercek staging SMTP on kosullari, domain authentication ve durdurma kriterleri.
 
 Mail foundation disposable Mailpit ile dogrulanmistir. Gercek staging SMTP, TLS, recipient allowlist, SPF/DKIM/DMARC ve delivery/bounce gorunurlugu tamamlanmadan mail release gate `pass` sayilmaz.
+
+# Faz 7A-1B-1 Ek Belgesi
+
+- [55 - Editoryal Persistence ve Migration Temeli](./55-editorial-persistence-ve-migration-temeli.md): additive workflow modelleri, typed target link, composite FK, SQLite/PostgreSQL disposable kabulü ve gerçek staging blokajları.

@@ -99,7 +99,14 @@ export function canEditorialActor(actor: EditorialActor, capability: EditorialCa
   return editorialActorCapabilities(actor).includes(capability);
 }
 
-export type EditorialRevisionSource = "HUMAN" | "AI" | "IMPORT" | "SYSTEM";
+export const editorialRevisionSourceTypes = ["HUMAN", "AI", "IMPORT", "SYSTEM"] as const;
+export type EditorialRevisionSource = (typeof editorialRevisionSourceTypes)[number];
+
+export const editorialApprovalDecisions = ["APPROVED", "CHANGES_REQUESTED", "REJECTED"] as const;
+export type EditorialApprovalDecision = (typeof editorialApprovalDecisions)[number];
+
+export const editorialPublicationActions = ["SCHEDULED", "PUBLISHED", "UNPUBLISHED", "RETURNED_TO_REVIEW", "ARCHIVED"] as const;
+export type EditorialPublicationAction = (typeof editorialPublicationActions)[number];
 
 export type EditorialRevision = {
   revisionId: string;

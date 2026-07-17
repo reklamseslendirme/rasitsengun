@@ -86,3 +86,9 @@ ContentDraft statusları mapping ile taşınır. `approvedById` mevcutsa approva
 Migration önce disposable PostgreSQL 17 üzerinde uygulanmalı; ikinci deploy no-op, drift, FK, backfill sayıları, revision hashleri, orphan=0 ve dump/restore doğrulanmalıdır. İlk migration eski alanları silmemeli; dual-read bitmeden rollback yolu korunmalıdır.
 
 Gerçek staging migration/backfill için ayrıca açık kullanıcı onayı, güncel backup/restore kanıtı, exact project-ref guard, bakım penceresi ve rollback komutu gerekir. En yüksek veri kaybı riskleri approval tarihinin olmaması, boolean publish'in onay sanılması, generic target orphanları, JSON snapshot farkları, slug collision ve legacy public içeriğin yanlışlıkla noindex/unpublish edilmesidir.
+
+## Faz 7A-1B-1 Uygulama Sonucu
+
+Önerilen omurga additive olarak uygulandı. Ayrı target tabloları yerine aynı güvenlik düzeyini sağlayan tek typed `EditorialTargetLink` seçildi: her domain için ayrı gerçek nullable FK, exactly-one CHECK, family-target CHECK, item-family composite FK ve her iki tarafta unique constraint vardır. Generic `targetType + targetId` kullanılmadı.
+
+Legacy kayıtlar backfill edilmedi ve mevcut public davranış değişmedi. Disposable SQLite/PostgreSQL kabulü, schema parity, composite FK, orphan/duplicate/family mismatch, skor, actor, transaction, drift ve dump/restore testleri tamamlandı. Gerçek staging migration ve legacy reapproval hâlâ blokludur.
