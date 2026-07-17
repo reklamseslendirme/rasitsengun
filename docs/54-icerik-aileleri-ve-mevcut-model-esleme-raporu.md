@@ -92,3 +92,7 @@ Gerçek staging migration/backfill için ayrıca açık kullanıcı onayı, gün
 Önerilen omurga additive olarak uygulandı. Ayrı target tabloları yerine aynı güvenlik düzeyini sağlayan tek typed `EditorialTargetLink` seçildi: her domain için ayrı gerçek nullable FK, exactly-one CHECK, family-target CHECK, item-family composite FK ve her iki tarafta unique constraint vardır. Generic `targetType + targetId` kullanılmadı.
 
 Legacy kayıtlar backfill edilmedi ve mevcut public davranış değişmedi. Disposable SQLite/PostgreSQL kabulü, schema parity, composite FK, orphan/duplicate/family mismatch, skor, actor, transaction, drift ve dump/restore testleri tamamlandı. Gerçek staging migration ve legacy reapproval hâlâ blokludur.
+
+## Faz 7A-1B-2 Servis ve Planner Sonucu
+
+Target family eslesmesi servis katmaninda da fail-closed dogrulanir. `KnowledgeDocument.sourceType` petition, template, court decision, knowledge document ve internal note aileleri icin family uyumuna baglandi; internal note public visibility ile olusturulamaz. Dry-run planner CityServiceLanding, ServiceArea, Article, FAQ, GlossaryTerm ve KnowledgeDocument kayitlarini salt-okunur analiz eder; legacy public kayitlari otomatik approved saymaz ve `LEGACY_PUBLIC_REAPPROVAL_REQUIRED` olarak isaretler.

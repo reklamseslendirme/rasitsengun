@@ -106,3 +106,7 @@ Mail foundation disposable Mailpit ile dogrulanmistir. Gercek staging SMTP, TLS,
 # Faz 7A-1B-1 Ek Belgesi
 
 - [55 - Editoryal Persistence ve Migration Temeli](./55-editorial-persistence-ve-migration-temeli.md): additive workflow modelleri, typed target link, composite FK, SQLite/PostgreSQL disposable kabulü ve gerçek staging blokajları.
+
+# Faz 7A-1B-2 Ek Belgesi
+
+- [56 - Editoryal Persistence Service ve Backfill Planner](./56-editorial-persistence-service-ve-backfill-planner.md): transaction servisleri, append-only revision, optimistic concurrency, approval/publish persistence, publication gate entegrasyonu ve salt-okunur backfill planner.

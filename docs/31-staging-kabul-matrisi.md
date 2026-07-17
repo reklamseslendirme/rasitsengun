@@ -160,3 +160,14 @@ Staging SMTP oncesi `test:mail:acceptance` calistirilir. Kabul; localhost-bound 
 | Persistence service ve avukat onay merkezi DB entegrasyonu | `blocked` | Faz 7A-1B-2 |
 
 Bu satırlar mevcut staging PostgreSQL genel kabulünü geri almaz; yalnız yeni editoryal migration'ın gerçek staging hedefinde henüz uygulanmadığını belirtir.
+
+## Faz 7A-1B-2 Editoryal Service Kapisi
+
+| Kontrol | Durum | Not |
+| --- | --- | --- |
+| Transaction persistence service | `pass` | SQLite/PostgreSQL disposable kabul gecti |
+| Append-only revision ve optimistic concurrency | `pass` | Service ve provider kabul testlerinde dogrulandi |
+| Approval/publish persistence gate entegrasyonu | `pass` | Publication gate blocked ise DB write yapilmaz |
+| Dry-run backfill planner | `pass` | Write yuzeyi yok; gercek staging uzerinde calistirilmadi |
+| Gercek staging editoryal migration | `blocked` | Ayri onay ve backup/restore kaniti gerekir |
+| Gercek staging dry-run backfill | `blocked` | Faz 7A-1B-3 preflight konusu |

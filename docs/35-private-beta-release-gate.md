@@ -69,3 +69,7 @@ Mail satiri disposable Mailpit kabulu gecince `ready_with_configuration` olur. G
 ## Faz 7A-1B-1 Editoryal Gate
 
 Editoryal domain contract, Prisma foundation, disposable SQLite/PostgreSQL migration, schema parity, constraint ve dump/restore kabulü `pass` durumundadır. Gerçek staging editoryal migration, legacy backfill/reapproval, persistence service, avukat onay merkezi DB entegrasyonu ve production editoryal migration `blocked` kalır. Bu nedenle yeni editoryal omurga private beta public serving için henüz aktive edilmez; mevcut legacy serving davranışı korunur.
+
+## Faz 7A-1B-2 Editoryal Service Gate
+
+Transaction persistence service, append-only revision, optimistic concurrency, approval persistence, schedule/publish event'leri, publication gate entegrasyonu ve dry-run backfill planner `pass` durumundadir. Gercek staging editoryal migration, gercek staging dry-run backfill, legacy content reapproval, avukat onay merkezi DB entegrasyonu ve production editorial migration `blocked` kalir.

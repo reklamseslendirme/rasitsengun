@@ -159,3 +159,9 @@ Canonical editoryal contract, iki Prisma provider'ında additive `EditorialItem`
 Disposable SQLite ve PostgreSQL migration kabulleri, 25'er constraint/transaction kontrolü, PostgreSQL no-op/drift ve dump/restore ile tamamlandı. Legacy veri, mevcut publish/index/sitemap ve gerçek staging PostgreSQL değiştirilmedi.
 
 Sıradaki tek güvenli faz `7A-1B-2` persistence service ve read-only dry-run backfill planner'dır. Gerçek staging migration/backfill ayrı açık onay, PostgreSQL 17 backup/restore kanıtı ve project identity guard gerektirir.
+
+## Faz 7A-1B-2 Editoryal Persistence Service
+
+Transaction tabanli servisler, append-only revision olusturma, optimistic concurrency, hukuki approval persistence, schedule/publish event'leri ve publication gate entegrasyonu hazirlandi. `test:editorial:persistence`, SQLite/PostgreSQL disposable kabul ve backfill planner testleri eklendi.
+
+Schema/migration degismedi, gercek staging DB'ye baglanilmadi ve legacy icerikler backfill edilmedi. Siradaki guvenli faz `7A-1B-3`: gercek staging editoryal migration ve salt-okunur backfill preflight plani; bu faz acik kullanici onayi, backup/restore kaniti ve staging project guard gerektirir.

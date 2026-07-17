@@ -383,3 +383,15 @@ Faz 7A-1B-1 ile canonical editoryal yaşam döngüsü `EditorialItem`, append-on
 - `npm run test:editorial:migration:postgres`
 
 Disposable kabulde her provider için 25 bütünlük/transaction kontrolü geçti; PostgreSQL ikinci deploy no-op, drift sıfır ve dump/restore doğrulandı. Mevcut içerik, public status/index/sitemap ve legacy kayıtlar değiştirilmedi. Gerçek staging migration, backfill ve persistence service hâlâ blokludur. Detay: [docs/55-editorial-persistence-ve-migration-temeli.md](./docs/55-editorial-persistence-ve-migration-temeli.md).
+
+# Editorial Persistence Service
+
+Faz 7A-1B-2 adds transaction-based editorial persistence services, append-only revisions, optimistic concurrency, approval/schedule/publish persistence, publication gate integration and a read-only dry-run backfill planner.
+
+- `npm run test:editorial:persistence`
+- `npm run test:editorial:persistence:sqlite`
+- `npm run test:editorial:persistence:postgres`
+- `npm run test:editorial:backfill-planner`
+- `npm run ops:editorial:plan-backfill`
+
+No schema or migration changed. No real staging database was contacted, no legacy backfill was performed and public serving behavior remains unchanged. See [docs/56-editorial-persistence-service-ve-backfill-planner.md](./docs/56-editorial-persistence-service-ve-backfill-planner.md).

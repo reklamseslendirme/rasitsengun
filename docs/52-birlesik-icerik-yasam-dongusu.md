@@ -73,3 +73,7 @@ Faz 7A-1B önce disposable PostgreSQL üzerinde FK güvenli workflow/revision/ap
 FK güvenli persistence foundation tamamlandı. Canonical status ve content family değerleri SQLite/PostgreSQL Prisma enumlarıyla birebir eşlendi. Approval ve publication belirli revision'ın aynı item'a ait olduğunu composite FK ile doğrular; target bağlantısı gerçek domain FK'leri, exactly-one CHECK'i ve family-target CHECK'i kullanır.
 
 Bu güncelleme lifecycle'ı public serving'e bağlamaz. Gerçek staging migration/backfill, append-only persistence service ve avukat onay merkezi entegrasyonu sonraki ayrı kapılardır. Detay `docs/55-editorial-persistence-ve-migration-temeli.md` belgesindedir.
+
+## Faz 7A-1B-2 Servis Guncellemesi
+
+Lifecycle artik transaction servisleriyle kalici tablolara guvenli yazilabilir: initial item/revision/target, append-only revision, review, approval, schedule, publish ve archive islemleri tek transaction icinde audit ile yurutulur. Yeni revision eski approval'i silmez; publication gate yalniz current revision approval'ini kabul eder. Bu guncelleme public serving, sitemap veya legacy status alanlarini degistirmez.

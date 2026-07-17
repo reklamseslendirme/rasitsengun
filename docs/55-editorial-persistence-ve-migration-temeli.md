@@ -95,3 +95,7 @@ BLOCKED:
 ## Sonraki Faz
 
 Faz 7A-1B-2; append-only revision, approval, publication gate ve target-link işlemlerini transaction içinde yöneten persistence service'i kurmalıdır. Aynı fazda yalnız read-only bir backfill planner hazırlanmalı; gerçek staging migration veya backfill ayrıca açık kullanıcı onayı, PostgreSQL 17 backup/restore kanıtı ve exact project identity guard olmadan çalıştırılmamalıdır.
+
+## Faz 7A-1B-2 Tamamlanma Notu
+
+Transaction persistence service, append-only revision islemi, optimistic concurrency, approval persistence, schedule/publish event'leri, publication gate entegrasyonu ve salt-okunur backfill planner eklendi. Bu dosyadaki schema ve migration temeli degistirilmedi. Detayli servis sozlesmesi ve test sonuclari `docs/56-editorial-persistence-service-ve-backfill-planner.md` belgesindedir.

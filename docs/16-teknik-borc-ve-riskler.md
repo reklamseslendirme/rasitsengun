@@ -174,3 +174,11 @@ Canonical workflow ve publication gate domain seviyesinde hazırdır; ancak Arti
 - Legacy published içerikler için sahte hukuki onay üretilmedi. Backfill ve reapproval politikası gerçek veride hâlâ `blocked` durumundadır.
 - Gerçek staging PostgreSQL 17 editoryal migration uygulanmadı. Disposable harness PostgreSQL 16 uyumlu container kullanır; exact staging rehearsal ayrı kapıdır.
 - Public serving, index ve sitemap henüz canonical editoryal item'dan okunmaz. Dual-read/backfill tamamlanmadan legacy alanlar kaldırılmamalıdır.
+
+## Faz 7A-1B-2 Editoryal Service Risk Guncellemesi
+
+- Transaction persistence service ve dry-run planner disposable SQLite/PostgreSQL uzerinde dogrulandi.
+- Gercek staging editoryal migration halen uygulanmadi; bu kanit real staging rollout izni vermez.
+- Legacy public kayitlar avukat reapproval olmadan canonical approved kabul edilemez.
+- Approval duplicate retry servis katmaninda deterministik ele alinir; mutlak eszamanli duplicate engeli icin ileride additive unique/idempotency migration degerlendirilebilir.
+- Avukat onay merkezi UI/DB entegrasyonu ve legacy dual-read/backfill sonraki fazlardir.
