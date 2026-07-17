@@ -57,6 +57,10 @@ Rate limiting satırı gerçek staging kabulü ve `RATE_LIMIT_DISTRIBUTED_ACCEPT
 
 ## Faz 6C-2B-1 Storage Guncellemesi
 
+## Faz 7A-1A Editoryal Gate Notu
+
+Saf editorial publication gate hazırdır fakat mevcut Prisma modellerine migration ile bağlanmamıştır. Domain testlerinin geçmesi production içerik onay merkezini `pass` yapmaz. FK-safe revision/approval/publication migration'ı, legacy backfill, server action entegrasyonu ve avukat UI kabulü tamamlanana kadar birleşik editoryal rollout `ready_with_configuration` seviyesindedir.
+
 Storage satırı disposable MinIO kabulünden sonra `ready_with_configuration`, gerçek Cloudflare R2 EU staging kabulünden sonra `pass` olur. Bu durum production storage satırını açmaz; production bucket, lifecycle/versioning ve backup/export ayrı `blocked` kalır.
 ## Faz 6C-2C-1 Mail Guncellemesi
 

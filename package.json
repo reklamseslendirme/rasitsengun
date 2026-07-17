@@ -9,6 +9,7 @@
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "test:ai-rag": "tsx scripts/test-grounded-ai.ts",
+    "test:editorial-workflow": "tsx scripts/test-editorial-workflow-contract.ts",
     "test:production-readiness": "tsx scripts/test-production-readiness.ts",
     "test:release-readiness": "tsx scripts/test-release-readiness.ts",
     "test:observability": "tsx scripts/test-observability.ts",

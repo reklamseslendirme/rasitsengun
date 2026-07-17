@@ -13,6 +13,12 @@ Upstash adapter'ı hem 53 kontrollü offline testle hem de onaylı gerçek stagi
 
 ## Private Storage Kabul Ekleri
 
+## Editoryal Workflow Kabul Ekleri
+
+- `npm run test:editorial-workflow`
+
+Test canonical transition matrisi, AI publish yasağı, mevcut rol yetenekleri, güncel revision onayı, 70/60 eşikleri, kaynak/risk/SEO blokajları, noindex/sitemap ve lawyer view redaction sözleşmelerini DB/network olmadan doğrular. Faz 7A-1A staging DB yazımı veya migration içermez.
+
 - `npm run test:storage:acceptance`
 - `npm run test:staging:storage:preflight`
 - `npm run test:staging:storage:acceptance`

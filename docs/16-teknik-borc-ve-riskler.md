@@ -156,6 +156,10 @@ Disposable Mailpit kabulu mail foundation'in SMTP protokol yolunu dogrular; anca
 
 ## 19. Gercek Staging PostgreSQL Kabulunden Sonra Kalan Riskler
 
+## Faz 7A-1A Editoryal Teknik Borç
+
+Canonical workflow ve publication gate domain seviyesinde hazırdır; ancak Article, ServiceArea, FAQ, GlossaryTerm ve CityServiceLanding modelleri revision'a bağlı approval taşımaz. ContentDraft `targetId` FK'sız polymorphic risktir ve yeni ailelerle büyütülmemelidir. Faz 7A-1B domain-specific FK target linkleri, current/approved revision, approval time, schedule ve gate snapshot eklemelidir. Legacy `isPublished=true` kayıtlar yeniden onay stratejisi belirlenmeden topluca noindex/unpublish edilmemelidir.
+
 - Supabase staging PostgreSQL 17 migration, seed, workflow, concurrency, pgvector ve dump/restore kabulu tamamlandi. Bu kanit production database rollout'u degildir.
 - Production project kimligi, ayri pre-migration backup/PITR, retention, encryption, restore yetkisi ve rollback sorumlusu halen zorunludur.
 - Staging dump'in `public` uygulama semasi PG17 + pgvector disposable hedefte restore edildi. Supabase yonetimli sistem semalari plain container restore kapsaminda degildir.

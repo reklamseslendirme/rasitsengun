@@ -19,6 +19,7 @@ Uygulama varsayılan olarak `http://localhost:3000` adresinde çalışır. Produ
 
 - `npm run test:rag-quality`: Sentetik fixture corpus ile RAG retrieval kalite metriklerini ve regresyon kapılarını çalıştırır; gerçek DB, OpenAI veya network çağrısı yapmaz.
 - `npm run test:ai-rag`: Grounded AI akışı için provider çağırmadan hedefli güvenlik, kaynak ve CTA testlerini çalıştırır.
+- `npm run test:editorial-workflow`: Canonical editoryal status, transition, rol yeteneği, revision onayı, publication gate, risk/source ve sitemap sözleşmelerini DB/network kullanmadan doğrular.
 - `npm run test:production-readiness`: Staging/production env sözleşmesini statik olarak doğrular; remote DB, SMTP, S3/R2, OpenAI veya Vercel bağlantısı yapmaz.
 - `npm run test:rate-limit`: Provider-neutral rate-limit memory provider, HMAC key, client IP ve policy katalog testlerini remote servis kullanmadan çalıştırır.
 - `npm run test:rate-limit:integration`: 429/header, provider outage fail mode, dry-run ve observability redaction davranışını doğrular.

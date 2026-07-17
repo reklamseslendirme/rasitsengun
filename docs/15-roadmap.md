@@ -146,4 +146,8 @@ Gerçek staging private storage ve Upstash distributed rate-limit kabulleri tama
 
 # Faz 6C-2B-2B Gerçek Cloudflare R2 Staging Kabulü
 
+## Faz 7A-1A Birleşik Editoryal Temel
+
+Bütün public, programatik, editoryal ve knowledge içerik aileleri için saf TypeScript canonical lifecycle, rol yetenekleri, revision/onay bağı, kaynak/risk kapıları, 70/60 kalite eşiği ve merkezi publication gate tanımlandı. AI approve/publish yetkisine sahip değildir. Schema/migration veya gerçek veri değişmedi. Faz 7A-1B disposable PostgreSQL üzerinde FK-safe item/revision/approval/publication ve domain-specific target link migration tasarımını doğrulamalıdır.
+
 Cloudflare R2 EU jurisdiction private staging bucket üzerinde 95 kontrollü kabul tamamlandı. Anonymous `400 InvalidArgument` yanıtı non-2xx/no-data provider-specific deny olarak kabul edildi; upload/read/head/list/delete, MIME/signature, checksum, proxy download sözleşmesi, compensation, reconciliation, timeout, invalid credential/signature, least privilege ve cleanup `0` doğrulandı. Storage release gate staging için `pass`; production storage ayrı `blocked` durumundadır.
