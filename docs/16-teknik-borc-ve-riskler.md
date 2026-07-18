@@ -190,3 +190,11 @@ Canonical workflow ve publication gate domain seviyesinde hazırdır; ancak Arti
 - Staging snapshot'ta `68` legacy public kayit avukat reapproval gerektirir; sahte lawyer approval, system actor approval veya otomatik public approved uretilemez.
 - Supabase managed sistem semalari disposable restore kapsamina alinmadi; restore kaniti public uygulama semasi ve migration uyumlulugu icindir.
 - Production editorial migration, production backup/PITR ve avukat onay merkezi DB entegrasyonu halen blocked durumundadir.
+
+## Faz 7A-1B-3C-1 Editoryal Privilege Risk Guncellemesi
+
+- Gercek staging editoryal migration applied `5`, failed `0`, pending `0` durumundadir; 5 editoryal tablo bos kalmistir.
+- Salt-okunur ACL analizi `PUBLIC` pseudo-role table privilege bulmadi, ancak `anon` ve `authenticated` rollerinde her editoryal tablo icin read/write DML privilege tespit etti.
+- RLS ve policy yoktur; bu nedenle PostgREST maruziyeti `POTENTIALLY_WRITABLE` ve tablo riski `CRITICAL_DIRECT_WRITE` sinifindadir.
+- Sequence privilege yoktur ve schema CREATE kapali kalmistir; schema USAGE tek basina table erisimi sayilmaz.
+- Default ACL gelecekteki tablo/sequence/function grant'leri icin risk uretir. Sonraki fazda yalniz acik onayla idempotent security hardening migration gerekir; bu fazda REVOKE/GRANT/RLS uygulanmamistir.

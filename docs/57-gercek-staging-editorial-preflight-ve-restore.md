@@ -190,3 +190,9 @@ Gecen komutlar:
 ## Sonraki Acik Onay
 
 Gercek staging editorial migration icin ayri ve acik onay gerekir. O onaydan hemen once taze dump alinmali, rollback sorumlusu ve bakim penceresi belirlenmeli, sonrasinda sadece onaylanan migration/backfill kapsami uygulanmalidir.
+
+## Faz 7A-1B-3C-1 Notu
+
+Sonraki gercek staging migration denemesinde additive editorial migration uygulandi ve staging applied migration sayisi `5` oldu. Post-migration privilege kapisi, editoryal tablolar icin public API rolleri uzerindeki table privilege'lar nedeniyle bloklandi. Ayrica salt-okunur analiz `PUBLIC` pseudo-role table privilege olmadigini, asil riskin `anon` ve `authenticated` rollerinde oldugunu dogruladi.
+
+Bu belge Faz 7A-1B-3A'nin pre-migration kanitini korur. Guncel privilege analizi icin [docs/59-gercek-staging-editorial-privilege-analizi.md](./59-gercek-staging-editorial-privilege-analizi.md) kullanilmalidir.

@@ -94,9 +94,13 @@ async function runWorker(env: Env) {
     const legacy = await readLegacyBaseline(prisma, Prisma);
 
     assert.equal(before.failedMigrations, 0, "staging_failed_migration_detected");
-    assert.equal(before.editorialTableCount, 0, "staging_editorial_tables_unexpected");
-    assert.equal(migrations.applied.includes(EDITORIAL_MIGRATION), false, "staging_editorial_migration_already_applied");
-    assert.deepEqual(migrations.pending, [EDITORIAL_MIGRATION], "staging_pending_migration_mismatch");
+    if (migrations.applied.includes(EDITORIAL_MIGRATION)) {
+      assert.equal(before.editorialTableCount, 5, "staging_editorial_tables_missing_after_migration");
+      assert.deepEqual(migrations.pending, [], "staging_pending_migration_unexpected_after_migration");
+    } else {
+      assert.equal(before.editorialTableCount, 0, "staging_editorial_tables_unexpected_before_migration");
+      assert.deepEqual(migrations.pending, [EDITORIAL_MIGRATION], "staging_pending_migration_mismatch");
+    }
 
     const dump = runPgDump(env);
     const after = await readMetadataSnapshot(prisma, Prisma);

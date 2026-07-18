@@ -79,3 +79,9 @@ Transaction persistence service, append-only revision, optimistic concurrency, a
 Real staging editorial read-only preflight, pre-migration public-schema dump, disposable PostgreSQL 17 restore, restored-copy pending migration compatibility, second deploy no-op, drift zero and read-only backfill planner `pass` durumundadir.
 
 Gercek staging editorial migration, staging editorial tables, staging backfill write, legacy record linking, legacy public reapproval, avukat onay merkezi DB entegrasyonu ve production editorial migration `blocked` kalir. Bu gate migration izni degildir; sonraki faz icin acik migration/backfill onayi ve taze rollback dump gerekir.
+
+## Faz 7A-1B-3C-1 Editoryal Privilege Gate
+
+Real staging editorial privilege analysis `pass` durumundadir ve gercek staging write sayisi `0` olarak dogrulanmistir. Analiz, `PUBLIC` pseudo-role table privilege olmadigini; ancak `anon` ve `authenticated` rollerinin 5 editoryal tabloda read/write table privilege'lara sahip oldugunu, RLS/policy bulunmadigini ve default ACL future risk tasidigini belirledi.
+
+Bu nedenle editorial security hardening, privilege remediation, rollout completion, second no-op acceptance, full regression acceptance, backfill, legacy reapproval ve production editorial migration `blocked` kalir. Hardening icin ayri acik staging security migration onayi gerekir.

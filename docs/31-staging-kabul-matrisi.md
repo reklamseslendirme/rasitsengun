@@ -184,3 +184,17 @@ Bu satırlar mevcut staging PostgreSQL genel kabulünü geri almaz; yalnız yeni
 | Read-only planner | `pass` | INSERT/UPDATE/DELETE/DDL denied; `68` reapproval-required rows |
 | Gercek staging editorial migration | `blocked` | Bu fazda remote write yasak |
 | Gercek staging backfill write | `blocked` | Ayri migration/backfill onayi ve taze dump gerekir |
+
+## Faz 7A-1B-3C-1 Editoryal Privilege Kapisi
+
+| Kontrol | Durum | Kanit |
+| --- | --- | --- |
+| Gercek staging privilege read-only analysis | `pass` | Fingerprint matched, PostgreSQL 17, writes `0` |
+| PUBLIC pseudo-role table privilege | `pass` | Effective table grants `0` |
+| anon/authenticated table privilege matrix | `blocked` | 5 tablo x 7 privilege each role |
+| RLS/policy protection | `blocked` | RLS `0/5`, policy `0/5` |
+| Sequence privilege | `pass` | Bagimli sequence yok, privilege `0` |
+| Schema CREATE | `pass` | PUBLIC/anon/authenticated CREATE `false` |
+| Default ACL future risk | `blocked` | anon/authenticated future table/sequence/function grants |
+| Metadata immutability | `pass` | ACL/RLS/default ACL/legacy fingerprints stable |
+| Security hardening migration | `blocked` | Ayri acik onay gerekir |

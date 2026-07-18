@@ -82,6 +82,7 @@ Internet exposure, staging PostgreSQL ve staging private storage kabulü hazırd
 - [55 - Editoryal Persistence ve Migration Temeli](./55-editorial-persistence-ve-migration-temeli.md): additive editorial modelleri, typed target link ve disposable migration kabulü.
 - [56 - Editoryal Persistence Service ve Backfill Planner](./56-editorial-persistence-service-ve-backfill-planner.md): transaction servisleri, approval/publish persistence ve dry-run planner.
 - [57 - Gercek Staging Editorial Preflight ve Restore](./57-gercek-staging-editorial-preflight-ve-restore.md): read-only staging preflight, public-schema dump, disposable restore ve planner kabulü.
+- [59 - Gercek Staging Editorial Privilege Analizi](./59-gercek-staging-editorial-privilege-analizi.md): real staging editoryal tablolar icin PUBLIC/anon/authenticated, schema, sequence, RLS, policy ve default ACL salt-okunur analizi.
 
 Rate-limit altyapısı provider-neutral kalırken Upstash Redis adapter'ı, offline testleri ve onaylı gerçek staging kabulü tamamlandı. Staging rate-limit gate `pass`; local/test memory provider production için yeterli değildir ve production proxy/credential/quota/remote acceptance ayrı `blocked` kalır.
 
@@ -117,3 +118,4 @@ Mail foundation disposable Mailpit ile dogrulanmistir. Gercek staging SMTP, TLS,
 # Faz 7A-1B-3A Ek Belgesi
 
 - [57 - Gercek Staging Editorial Preflight ve Restore](./57-gercek-staging-editorial-preflight-ve-restore.md): read-only staging preflight, public-schema dump, disposable PostgreSQL 17 restore, pending migration compatibility, drift zero ve read-only planner kabul sonucu.
+- [59 - Gercek Staging Editorial Privilege Analizi](./59-gercek-staging-editorial-privilege-analizi.md): PUBLIC kok neden ayrimi, anon/authenticated privilege riski, RLS/policy yoklugu, default ACL future risk ve hardening blokaji.

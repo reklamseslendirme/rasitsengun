@@ -408,3 +408,14 @@ The preflight contacted only the approved `rasit-sengun-staging` Supabase Postgr
 The public-schema custom dump checksum was `248e361ad66ceb4c6937787b88bcaa9ecbeb696f75867d2a15ab8c0acfd3cd3f` with byte size `137362`. It was restored only into disposable PostgreSQL 17; the pending editorial migration was applied only there, second deploy was no-op, drift was zero, and the read-only planner classified `68` legacy public records as `LEGACY_PUBLIC_REAPPROVAL_REQUIRED`.
 
 No real staging migration or backfill write was performed. Dump, temp state and disposable container cleanup completed. See [docs/57-gercek-staging-editorial-preflight-ve-restore.md](./docs/57-gercek-staging-editorial-preflight-ve-restore.md).
+
+# Real Staging Editorial Privilege Analysis
+
+Faz 7A-1B-3C-1 added a read-only staging privilege analyzer:
+
+- `npm run test:editorial:privilege-analysis`
+- `npm run test:staging:editorial:privileges`
+
+The approved staging target is now at 5 applied migrations with 5 empty editorial tables. The blocked rollout was traced to `anon` and `authenticated` table privileges on all 5 editorial tables, not to effective `PUBLIC` pseudo-role table grants. RLS and policies are absent, sequence privileges are zero, schema CREATE is false, and default ACLs create future grant risk for `anon`/`authenticated`.
+
+No REVOKE/GRANT/RLS/migration/backfill write was performed. Editorial security hardening remains blocked until a separate explicit staging security migration approval is given. See [docs/59-gercek-staging-editorial-privilege-analizi.md](./docs/59-gercek-staging-editorial-privilege-analizi.md).

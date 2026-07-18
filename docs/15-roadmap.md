@@ -173,3 +173,9 @@ Schema/migration degismedi, gercek staging DB'ye baglanilmadi ve legacy icerikle
 Public-schema custom dump checksum `248e361ad66ceb4c6937787b88bcaa9ecbeb696f75867d2a15ab8c0acfd3cd3f`, byte size `137362`. Dump yalniz disposable PostgreSQL 17 kopyasina restore edildi; pending editorial migration sadece bu kopyaya uygulandi, ikinci deploy no-op, drift zero ve read-only planner write-denial gecti. Planner `68` legacy public kaydi reapproval gerekli olarak saydi.
 
 Gercek staging migration ve backfill write halen `blocked` durumundadir. Siradaki guvenli faz, kullanicidan ayrica acik migration onayi ve migration oncesi taze dump gerektiren `7A-1B-3B` real staging editorial migration kararidir.
+
+## Faz 7A-1B-3C-1 Gercek Staging Editorial Privilege Analizi
+
+Gercek staging editoryal migration uygulandiktan sonra release gate, privilege kontrolunde durdu. Salt-okunur analiz `PUBLIC` pseudo-role icin editoryal table privilege olmadigini; asil riskin `anon` ve `authenticated` rollerinin 5 editoryal tabloda SELECT/INSERT/UPDATE/DELETE/TRUNCATE/REFERENCES/TRIGGER yetkilerine sahip olmasi oldugunu belirledi.
+
+Editoryal tablolar bos kaldi, applied migration `5`, failed/pending `0`, RLS/policy `0/5`, sequence privilege `0` ve schema CREATE `false`. Default ACL, gelecekteki tablo/sequence/function grant riski uretir. Sonraki guvenli faz ayri onayli, idempotent staging editorial security hardening migration'idir; backfill ve production halen blocked kalir.
