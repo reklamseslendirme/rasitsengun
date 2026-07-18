@@ -198,3 +198,11 @@ Canonical workflow ve publication gate domain seviyesinde hazırdır; ancak Arti
 - RLS ve policy yoktur; bu nedenle PostgREST maruziyeti `POTENTIALLY_WRITABLE` ve tablo riski `CRITICAL_DIRECT_WRITE` sinifindadir.
 - Sequence privilege yoktur ve schema CREATE kapali kalmistir; schema USAGE tek basina table erisimi sayilmaz.
 - Default ACL gelecekteki tablo/sequence/function grant'leri icin risk uretir. Sonraki fazda yalniz acik onayla idempotent security hardening migration gerekir; bu fazda REVOKE/GRANT/RLS uygulanmamistir.
+
+## Faz 7A-1B-3C-2A Editoryal Hardening Risk Guncellemesi
+
+- PostgreSQL-only security hardening migration disposable PostgreSQL 17 restore kopyasinda kabul edildi; gercek staging'e uygulanmadi.
+- Migration yalniz 5 editorial tabloyu hedefler, legacy tablo ACL/RLS davranisini degistirmez ve SQLite/PostgreSQL Prisma schema dosyalarini degistirmez.
+- Hardening sonrasi `anon`/`authenticated` table privilege, sequence privilege ve default ACL future risk `0`; RLS `5/5`, policy `0` deny-by-default davranisi verir.
+- Gercek staging privilege remediation, ikinci deploy no-op, post-migration read-only analiz ve full regression acceptance ayri acik onay bekler.
+- Daha genis legacy server-only tablo ACL pattern'i bu fazda bilerek degistirilmedi; sonraki ayrik hardening fazi olarak degerlendirilmelidir.

@@ -119,3 +119,4 @@ Mail foundation disposable Mailpit ile dogrulanmistir. Gercek staging SMTP, TLS,
 
 - [57 - Gercek Staging Editorial Preflight ve Restore](./57-gercek-staging-editorial-preflight-ve-restore.md): read-only staging preflight, public-schema dump, disposable PostgreSQL 17 restore, pending migration compatibility, drift zero ve read-only planner kabul sonucu.
 - [59 - Gercek Staging Editorial Privilege Analizi](./59-gercek-staging-editorial-privilege-analizi.md): PUBLIC kok neden ayrimi, anon/authenticated privilege riski, RLS/policy yoklugu, default ACL future risk ve hardening blokaji.
+- [60 - Editorial Security Hardening Migration](./60-editorial-security-hardening-migration.md): PostgreSQL-only editorial privilege hardening migration tasarimi, disposable PostgreSQL 17 kabul sonucu ve real staging remediation blokaji.

@@ -179,3 +179,9 @@ Gercek staging migration ve backfill write halen `blocked` durumundadir. Siradak
 Gercek staging editoryal migration uygulandiktan sonra release gate, privilege kontrolunde durdu. Salt-okunur analiz `PUBLIC` pseudo-role icin editoryal table privilege olmadigini; asil riskin `anon` ve `authenticated` rollerinin 5 editoryal tabloda SELECT/INSERT/UPDATE/DELETE/TRUNCATE/REFERENCES/TRIGGER yetkilerine sahip olmasi oldugunu belirledi.
 
 Editoryal tablolar bos kaldi, applied migration `5`, failed/pending `0`, RLS/policy `0/5`, sequence privilege `0` ve schema CREATE `false`. Default ACL, gelecekteki tablo/sequence/function grant riski uretir. Sonraki guvenli faz ayri onayli, idempotent staging editorial security hardening migration'idir; backfill ve production halen blocked kalir.
+
+## Faz 7A-1B-3C-2A Offline Editorial Security Hardening
+
+PostgreSQL-only hardening migration tasarlandi ve preserved rollback dump kopyasi uzerinde disposable PostgreSQL 17 kabulunden gecti. Test once riskli ara durumu yeniden uretir: persistence migration sonrasi `anon=35`, `authenticated=35`, RLS `0/5`. Hardening sonrasi table/sequence privilege toplam `0`, RLS `5/5`, forced RLS `0`, policy `0`, default ACL future risk `0`, ikinci deploy no-op, drift zero ve post-hardening dump/restore `pass` durumundadir.
+
+Bu faz gercek staging'e baglanmaz ve migration'i gercek staging'e uygulamaz. Siradaki guvenli faz, ayri acik onayla gercek staging editorial privilege remediation uygulamasi ve post-migration read-only privilege kabuludur. Backfill, legacy reapproval ve production editorial migration halen blocked kalir.

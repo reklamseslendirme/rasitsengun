@@ -20,6 +20,8 @@ Uygulama varsayılan olarak `http://localhost:3000` adresinde çalışır. Produ
 - `npm run test:rag-quality`: Sentetik fixture corpus ile RAG retrieval kalite metriklerini ve regresyon kapılarını çalıştırır; gerçek DB, OpenAI veya network çağrısı yapmaz.
 - `npm run test:ai-rag`: Grounded AI akışı için provider çağırmadan hedefli güvenlik, kaynak ve CTA testlerini çalıştırır.
 - `npm run test:editorial-workflow`: Canonical editoryal status, transition, rol yeteneği, revision onayı, publication gate, risk/source ve sitemap sözleşmelerini DB/network kullanmadan doğrular.
+- `npm run test:editorial:security-hardening:contract`: PostgreSQL-only editorial hardening migration'inin kapsam, siralama, default ACL ve secret-siz statik sozlesmesini dogrular.
+- `npm run test:editorial:security-hardening:postgres`: Preserved rollback dump kopyasini disposable PostgreSQL 17 uzerinde restore eder; editorial privilege hardening migration, no-op, drift, runtime smoke ve post-hardening restore kabulunu gercek staging'e baglanmadan dogrular.
 - `npm run test:production-readiness`: Staging/production env sözleşmesini statik olarak doğrular; remote DB, SMTP, S3/R2, OpenAI veya Vercel bağlantısı yapmaz.
 - `npm run test:rate-limit`: Provider-neutral rate-limit memory provider, HMAC key, client IP ve policy katalog testlerini remote servis kullanmadan çalıştırır.
 - `npm run test:rate-limit:integration`: 429/header, provider outage fail mode, dry-run ve observability redaction davranışını doğrular.
@@ -152,6 +154,8 @@ Local geliştirme SQLite ile devam eder. Vercel staging/production ortamında Po
 SQLite migration geçmişi production veritabanına uygulanmaz. PostgreSQL için temiz başlangıç migration dosyası `prisma/postgresql/migrations/20260621100000_init/migration.sql` altındadır.
 
 Semantic retrieval icin PostgreSQL tarafinda `prisma/postgresql/migrations/20260714010000_pgvector_semantic_shadow_storage/migration.sql` dosyasi hazirlandi. Dort migration onayli Supabase staging PostgreSQL 17 ortaminda uygulanmis, ikinci deploy no-op ve drift sifir olarak dogrulanmistir; production veritabanina uygulanmamistir.
+
+Editorial persistence icin gercek staging migration applied durumdadir, ancak privilege analizinde `anon` ve `authenticated` rollerinde editorial tablo read/write privilege riski bulunmustur. PostgreSQL-only hardening migration disposable PostgreSQL 17 restore kopyasinda kabul edilmistir; gercek staging privilege remediation icin ayri acik onay gerekir.
 
 Local disposable smoke testi icin `docker-compose.pgvector-test.yml` ve `npm run test:pgvector` kullanilir. Bu test yalniz `127.0.0.1` uzerindeki project-scoped Docker container'a baglanir, production credential kullanmaz ve test sonunda container/network/volume temizler.
 

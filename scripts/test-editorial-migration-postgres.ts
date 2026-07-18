@@ -25,6 +25,10 @@ type LegacySnapshot = {
 };
 
 const migrationName = "20260717010000_add_editorial_workflow_persistence_foundation";
+const dependentMigrationNames = new Set([
+  migrationName,
+  "20260718010000_harden_editorial_privileges"
+]);
 const config = {
   composeFile: "docker-compose.pgvector-test.yml",
   composeProject: "rasit-editorial-postgres-acceptance",
@@ -290,7 +294,7 @@ function prepareLegacyMigrationWorkspace(tempRoot: string) {
   cpSync("prisma/postgresql/schema.prisma", path.join(prismaRoot, "schema.prisma"));
   const sourceRoot = "prisma/postgresql/migrations";
   for (const name of readdirSync(sourceRoot)) {
-    if (name === migrationName) continue;
+    if (dependentMigrationNames.has(name)) continue;
     const source = path.join(sourceRoot, name);
     const target = path.join(migrationsTarget, name);
     if (statSync(source).isDirectory()) cpSync(source, target, { recursive: true });

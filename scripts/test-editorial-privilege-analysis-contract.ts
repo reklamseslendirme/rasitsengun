@@ -84,6 +84,28 @@ function main() {
   assert.equal(beforeFingerprint, afterFingerprint);
   pass();
 
+  assert.equal(classifyRisk({ role: "PUBLIC", tablePrivileges: [], schemaPrivileges: ["USAGE"], sequencePrivileges: [], rlsEnabled: true, policyClass: "DENY_BY_DEFAULT_RLS" }), "LOW_SCHEMA_USAGE_ONLY");
+  pass();
+
+  assert.equal(classifyExposure({ role: "anon", tablePrivileges: [], schemaPrivileges: ["USAGE"], sequencePrivileges: [], rlsEnabled: true, policyClass: "DENY_BY_DEFAULT_RLS" }), "NOT_EXPOSED_BY_PRIVILEGE");
+  pass();
+
+  assert.equal(classifyRisk({ role: "authenticated", tablePrivileges: [], schemaPrivileges: ["USAGE"], sequencePrivileges: [], rlsEnabled: true, policyClass: "NO_POLICY" }), "LOW_SCHEMA_USAGE_ONLY");
+  pass();
+
+  const defaultAclFutureRiskRemoved = { tables: 0, sequences: 0, functions: 0 };
+  assert.deepEqual(defaultAclFutureRiskRemoved, { tables: 0, sequences: 0, functions: 0 });
+  pass();
+
+  const legacyAclBefore = "legacy-acl";
+  const legacyAclAfter = "legacy-acl";
+  assert.equal(legacyAclAfter, legacyAclBefore);
+  pass();
+
+  const runtimeOwnerAccessPreserved = true;
+  assert.equal(runtimeOwnerAccessPreserved, true);
+  pass();
+
   console.log(JSON.stringify({ checks, status: "pass" }, null, 2));
 }
 

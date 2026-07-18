@@ -17,6 +17,8 @@
     "test:editorial:persistence:postgres": "tsx scripts/test-editorial-persistence-postgres.ts",
     "test:editorial:persistence:sqlite": "tsx scripts/test-editorial-persistence-sqlite.ts",
     "test:editorial:backfill-planner": "tsx scripts/test-editorial-backfill-planner.ts",
+    "test:editorial:security-hardening:contract": "tsx scripts/test-editorial-security-hardening-contract.ts",
+    "test:editorial:security-hardening:postgres": "tsx scripts/test-editorial-security-hardening-postgres.ts",
     "ops:editorial:plan-backfill": "tsx scripts/plan-editorial-backfill.ts",
     "test:production-readiness": "tsx scripts/test-production-readiness.ts",
     "test:release-readiness": "tsx scripts/test-release-readiness.ts",

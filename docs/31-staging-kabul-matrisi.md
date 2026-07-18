@@ -198,3 +198,18 @@ Bu satırlar mevcut staging PostgreSQL genel kabulünü geri almaz; yalnız yeni
 | Default ACL future risk | `blocked` | anon/authenticated future table/sequence/function grants |
 | Metadata immutability | `pass` | ACL/RLS/default ACL/legacy fingerprints stable |
 | Security hardening migration | `blocked` | Ayri acik onay gerekir |
+
+## Faz 7A-1B-3C-2A Offline Editoryal Hardening Kapisi
+
+| Kontrol | Durum | Kanit |
+| --- | --- | --- |
+| Hardening migration contract | `pass` | Scope, no legacy tables, no Prisma schema change, default ACL checks |
+| Preserved rollback dump | `pass` | Gitignored source dump checksum/size unchanged |
+| Disposable PG17 risk reproduction | `pass` | Persistence-only state: `anon=35`, `authenticated=35`, RLS `0/5` |
+| Disposable PG17 hardening | `pass` | Table/sequence privileges `0`, RLS `5/5`, policy `0` |
+| Default ACL hardening | `pass` | Future table/sequence/function risk `0` |
+| Runtime owner access | `pass` | Editorial persistence smoke and transaction rollback passed |
+| Second deploy and drift | `pass` | No-op and drift zero |
+| Post-hardening dump/restore | `pass` | Restored copy preserves hardening and runtime smoke |
+| Real staging hardening deploy | `blocked` | This phase intentionally made `0` real staging connections |
+| Real staging backfill/reapproval | `blocked` | Separate approval required |
