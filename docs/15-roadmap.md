@@ -165,3 +165,11 @@ Sıradaki tek güvenli faz `7A-1B-2` persistence service ve read-only dry-run ba
 Transaction tabanli servisler, append-only revision olusturma, optimistic concurrency, hukuki approval persistence, schedule/publish event'leri ve publication gate entegrasyonu hazirlandi. `test:editorial:persistence`, SQLite/PostgreSQL disposable kabul ve backfill planner testleri eklendi.
 
 Schema/migration degismedi, gercek staging DB'ye baglanilmadi ve legacy icerikler backfill edilmedi. Siradaki guvenli faz `7A-1B-3`: gercek staging editoryal migration ve salt-okunur backfill preflight plani; bu faz acik kullanici onayi, backup/restore kaniti ve staging project guard gerektirir.
+
+## Faz 7A-1B-3A Gercek Staging Editorial Preflight
+
+`rasit-sengun-staging` Supabase PostgreSQL 17 hedefinde yalniz salt-okunur editorial preflight tamamlandi. Project fingerprint `d895b635c25f` eslesti, mevcut applied migration sayisi `4`, pending editorial migration henuz uygulanmamis, gercek staging editorial tablo sayisi `0` ve metadata pre/post degismezligi `pass` oldu.
+
+Public-schema custom dump checksum `248e361ad66ceb4c6937787b88bcaa9ecbeb696f75867d2a15ab8c0acfd3cd3f`, byte size `137362`. Dump yalniz disposable PostgreSQL 17 kopyasina restore edildi; pending editorial migration sadece bu kopyaya uygulandi, ikinci deploy no-op, drift zero ve read-only planner write-denial gecti. Planner `68` legacy public kaydi reapproval gerekli olarak saydi.
+
+Gercek staging migration ve backfill write halen `blocked` durumundadir. Siradaki guvenli faz, kullanicidan ayrica acik migration onayi ve migration oncesi taze dump gerektiren `7A-1B-3B` real staging editorial migration kararidir.

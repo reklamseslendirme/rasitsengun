@@ -79,6 +79,9 @@ Internet exposure, staging PostgreSQL ve staging private storage kabulü hazırd
 - [52 - Birleşik İçerik Yaşam Döngüsü](./52-birlesik-icerik-yasam-dongusu.md): canonical status, transition, rol, revision, publication, source/risk ve index sözleşmesi.
 - [53 - Avukat İçerik Onay Merkezi UX](./53-avukat-icerik-onay-merkezi-ux-sozlesmesi.md): avukat kuyruğu, detay, risk/source/revision görünümü ve teknik yönetici ayrımı.
 - [54 - İçerik Aileleri ve Model Eşleme](./54-icerik-aileleri-ve-mevcut-model-esleme-raporu.md): mevcut model denetimi, FK riskleri ve Faz 7A-1B migration önerisi.
+- [55 - Editoryal Persistence ve Migration Temeli](./55-editorial-persistence-ve-migration-temeli.md): additive editorial modelleri, typed target link ve disposable migration kabulü.
+- [56 - Editoryal Persistence Service ve Backfill Planner](./56-editorial-persistence-service-ve-backfill-planner.md): transaction servisleri, approval/publish persistence ve dry-run planner.
+- [57 - Gercek Staging Editorial Preflight ve Restore](./57-gercek-staging-editorial-preflight-ve-restore.md): read-only staging preflight, public-schema dump, disposable restore ve planner kabulü.
 
 Rate-limit altyapısı provider-neutral kalırken Upstash Redis adapter'ı, offline testleri ve onaylı gerçek staging kabulü tamamlandı. Staging rate-limit gate `pass`; local/test memory provider production için yeterli değildir ve production proxy/credential/quota/remote acceptance ayrı `blocked` kalır.
 
@@ -110,3 +113,7 @@ Mail foundation disposable Mailpit ile dogrulanmistir. Gercek staging SMTP, TLS,
 # Faz 7A-1B-2 Ek Belgesi
 
 - [56 - Editoryal Persistence Service ve Backfill Planner](./56-editorial-persistence-service-ve-backfill-planner.md): transaction servisleri, append-only revision, optimistic concurrency, approval/publish persistence, publication gate entegrasyonu ve salt-okunur backfill planner.
+
+# Faz 7A-1B-3A Ek Belgesi
+
+- [57 - Gercek Staging Editorial Preflight ve Restore](./57-gercek-staging-editorial-preflight-ve-restore.md): read-only staging preflight, public-schema dump, disposable PostgreSQL 17 restore, pending migration compatibility, drift zero ve read-only planner kabul sonucu.

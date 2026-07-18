@@ -118,3 +118,9 @@ BLOCKED:
 ## Sonraki Faz
 
 Faz 7A-1B-3, gerçek staging migration ve salt-okunur backfill preflight planı olmalıdır. Bu fazdan önce PostgreSQL 17 staging kimliği, güncel backup/restore kanıtı, exact project guard, read-only planner çalışma izni ve açık kullanıcı onayı gerekir. Bu faz production, Supabase write, Vercel deploy veya legacy serving değişikliği yapmaz.
+
+## Faz 7A-1B-3A Tamamlanma Notu
+
+Gercek staging preflight yalniz read-only calisti; persistence service veya planner gercek staging'de write yuzeyiyle calistirilmadi. Dump disposable PostgreSQL 17 kopyasina restore edildi, pending migration yalniz bu kopyaya uygulandi ve planner `editorial_planner_ro` read-only rol ile calisti.
+
+Planner write-denial kontrolleri INSERT, UPDATE, DELETE ve DDL icin `denied` oldu. Planner `68` kaydi `LEGACY_PUBLIC_REAPPROVAL_REQUIRED` saydi, editorial tablolar bos kaldi ve legacy fingerprint/audit/sitemap sayilari degismedi. Detayli kabul: `docs/57-gercek-staging-editorial-preflight-ve-restore.md`.

@@ -96,3 +96,9 @@ Legacy kayıtlar backfill edilmedi ve mevcut public davranış değişmedi. Disp
 ## Faz 7A-1B-2 Servis ve Planner Sonucu
 
 Target family eslesmesi servis katmaninda da fail-closed dogrulanir. `KnowledgeDocument.sourceType` petition, template, court decision, knowledge document ve internal note aileleri icin family uyumuna baglandi; internal note public visibility ile olusturulamaz. Dry-run planner CityServiceLanding, ServiceArea, Article, FAQ, GlossaryTerm ve KnowledgeDocument kayitlarini salt-okunur analiz eder; legacy public kayitlari otomatik approved saymaz ve `LEGACY_PUBLIC_REAPPROVAL_REQUIRED` olarak isaretler.
+
+## Faz 7A-1B-3A Gercek Staging Snapshot Sonucu
+
+Gercek staging snapshot'inda editable/public legacy aileleri salt-okunur sayildi: CityServiceLanding `3`, ServiceArea `52`, Article `3`, FAQ `4`, GlossaryTerm `6`, KnowledgeDocument `0`, ContentDraft `0`. Duplicate slug adayi ve orphan adayi `0` bulundu.
+
+Read-only planner yalniz disposable restore kopyasinda calisti ve toplam `68` legacy public kaydi `LEGACY_PUBLIC_REAPPROVAL_REQUIRED` saydi. Bu sonuc mevcut `isPublished`/`isActive` kayitlarin canonical approved kabul edilemeyecegini ve gercek backfill oncesi avukat reapproval politikasinin zorunlu oldugunu netlestirir.

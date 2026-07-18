@@ -171,3 +171,16 @@ Bu satırlar mevcut staging PostgreSQL genel kabulünü geri almaz; yalnız yeni
 | Dry-run backfill planner | `pass` | Write yuzeyi yok; gercek staging uzerinde calistirilmadi |
 | Gercek staging editoryal migration | `blocked` | Ayri onay ve backup/restore kaniti gerekir |
 | Gercek staging dry-run backfill | `blocked` | Faz 7A-1B-3 preflight konusu |
+
+## Faz 7A-1B-3A Editoryal Preflight Kapisi
+
+| Kontrol | Durum | Kanit |
+| --- | --- | --- |
+| Gercek staging read-only editorial preflight | `pass` | Fingerprint matched, PostgreSQL 17, metadata immutable |
+| Pending editorial migration kontrolu | `pass` | Applied `4`, pending migration present, staging editorial tables `0` |
+| Pre-migration public-schema dump | `pass` | SHA-256 `248e361ad66ceb4c6937787b88bcaa9ecbeb696f75867d2a15ab8c0acfd3cd3f`, bytes `137362` |
+| Disposable PostgreSQL 17 restore | `pass` | Legacy counts/fingerprint matched |
+| Pending migration on restored copy | `pass` | Migration rows `4 -> 5`, editorial tables `5`, second deploy no-op, drift zero |
+| Read-only planner | `pass` | INSERT/UPDATE/DELETE/DDL denied; `68` reapproval-required rows |
+| Gercek staging editorial migration | `blocked` | Bu fazda remote write yasak |
+| Gercek staging backfill write | `blocked` | Ayri migration/backfill onayi ve taze dump gerekir |

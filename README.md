@@ -395,3 +395,16 @@ Faz 7A-1B-2 adds transaction-based editorial persistence services, append-only r
 - `npm run ops:editorial:plan-backfill`
 
 No schema or migration changed. No real staging database was contacted, no legacy backfill was performed and public serving behavior remains unchanged. See [docs/56-editorial-persistence-service-ve-backfill-planner.md](./docs/56-editorial-persistence-service-ve-backfill-planner.md).
+
+# Real Staging Editorial Preflight
+
+Faz 7A-1B-3A added two guarded acceptance runners:
+
+- `npm run test:staging:editorial:preflight`
+- `npm run test:staging:editorial:restore`
+
+The preflight contacted only the approved `rasit-sengun-staging` Supabase PostgreSQL 17 target in read-only mode. Project fingerprint matched, applied migrations were `4`, the pending editorial migration was not applied, staging editorial table count was `0`, and pre/post metadata immutability passed.
+
+The public-schema custom dump checksum was `248e361ad66ceb4c6937787b88bcaa9ecbeb696f75867d2a15ab8c0acfd3cd3f` with byte size `137362`. It was restored only into disposable PostgreSQL 17; the pending editorial migration was applied only there, second deploy was no-op, drift was zero, and the read-only planner classified `68` legacy public records as `LEGACY_PUBLIC_REAPPROVAL_REQUIRED`.
+
+No real staging migration or backfill write was performed. Dump, temp state and disposable container cleanup completed. See [docs/57-gercek-staging-editorial-preflight-ve-restore.md](./docs/57-gercek-staging-editorial-preflight-ve-restore.md).

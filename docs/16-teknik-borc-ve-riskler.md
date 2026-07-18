@@ -182,3 +182,11 @@ Canonical workflow ve publication gate domain seviyesinde hazırdır; ancak Arti
 - Legacy public kayitlar avukat reapproval olmadan canonical approved kabul edilemez.
 - Approval duplicate retry servis katmaninda deterministik ele alinir; mutlak eszamanli duplicate engeli icin ileride additive unique/idempotency migration degerlendirilebilir.
 - Avukat onay merkezi UI/DB entegrasyonu ve legacy dual-read/backfill sonraki fazlardir.
+
+## Faz 7A-1B-3A Editoryal Preflight Risk Guncellemesi
+
+- Gercek staging salt-okunur preflight, public-schema dump ve disposable PostgreSQL 17 restore/migration/planner kabulu gecti.
+- Bu kanit real staging editorial migration izni vermez; migration ve backfill write icin ayri acik onay, taze dump, bakim penceresi ve rollback sorumlusu gerekir.
+- Staging snapshot'ta `68` legacy public kayit avukat reapproval gerektirir; sahte lawyer approval, system actor approval veya otomatik public approved uretilemez.
+- Supabase managed sistem semalari disposable restore kapsamina alinmadi; restore kaniti public uygulama semasi ve migration uyumlulugu icindir.
+- Production editorial migration, production backup/PITR ve avukat onay merkezi DB entegrasyonu halen blocked durumundadir.

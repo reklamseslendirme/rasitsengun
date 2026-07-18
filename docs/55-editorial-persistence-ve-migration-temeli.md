@@ -99,3 +99,9 @@ Faz 7A-1B-2; append-only revision, approval, publication gate ve target-link iş
 ## Faz 7A-1B-2 Tamamlanma Notu
 
 Transaction persistence service, append-only revision islemi, optimistic concurrency, approval persistence, schedule/publish event'leri, publication gate entegrasyonu ve salt-okunur backfill planner eklendi. Bu dosyadaki schema ve migration temeli degistirilmedi. Detayli servis sozlesmesi ve test sonuclari `docs/56-editorial-persistence-service-ve-backfill-planner.md` belgesindedir.
+
+## Faz 7A-1B-3A Gercek Staging Preflight Notu
+
+Bu migration gercek staging uzerinde halen uygulanmamistir. Faz 7A-1B-3A yalniz salt-okunur staging preflight ve disposable restore kabuludur: staging'de editorial tablo sayisi `0`, pending migration mevcut, pre/post metadata degismezligi `pass`.
+
+Public-schema dump disposable PostgreSQL 17 kopyasina restore edildi ve migration yalniz bu kopyaya uygulandi. Migration rows `4 -> 5`, editorial table count `5`, ikinci deploy no-op ve drift zero olarak dogrulandi. Gercek staging migration veya backfill write icin ayri acik onay ve migration oncesi taze dump gerekir.

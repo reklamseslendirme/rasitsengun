@@ -73,3 +73,9 @@ Editoryal domain contract, Prisma foundation, disposable SQLite/PostgreSQL migra
 ## Faz 7A-1B-2 Editoryal Service Gate
 
 Transaction persistence service, append-only revision, optimistic concurrency, approval persistence, schedule/publish event'leri, publication gate entegrasyonu ve dry-run backfill planner `pass` durumundadir. Gercek staging editoryal migration, gercek staging dry-run backfill, legacy content reapproval, avukat onay merkezi DB entegrasyonu ve production editorial migration `blocked` kalir.
+
+## Faz 7A-1B-3A Editoryal Preflight Gate
+
+Real staging editorial read-only preflight, pre-migration public-schema dump, disposable PostgreSQL 17 restore, restored-copy pending migration compatibility, second deploy no-op, drift zero and read-only backfill planner `pass` durumundadir.
+
+Gercek staging editorial migration, staging editorial tables, staging backfill write, legacy record linking, legacy public reapproval, avukat onay merkezi DB entegrasyonu ve production editorial migration `blocked` kalir. Bu gate migration izni degildir; sonraki faz icin acik migration/backfill onayi ve taze rollback dump gerekir.
