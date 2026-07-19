@@ -206,3 +206,10 @@ Canonical workflow ve publication gate domain seviyesinde hazırdır; ancak Arti
 - Hardening sonrasi `anon`/`authenticated` table privilege, sequence privilege ve default ACL future risk `0`; RLS `5/5`, policy `0` deny-by-default davranisi verir.
 - Gercek staging privilege remediation, ikinci deploy no-op, post-migration read-only analiz ve full regression acceptance ayri acik onay bekler.
 - Daha genis legacy server-only tablo ACL pattern'i bu fazda bilerek degistirilmedi; sonraki ayrik hardening fazi olarak degerlendirilmelidir.
+
+## Faz 7A-1B-3C-2B Editoryal Hardening Sonrasi Riskler
+
+- Exact hardening migration gercek staging'de applied durumdadir; editoryal tablolar icin `PUBLIC`, `anon` ve `authenticated` table/sequence privilege toplami `0`, RLS `5/5`, policy `0` ve postgrest risk `NOT_EXPOSED_BY_PRIVILEGE` olarak dogrulandi.
+- `96` adet out-of-scope default ACL grant'i tespit edildi. Bunlar current migration owner + public default privilege kapsami disinda, Supabase/platform owner veya farkli schema kaynakli metaveridir. Bu fazda manuel broad REVOKE/GRANT uygulanmadi.
+- Legacy server-only tablolar icin daha genis ACL standardizasyonu hala teknik borctur; mevcut faz yalniz editoryal persistence tablolarini kapatir.
+- Backfill, legacy reapproval, avukat onay merkezi DB entegrasyonu ve production editorial migration halen blocked kalir.

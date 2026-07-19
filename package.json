@@ -93,6 +93,7 @@
     "test:staging:editorial:restore": "tsx scripts/test-staging-editorial-restore-acceptance.ts",
     "test:staging:editorial:migration": "tsx scripts/test-staging-editorial-migration-rollout.ts",
     "test:staging:editorial:privileges": "tsx scripts/test-staging-editorial-privilege-analysis.ts",
+    "test:staging:editorial:security-hardening": "tsx scripts/test-staging-editorial-security-hardening-rollout.ts",
     "test:editorial:privilege-analysis": "tsx scripts/test-editorial-privilege-analysis-contract.ts",
     "test:staging:admin-provisioning": "tsx scripts/test-staging-admin-provisioning.ts",
     "ops:staging:provision-admins": "node scripts/staging-admin-provision.cjs",

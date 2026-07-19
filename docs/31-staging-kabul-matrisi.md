@@ -213,3 +213,20 @@ Bu satırlar mevcut staging PostgreSQL genel kabulünü geri almaz; yalnız yeni
 | Post-hardening dump/restore | `pass` | Restored copy preserves hardening and runtime smoke |
 | Real staging hardening deploy | `blocked` | This phase intentionally made `0` real staging connections |
 | Real staging backfill/reapproval | `blocked` | Separate approval required |
+
+## Faz 7A-1B-3C-2B Gercek Staging Editoryal Hardening Kapisi
+
+| Kontrol | Durum | Kanit |
+| --- | --- | --- |
+| Gercek staging hardening deploy | `pass` | Exact migration `20260718010000_harden_editorial_privileges` applied |
+| Migration state | `pass` | Applied `6`, failed `0`, pending `0` |
+| Editoryal table privileges | `pass` | `PUBLIC=0`, `anon=0`, `authenticated=0` |
+| Editoryal sequence privileges | `pass` | `PUBLIC=0`, `anon=0`, `authenticated=0` |
+| RLS deny-by-default | `pass` | RLS `5/5`, forced `0`, policy `0` |
+| Second deploy | `pass` | No-op |
+| Drift | `pass` | Zero |
+| Disposable replay | `pass` | Pre-hardening dump restore, risk reproduction, hardening replay and post-restore smoke |
+| Current-user public default ACL | `pass` | Future table/sequence/function risk `0` |
+| Out-of-scope default ACL | `warning` | `96` grants outside exact editorial migration scope |
+| Real staging backfill/reapproval | `blocked` | Separate approval required |
+| Production editorial migration | `blocked` | Separate production backup/PITR and rollout approval required |

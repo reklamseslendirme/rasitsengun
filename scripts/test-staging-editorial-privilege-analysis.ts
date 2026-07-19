@@ -12,6 +12,8 @@ const EXPECTED_DUMP_BYTES = 137362;
 const DUMP_PATH = "var/editorial-staging-migration-rollout/rollback.dump";
 const EDITORIAL_MIGRATION = "20260717010000_add_editorial_workflow_persistence_foundation";
 const EXPECTED_MIGRATION_SHA256 = "25f7a7e0ac32a0ea8f888baf56cacd790d7eb92866cf973eeb9321443ae3e799";
+const HARDENING_MIGRATION = "20260718010000_harden_editorial_privileges";
+const EXPECTED_HARDENING_SHA256 = "118c6c42aae3597ddeaed9b0dffb84c260fe34f5ee2696ad691b558faacfdb79";
 const EDITORIAL_TABLES = ["EditorialItem", "EditorialRevision", "EditorialApproval", "EditorialPublication", "EditorialTargetLink"] as const;
 const ROLES = ["PUBLIC", "anon", "authenticated"] as const;
 const TABLE_PRIVILEGES = ["SELECT", "INSERT", "UPDATE", "DELETE", "TRUNCATE", "REFERENCES", "TRIGGER"] as const;
@@ -109,6 +111,7 @@ type AnalysisReport = {
     tablePrivileges: Record<RoleName, Record<string, number>>;
     sequencePrivileges: Record<RoleName, Record<string, number>>;
     functionPrivileges: Record<RoleName, Record<string, number>>;
+    outOfScopeGrants: number;
     futureRisk: boolean;
     rootCause: "MIGRATION_SQL" | "DEFAULT_ACL" | "DATABASE_DEFAULT" | "INDETERMINATE";
   };
@@ -205,9 +208,11 @@ async function analyzeStaging(prisma: QueryClient, Prisma: PrismaSql): Promise<A
   const before = await readSnapshot(prisma, Prisma);
   const postgresMajor = await readPostgresMajor(prisma, Prisma);
   const migrationSha256 = migrationChecksum();
+  const hardeningSha256 = hardeningMigrationChecksum();
   assert.equal(postgresMajor, 17, "staging_postgres_major_mismatch");
   assert.equal(migrationSha256, EXPECTED_MIGRATION_SHA256, "editorial_migration_checksum_mismatch");
-  assert.equal(before.appliedMigrations, 5, "staging_applied_migration_count_mismatch");
+  assert.equal(hardeningSha256, EXPECTED_HARDENING_SHA256, "hardening_migration_checksum_mismatch");
+  assert.equal(before.appliedMigrations, 6, "staging_applied_migration_count_mismatch");
   assert.equal(before.failedMigrations, 0, "staging_failed_migration_detected");
   assert.equal(before.pendingMigrations, 0, "staging_pending_migrations_detected");
   assert.equal(before.editorialTables, EDITORIAL_TABLES.length, "staging_editorial_table_count_mismatch");
@@ -249,7 +254,7 @@ async function analyzeStaging(prisma: QueryClient, Prisma: PrismaSql): Promise<A
       analysisApproval: "present",
       writeApprovals: "absent"
     },
-    migration: { name: EDITORIAL_MIGRATION, sha256: migrationSha256, match: true },
+    migration: { name: `${EDITORIAL_MIGRATION}+${HARDENING_MIGRATION}`, sha256: hardeningSha256, match: true },
     tables,
     tablePrivilegeCounts,
     schemaPrivileges,
@@ -623,10 +628,18 @@ async function readOwners(prisma: QueryClient, Prisma: PrismaSql) {
 
 async function readDefaultAcl(prisma: QueryClient, Prisma: PrismaSql): Promise<AnalysisReport["defaultAcl"]> {
   const rows = await prisma.$queryRaw<Array<{ objtype: string; role_name: RoleName; privilege_type: string; grant_count: bigint }>>(Prisma.sql`
-    WITH exploded AS (
+    WITH current_owner(role_oid) AS (
+      SELECT current_user::regrole::oid
+    ),
+    exploded AS (
       SELECT d.defaclobjtype, acl.grantee, acl.privilege_type
       FROM pg_default_acl d
       CROSS JOIN aclexplode(d.defaclacl) acl
+      WHERE d.defaclrole = (SELECT role_oid FROM current_owner)
+        AND (
+          d.defaclnamespace = 'public'::regnamespace
+          OR (d.defaclnamespace = 0::oid AND d.defaclobjtype = 'f')
+        )
     ),
     target_roles(role_name, role_oid) AS (
       SELECT 'PUBLIC', 0::oid
@@ -642,6 +655,23 @@ async function readDefaultAcl(prisma: QueryClient, Prisma: PrismaSql): Promise<A
     GROUP BY e.defaclobjtype, r.role_name, e.privilege_type
     ORDER BY e.defaclobjtype, r.role_name, e.privilege_type
   `);
+  const residual = await prisma.$queryRaw<Array<{ count: bigint }>>(Prisma.sql`
+    WITH current_owner(role_oid) AS (
+      SELECT current_user::regrole::oid
+    )
+    SELECT COUNT(*) AS count
+    FROM pg_default_acl d
+    JOIN LATERAL aclexplode(d.defaclacl) acl ON true
+    JOIN pg_roles r ON r.oid = acl.grantee
+    WHERE r.rolname IN ('anon', 'authenticated')
+      AND NOT (
+        d.defaclrole = (SELECT role_oid FROM current_owner)
+        AND (
+          d.defaclnamespace = 'public'::regnamespace
+          OR (d.defaclnamespace = 0::oid AND d.defaclobjtype = 'f')
+        )
+      )
+  `);
   const tablePrivileges = emptyStringCountMatrix();
   const sequencePrivileges = emptyStringCountMatrix();
   const functionPrivileges = emptyStringCountMatrix();
@@ -654,6 +684,7 @@ async function readDefaultAcl(prisma: QueryClient, Prisma: PrismaSql): Promise<A
     tablePrivileges,
     sequencePrivileges,
     functionPrivileges,
+    outOfScopeGrants: Number(residual[0]?.count ?? 0),
     futureRisk,
     rootCause: futureRisk ? "DEFAULT_ACL" : "DATABASE_DEFAULT"
   };
@@ -851,6 +882,10 @@ function verifyRollbackDump() {
 
 function migrationChecksum() {
   return createHash("sha256").update(readFileSync(`prisma/postgresql/migrations/${EDITORIAL_MIGRATION}/migration.sql`)).digest("hex");
+}
+
+function hardeningMigrationChecksum() {
+  return createHash("sha256").update(readFileSync(`prisma/postgresql/migrations/${HARDENING_MIGRATION}/migration.sql`)).digest("hex");
 }
 
 function migrationSqlContainsGrant() {

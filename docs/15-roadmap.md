@@ -185,3 +185,9 @@ Editoryal tablolar bos kaldi, applied migration `5`, failed/pending `0`, RLS/pol
 PostgreSQL-only hardening migration tasarlandi ve preserved rollback dump kopyasi uzerinde disposable PostgreSQL 17 kabulunden gecti. Test once riskli ara durumu yeniden uretir: persistence migration sonrasi `anon=35`, `authenticated=35`, RLS `0/5`. Hardening sonrasi table/sequence privilege toplam `0`, RLS `5/5`, forced RLS `0`, policy `0`, default ACL future risk `0`, ikinci deploy no-op, drift zero ve post-hardening dump/restore `pass` durumundadir.
 
 Bu faz gercek staging'e baglanmaz ve migration'i gercek staging'e uygulamaz. Siradaki guvenli faz, ayri acik onayla gercek staging editorial privilege remediation uygulamasi ve post-migration read-only privilege kabuludur. Backfill, legacy reapproval ve production editorial migration halen blocked kalir.
+
+## Faz 7A-1B-3C-2B Gercek Staging Editorial Hardening
+
+Exact hardening migration `rasit-sengun-staging` Supabase PostgreSQL 17 hedefinde uygulandi. Post-migration kabulde applied migration `6`, failed/pending `0`, editoryal row `0`, table/sequence privilege toplam `0`, RLS `5/5`, policy `0`, ikinci deploy no-op ve drift zero dogrulandi.
+
+Pre-hardening dump yalniz disposable PostgreSQL 17 kopyasinda restore edildi; riskli ara durum yeniden uretildi ve hardening tekrar kabul edildi. Gercek staging uzerinde backfill, legacy target linking, approval/publication kaydi veya seed calistirilmadi. Kalan guvenli sonraki faz, real staging'de salt-okunur editorial backfill planner sonucu uzerinden legacy reapproval stratejisinin kararlastirilmasidir; production editorial migration halen ayri onay ve production backup/PITR ister.
