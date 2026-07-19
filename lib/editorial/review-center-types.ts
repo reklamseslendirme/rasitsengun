@@ -87,6 +87,7 @@ export type ReviewCenterGateView = {
 
 export type ReviewCenterListItem = {
   editorialItemId: string;
+  version: number;
   title: string;
   summary: string | null;
   contentFamily: PrismaEditorialContentFamily;

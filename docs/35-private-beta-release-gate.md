@@ -121,3 +121,9 @@ Legacy content, score, sitemap/index ve public serving degismedi; security basel
 Avukat Icerik Onay Merkezi read-only foundation `pass` durumundadir. Admin queue ve detay gorunumu canonical editorial item/revision/target kayitlarini okur; gercek staging kabulunde `68` item salt okunur goruldu, publication-ready `0`, legal reapproval required `68` ve writes `0` dogrulandi.
 
 Approval creation, rejection/request changes, publication creation, canonical public serving switch, AI revision generation ve production editorial rollout `blocked` kalir.
+
+## Faz 7A-1C-2A Revision Workflow Gate
+
+Insan revision ve duzeltme talebi foundation'i disposable PostgreSQL 17 kabulunde `pass` durumundadir. Append-only HUMAN revision, `IN_REVIEW -> CHANGES_REQUESTED -> IN_REVIEW`, optimistic concurrency, idempotency, CSRF/origin, server-side authorization, score pending davranisi, concurrency ve dump/restore dogrulandi.
+
+Gercek staging revision/changes-request mutation, lawyer approval, publication, AI revision generation, quality evaluator ve canonical public serving switch halen `blocked` kalir. Bu gate real staging write izni vermez.

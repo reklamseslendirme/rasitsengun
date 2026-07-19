@@ -218,6 +218,10 @@ Siradaki guvenli faz Avukat Icerik Onay Merkezi staging entegrasyonudur. Approva
 
 ## Faz 7A-1C-1 Avukat Icerik Onay Merkezi Read-Only Foundation
 
+Read-only queue ve detay temeli uzerine Faz 7A-1C-2A ile insan revision duzenleme ve duzeltme talebi foundation'i eklendi. Mutation feature gate varsayilan kapali, production/staging fail-closed ve kabul yalniz disposable PostgreSQL 17 kopyasinda yapildi. Changes request `IN_REVIEW -> CHANGES_REQUESTED`, HUMAN revision ise append-only revision `2` ve tekrar `IN_REVIEW` akisini dogrular; approval/publication `0`, legacy public serving ve sitemap/index degismez kalir.
+
+Siradaki guvenli faz gercek staging write degildir; once avukat operasyon kabulunden sonra ayrica acik onayla staging revision/changes-request rollout planidir. Approval UI, publication ve AI revision generation ayri faz olarak kalir.
+
 `/admin/icerik-onay-merkezi` route'u read-only queue ve detay merkezi olarak eklendi. Liste filtre/siralama/sayfalama, kalite bandi, kaynak durumu, legacy serving ve publication gate durumunu canonical editorial kayitlardan okur; detay sayfasi full revision content'i guvenli plain text olarak gosterir.
 
 Gercek staging kabulunde `68` item, `68` revision ve `68` target link salt okunur okundu; approval/publication `0`, publication-ready `0`, legal reapproval required `68`, pre/post metadata degismezligi ve write `0` dogrulandi. Approval creation, publication, AI revision generation ve production rollout ayri onay bekler.

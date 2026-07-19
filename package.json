@@ -21,6 +21,8 @@
     "test:editorial:backfill-executor:contract": "tsx scripts/test-editorial-backfill-executor-contract.ts",
     "test:editorial:backfill-executor:postgres": "tsx scripts/test-editorial-backfill-executor-postgres.ts",
     "test:editorial:review-center": "tsx scripts/test-editorial-review-center-contract.ts",
+    "test:editorial:revision-workflow": "tsx scripts/test-editorial-revision-workflow-contract.ts",
+    "test:editorial:revision-workflow:postgres": "tsx scripts/test-editorial-revision-workflow-postgres.ts",
     "test:editorial:security-hardening:contract": "tsx scripts/test-editorial-security-hardening-contract.ts",
     "test:editorial:security-hardening:postgres": "tsx scripts/test-editorial-security-hardening-postgres.ts",
     "ops:editorial:plan-backfill": "tsx scripts/plan-editorial-backfill.ts",

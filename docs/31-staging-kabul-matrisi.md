@@ -291,3 +291,17 @@ Bu satırlar mevcut staging PostgreSQL genel kabulünü geri almaz; yalnız yeni
 | Publication readiness | `pass` | Approval/publication `0`; publication-ready `0` |
 | Metadata immutability | `pass` | Pre/post snapshot unchanged, writes `0` |
 | Approval/publication mutation | `blocked` | Ayri acik onay ve mutation fazi gerekir |
+
+## Faz 7A-1C-2A Revision Workflow Foundation Kapisi
+
+| Kontrol | Durum | Kanit |
+| --- | --- | --- |
+| Contract test | `pass` | Feature gate, RBAC, CSRF/origin, idempotency ve no approval/publication |
+| Disposable PG17 baseline | `pass` | Backfill sonrasi `68/68/68/0/0` |
+| Duzeltme talebi | `pass` | `IN_REVIEW -> CHANGES_REQUESTED`, revision sayisi degismedi |
+| HUMAN revision | `pass` | Append-only revision `2`, skorlar pending/null |
+| Mutation sonrasi counts | `pass` | `68/69/68/0/0`, approval/publication `0` |
+| Concurrency | `pass` | Tek revision/tek transition, duplicate yok |
+| Dump/restore | `pass` | Mutation sonrasi restore ve RLS/privilege kontrolu gecti |
+| Real staging mutation | `blocked` | Feature gate production/staging/remote Supabase icin fail-closed |
+| Approval/publication | `blocked` | Ayrica avukat onay ve yayin fazi gerekir |

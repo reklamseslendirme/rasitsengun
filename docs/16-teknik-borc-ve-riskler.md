@@ -244,3 +244,11 @@ Canonical workflow ve publication gate domain seviyesinde hazırdır; ancak Arti
 - Staging queue'da `68` item'in tamami legal reapproval bekler. Publication-ready `0` oldugu icin canonical publish akisi bilerek kapali kalir.
 - Liste body content secmez; detay sayfasi admin-only plain text content gosterir. Browser E2E ve gercek avukat operasyon kabul testi ayrica gerekir.
 - Public serving hala legacy tablolardan gelir; canonical editorial publication bridge, sitemap/index switch ve production rollout ayri fazdir.
+
+## Faz 7A-1C-2A Revision Workflow Sonrasi Riskler
+
+- Insan revision ve duzeltme talebi foundation'i disposable PostgreSQL 17 uzerinde dogrulandi; gercek staging mutation halen kapali ve ayrica onay gerektirir.
+- Idempotency AuditLog metadata uzerinden hash/digest ile kuruldu. Schema degismeden guvenli kabul saglar; yuksek hacimli production concurrency icin ileride kalici idempotency constraint'i degerlendirilebilir.
+- Yeni HUMAN revision skorlarini null/pending birakir. Quality evaluator ve gercek olcum pipeline'i kurulmadan publication-ready kabul edilemez.
+- Approval, rejection, publication, canonical serving switch ve AI revision generation hala blocked kalir.
+- UI foundation mobil-first ve plain-text guvenli render saglar; tam browser E2E ve avukat operasyon denemesi sonraki rollout oncesi gerekir.

@@ -45,6 +45,7 @@ const reviewTargetSelect = {
 } as const satisfies Prisma.EditorialTargetLinkSelect;
 const reviewListSelect = {
   id: true,
+  version: true,
   contentFamily: true,
   workflowStatus: true,
   publicVisibilityAllowed: true,
@@ -69,6 +70,7 @@ const reviewListSelect = {
 } as const satisfies Prisma.EditorialItemSelect;
 const reviewDetailSelect = {
   id: true,
+  version: true,
   contentFamily: true,
   workflowStatus: true,
   publicVisibilityAllowed: true,
@@ -354,6 +356,7 @@ function toListItem(row: ListRow): ReviewCenterListItem {
   const gate = gateView(row, current);
   return {
     editorialItemId: row.id,
+    version: row.version,
     title: current?.title ?? "Revision bulunamadı",
     summary: current?.summary ?? null,
     contentFamily: row.contentFamily,

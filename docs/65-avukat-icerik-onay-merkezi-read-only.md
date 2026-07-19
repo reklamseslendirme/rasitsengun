@@ -46,6 +46,7 @@ Staging test output raw ID, title, slug, body, email, database URL, host veya pr
 
 ## Kalan Blokajlar
 
+- Insan revision ve duzeltme talebi foundation'i sonraki Faz 7A-1C-2A ile yalniz disposable PostgreSQL uzerinde dogrulandi; gercek staging mutation halen ayrica acik onay ister.
 - Avukat approval creation ayrica acik onay ve mutation fazi ister.
 - Publication creation ve legacy public serving switch ayrica acik onay ister.
 - AI revision generation ve kalite iyilestirme pipeline'i bu fazda yoktur.
@@ -55,5 +56,7 @@ Staging test output raw ID, title, slug, body, email, database URL, host veya pr
 
 - `npm run test:editorial:review-center`
 - `npm run test:staging:editorial:review-center`
+- `npm run test:editorial:revision-workflow`
+- `npm run test:editorial:revision-workflow:postgres`
 
 Staging komutu yalniz `EDITORIAL_STAGING_REVIEW_CENTER_READ_APPROVED=true` ile calisir ve forbidden write approval flag'leri aciksa fail-closed davranir.
