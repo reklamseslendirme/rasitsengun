@@ -117,7 +117,7 @@ function canSeeAdminItem(href: string, role?: Role | null) {
   if (["/admin/kullanicilar", "/admin/sistem-sagligi", "/admin/ai-ayarlari"].includes(href)) return canManageUsers(role);
   if (href === "/admin/ai-icerik") return canManageAiContent(role);
   if (href === "/admin/ai-gorusmeleri") return canManageUnassignedIntake(role);
-  if (href === "/admin/hukuk-bilgi-merkezi") return Boolean(role && ["SUPER_ADMIN", "ADMIN", "EDITOR", "LAWYER"].includes(role));
+  if (href === "/admin/hukuk-bilgi-merkezi" || href === "/admin/icerik-onay-merkezi") return Boolean(role && ["SUPER_ADMIN", "ADMIN", "EDITOR", "LAWYER"].includes(role));
   if (["/admin/programatik-seo", "/admin/hizmet-alanlari", "/admin/makaleler", "/admin/sss", "/admin/hukuk-sozlugu", "/admin/hesaplama-araclari", "/admin/ekip", "/admin/site-ayarlari", "/admin/seo", "/admin/kvkk", "/admin/bilgi-tabani", "/admin/loglar"].includes(href)) {
     return canManageContent(role);
   }

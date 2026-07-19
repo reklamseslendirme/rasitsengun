@@ -89,6 +89,6 @@ Temporary PGPASSFILE, Docker container ve post-backfill test dump cleanup tamaml
 
 Bu fazda gercek icerik uretilmedi, skorlar yapay bicimde degistirilmedi, OpenAI/R2/Upstash/SMTP/Vercel/DNS/production/SaaS kullanilmadi ve push/deploy yapilmadi.
 
-## Sonraki Faz
+## Sonraki Faz Durumu
 
-Siradaki guvenli faz Avukat Icerik Onay Merkezi staging entegrasyonudur. Approval creation, publication creation, legacy publication bridge removal, high-quality AI revision generation, ilk pilot sehir-hizmet icerikleri ve production editorial rollout ayrica acik onay gerektirir.
+Avukat Icerik Onay Merkezi read-only foundation sonraki fazda tamamlandi. Queue ve detay gorunumu staging uzerinde salt okunur kabulden gecti; approval creation, publication creation, legacy publication bridge removal, high-quality AI revision generation, ilk pilot sehir-hizmet icerikleri ve production editorial rollout halen ayrica acik onay gerektirir.

@@ -10,6 +10,7 @@ import {
   ClipboardList,
   FileText,
   Gavel,
+  ListChecks,
   MessageSquareText,
   PlusCircle,
   Sparkles,
@@ -18,6 +19,7 @@ import {
 import { requireAdminSession } from "@/lib/auth/admin-guard";
 import { canManageCases } from "@/lib/auth/roles";
 import { db } from "@/lib/db/prisma";
+import { canReadEditorialReviewCenter } from "@/lib/editorial/review-center-query-service";
 import { formatDate } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
@@ -147,7 +149,11 @@ async function getDashboardData(role: Awaited<ReturnType<typeof requireAdminSess
 
 export default async function AdminDashboardPage() {
   const session = await requireAdminSession("/admin");
-  const data = await getDashboardData(session.role, session.sub);
+  const canViewEditorialQueue = canReadEditorialReviewCenter(session.role);
+  const [data, editorialPending] = await Promise.all([
+    getDashboardData(session.role, session.sub),
+    canViewEditorialQueue ? db.editorialItem.count({ where: { workflowStatus: "IN_REVIEW" } }).catch(() => 0) : Promise.resolve(0)
+  ]);
   const todayWorkCount = data.todayAppointments.length + data.todayHearings.length + data.dueTodayTasks.length;
   const kpiCards: KpiCard[] = [
     {
@@ -197,6 +203,14 @@ export default async function AdminDashboardPage() {
       href: "/admin/belgeler",
       icon: FileText,
       tone: "bg-slate-100 text-slate-700 ring-slate-200"
+    },
+    {
+      title: "İçerik inceleme kuyruğu",
+      value: editorialPending,
+      description: "Avukat onayı bekleyen editoryal içerikler",
+      href: "/admin/icerik-onay-merkezi",
+      icon: ListChecks,
+      tone: "bg-amber-50 text-amber-800 ring-amber-100"
     }
   ];
   const quickActions: QuickAction[] = data.canViewOperations ? [

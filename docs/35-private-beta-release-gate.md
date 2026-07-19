@@ -115,3 +115,9 @@ Bu gate yalniz executor kodunun hazir oldugunu gosterir. Gercek staging backfill
 Real staging legacy editorial backfill `pass` durumundadir. `68` legacy public kayit canonical editorial item/revision/target link yapisina `IN_REVIEW` + `IMPORT` olarak tasindi ve guvenli audit event'leri olustu.
 
 Legacy content, score, sitemap/index ve public serving degismedi; security baseline korundu; full replay no-op ve post-backfill dump/restore gecti. Avukat review UI, approval creation, publication creation, AI revision generation, public serving switch ve production editorial rollout `blocked` kalir.
+
+## Faz 7A-1C-1 Avukat Icerik Onay Merkezi Gate
+
+Avukat Icerik Onay Merkezi read-only foundation `pass` durumundadir. Admin queue ve detay gorunumu canonical editorial item/revision/target kayitlarini okur; gercek staging kabulunde `68` item salt okunur goruldu, publication-ready `0`, legal reapproval required `68` ve writes `0` dogrulandi.
+
+Approval creation, rejection/request changes, publication creation, canonical public serving switch, AI revision generation ve production editorial rollout `blocked` kalir.

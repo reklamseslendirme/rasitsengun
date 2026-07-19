@@ -215,3 +215,9 @@ Kullanicinin acik onayiyla `rasit-sengun-staging` PostgreSQL 17 uzerinde taze ro
 Sonuc `68` EditorialItem, `68` EditorialRevision, `68` EditorialTargetLink ve `68` guvenli AuditLog event'tir. Tum item'lar `IN_REVIEW`, tum revision'lar `IMPORT` revision `1`; EditorialApproval ve EditorialPublication `0` kaldi. Legacy content, score, sitemap/index, public serving ve security baseline degismedi.
 
 Siradaki guvenli faz Avukat Icerik Onay Merkezi staging entegrasyonudur. Approval, publication, AI revision generation, pilot icerik uretimi ve production rollout ayri onay ister.
+
+## Faz 7A-1C-1 Avukat Icerik Onay Merkezi Read-Only Foundation
+
+`/admin/icerik-onay-merkezi` route'u read-only queue ve detay merkezi olarak eklendi. Liste filtre/siralama/sayfalama, kalite bandi, kaynak durumu, legacy serving ve publication gate durumunu canonical editorial kayitlardan okur; detay sayfasi full revision content'i guvenli plain text olarak gosterir.
+
+Gercek staging kabulunde `68` item, `68` revision ve `68` target link salt okunur okundu; approval/publication `0`, publication-ready `0`, legal reapproval required `68`, pre/post metadata degismezligi ve write `0` dogrulandi. Approval creation, publication, AI revision generation ve production rollout ayri onay bekler.

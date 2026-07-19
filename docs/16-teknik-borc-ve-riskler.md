@@ -237,3 +237,10 @@ Canonical workflow ve publication gate domain seviyesinde hazırdır; ancak Arti
 - Legacy public serving korunur; dual-read bridge kaldirma ve public route'u canonical publication'a baglama ayri fazdir.
 - Icerik kalite skorlari ve metinler degistirilmedi. Yuksek kalite AI revision taslaklari icin kaynakli pipeline, avukat incelemesi ve gercek kalite olcumu gerekir.
 - Production editorial rollout icin ayrica production backup/PITR, migration/backfill onayi ve restore kaniti gerekir.
+
+## Faz 7A-1C-1 Avukat Onay Merkezi Sonrasi Riskler
+
+- Read-only onay merkezi queue gorunurlugu saglar; approval, rejection, revision request veya publication mutation'i henuz yoktur.
+- Staging queue'da `68` item'in tamami legal reapproval bekler. Publication-ready `0` oldugu icin canonical publish akisi bilerek kapali kalir.
+- Liste body content secmez; detay sayfasi admin-only plain text content gosterir. Browser E2E ve gercek avukat operasyon kabul testi ayrica gerekir.
+- Public serving hala legacy tablolardan gelir; canonical editorial publication bridge, sitemap/index switch ve production rollout ayri fazdir.

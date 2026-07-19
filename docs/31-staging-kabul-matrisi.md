@@ -277,3 +277,17 @@ Bu satırlar mevcut staging PostgreSQL genel kabulünü geri almaz; yalnız yeni
 | Security baseline | `pass` | RLS/privilege/default ACL warning stable |
 | Post-backfill dump/restore | `pass` | SHA-256 `da13c9419b181bc88c76e78996cf2c3369f019844917d2327e5b4a2ff196973f`, bytes `396764` |
 | Approval/publication | `blocked` | Ayri avukat onayi ve publication fazi gerekir |
+
+## Faz 7A-1C-1 Avukat Icerik Onay Merkezi Read-Only Kapisi
+
+| Kontrol | Durum | Kanit |
+| --- | --- | --- |
+| Admin route | `pass` | `/admin/icerik-onay-merkezi` ve detay route eklendi |
+| RBAC | `pass` | `SUPER_ADMIN`, `ADMIN`, `LAWYER`, `EDITOR` read-only; `ASSISTANT` ve `CLIENT` reddedilir |
+| No mutation surface | `pass` | Action/API POST/PATCH/DELETE veya approval/publication write yok |
+| List query | `pass` | Body content secmez; filtre/siralama/sayfalama allowlist |
+| Detail query | `pass` | Current revision ve history read-only; content plain text render |
+| Real staging read | `pass` | `68` item, pagination duplicate `0`, family/status distribution matched |
+| Publication readiness | `pass` | Approval/publication `0`; publication-ready `0` |
+| Metadata immutability | `pass` | Pre/post snapshot unchanged, writes `0` |
+| Approval/publication mutation | `blocked` | Ayri acik onay ve mutation fazi gerekir |

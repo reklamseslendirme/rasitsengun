@@ -11,6 +11,7 @@ import {
   Gauge,
   Gavel,
   Home,
+  ListChecks,
   MessageSquareText,
   Scale,
   Search,
@@ -76,6 +77,7 @@ export const adminNavigationGroups: NavGroup[] = [
     title: "İçerik & SEO",
     items: [
       { title: "Hizmet Alanları", href: "/admin/hizmet-alanlari", icon: Scale },
+      { title: "İçerik Onay Merkezi", href: "/admin/icerik-onay-merkezi", icon: ListChecks },
       { title: "Makaleler", href: "/admin/makaleler", icon: BookOpenText },
       { title: "SSS", href: "/admin/sss", icon: BookOpenText },
       { title: "Hukuk Sözlüğü", href: "/admin/hukuk-sozlugu", icon: BookOpenText },
