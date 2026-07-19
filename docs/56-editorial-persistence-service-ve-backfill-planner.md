@@ -136,3 +136,9 @@ Gercek staging read-only manifest runner `68` public legacy adayi deterministik 
 Backfill executor persistence service'in approval/publish yuzeyini kullanmaz. Bunun nedeni legacy public kayitlari hukuki olarak onaylanmis saymamak ve yalniz reapproval queue icin canonical item/revision/target/audit iskeletini olusturmaktir.
 
 Executor manifestteki sanitized identity/state fingerprint alanlarini kullanir, legacy kaynaklari DB'den tekrar okuyarak stale-source kapisini uygular ve batch basina tek transaction yazar. Disposable PostgreSQL 17 kabulunde `68` create, tam replay'de `68` already-applied, partial resume'de `20 + 48`, audit rollback ve concurrency duplicate engeli dogrulandi. Gercek staging write hala ayrica onay bekler.
+
+## Faz 7A-1B-4B-2 Rollout Notu
+
+Gercek staging rollout ayni executor uzerinden hedef modu ve ayri staging onay kapisiyla calistirildi. Taze dump disposable PostgreSQL 17 kopyasinda exact kabulden gectikten sonra staging'de 7 batch uygulandi.
+
+Persistence service approval/publish yuzeyi bu fazda yine kullanilmadi. Backfill yalniz reapproval queue icin `IN_REVIEW` item, revision `1` / `IMPORT`, typed target link ve audit olusturdu. Approval/publication ve legacy update sonraki ayrik fazlara birakildi.

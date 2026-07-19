@@ -10,6 +10,7 @@ import type { EditorialTargetIdentity } from "@/lib/editorial/persistence-types"
 import type { EditorialWorkflowStatus } from "@/lib/editorial/workflow-contract";
 
 export type EditorialBackfillExecutorMode = "PLAN" | "APPLY";
+export type EditorialBackfillExecutorTarget = "DISPOSABLE" | "STAGING";
 export type EditorialBackfillEntryOutcome = "CREATED" | "ALREADY_APPLIED";
 
 export type EditorialBackfillResolvedSource = EditorialBackfillSourceRow & {
@@ -36,6 +37,7 @@ export type EditorialBackfillExecutorInput = {
   expectedManifestChecksum: string;
   expectedSourceSnapshotFingerprint: string;
   mode: EditorialBackfillExecutorMode;
+  target?: EditorialBackfillExecutorTarget;
   batchNumbers?: readonly number[];
   failAfterCreatesInBatch?: number;
   failAuditForBatch?: number;

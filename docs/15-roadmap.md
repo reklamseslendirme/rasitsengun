@@ -207,3 +207,11 @@ Deterministik legacy backfill executor offline/disposable PostgreSQL 17 kopyasin
 Disposable sonuc `68` item, `68` revision, `68` target link, `68` audit event, `0` approval ve `0` publication olarak dogrulandi. Full replay no-op, partial resume, audit rollback, injected rollback, concurrency duplicate engeli ve post-backfill dump/restore gecti.
 
 Bu faz gercek staging write yapmadi. Siradaki guvenli faz, gercek staging backfill degil; once avukat reapproval merkezi/operasyon karari, taze rollback dump ve kullanicidan ayrica acik staging write onayi gerektirir.
+
+## Faz 7A-1B-4B-2 Gercek Staging Backfill Rollout
+
+Kullanicinin acik onayiyla `rasit-sengun-staging` PostgreSQL 17 uzerinde taze rollback dump alindi, dump disposable PostgreSQL 17'de restore edilip exact executor tekrar kabulden gecirildi ve 7 batch backfill gercek staging'de tamamlandi.
+
+Sonuc `68` EditorialItem, `68` EditorialRevision, `68` EditorialTargetLink ve `68` guvenli AuditLog event'tir. Tum item'lar `IN_REVIEW`, tum revision'lar `IMPORT` revision `1`; EditorialApproval ve EditorialPublication `0` kaldi. Legacy content, score, sitemap/index, public serving ve security baseline degismedi.
+
+Siradaki guvenli faz Avukat Icerik Onay Merkezi staging entegrasyonudur. Approval, publication, AI revision generation, pilot icerik uretimi ve production rollout ayri onay ister.

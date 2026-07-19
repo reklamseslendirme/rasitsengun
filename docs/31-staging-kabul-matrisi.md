@@ -262,3 +262,18 @@ Bu satırlar mevcut staging PostgreSQL genel kabulünü geri almaz; yalnız yeni
 | Concurrency | `pass` | Duplicate item yok, final counts exact |
 | Post-backfill dump/restore | `pass` | Restored copy replay no-op |
 | Real staging backfill write | `blocked` | Ayrica acik write onayi ve taze rollback dump gerekir |
+
+## Faz 7A-1B-4B-2 Gercek Staging Backfill Kapisi
+
+| Kontrol | Durum | Kanit |
+| --- | --- | --- |
+| Target identity | `pass` | Staging fingerprint matched, PostgreSQL `17` |
+| Fresh rollback dump | `pass` | SHA-256 `6f31a0eeae1c708f5fab84f27c688f54a1b353f6f13744827b07a97a28ce0133`, bytes `376934` |
+| Disposable restore/executor | `pass` | Fresh dump restore, exact manifest apply and replay |
+| Real staging batch rollout | `pass` | 7 batch, `68` created, `0` blocked |
+| Final editorial counts | `pass` | Item/revision/target `68`, approval/publication `0` |
+| Replay | `pass` | `created=0`, `alreadyApplied=68` |
+| Legacy immutability | `pass` | Row/content/score/sitemap/public serving baseline stable |
+| Security baseline | `pass` | RLS/privilege/default ACL warning stable |
+| Post-backfill dump/restore | `pass` | SHA-256 `da13c9419b181bc88c76e78996cf2c3369f019844917d2327e5b4a2ff196973f`, bytes `396764` |
+| Approval/publication | `blocked` | Ayri avukat onayi ve publication fazi gerekir |

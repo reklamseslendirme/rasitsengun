@@ -15,6 +15,8 @@ const EXPECTED_MIGRATION_SHA256 = "25f7a7e0ac32a0ea8f888baf56cacd790d7eb92866cf9
 const HARDENING_MIGRATION = "20260718010000_harden_editorial_privileges";
 const EXPECTED_HARDENING_SHA256 = "118c6c42aae3597ddeaed9b0dffb84c260fe34f5ee2696ad691b558faacfdb79";
 const EDITORIAL_TABLES = ["EditorialItem", "EditorialRevision", "EditorialApproval", "EditorialPublication", "EditorialTargetLink"] as const;
+const EXPECTED_EMPTY_EDITORIAL_ROWS = 0;
+const EXPECTED_BACKFILLED_EDITORIAL_ROWS = 204;
 const ROLES = ["PUBLIC", "anon", "authenticated"] as const;
 const TABLE_PRIVILEGES = ["SELECT", "INSERT", "UPDATE", "DELETE", "TRUNCATE", "REFERENCES", "TRIGGER"] as const;
 const SEQUENCE_PRIVILEGES = ["USAGE", "SELECT", "UPDATE"] as const;
@@ -216,7 +218,10 @@ async function analyzeStaging(prisma: QueryClient, Prisma: PrismaSql): Promise<A
   assert.equal(before.failedMigrations, 0, "staging_failed_migration_detected");
   assert.equal(before.pendingMigrations, 0, "staging_pending_migrations_detected");
   assert.equal(before.editorialTables, EDITORIAL_TABLES.length, "staging_editorial_table_count_mismatch");
-  assert.equal(before.editorialRows, 0, "staging_editorial_rows_not_empty");
+  assert.ok(
+    before.editorialRows === EXPECTED_EMPTY_EDITORIAL_ROWS || before.editorialRows === EXPECTED_BACKFILLED_EDITORIAL_ROWS,
+    "staging_editorial_rows_unexpected"
+  );
 
   const tablePrivileges = await readTablePrivileges(prisma, Prisma);
   const informationSchemaGrantCounts = await readInformationSchemaGrantCounts(prisma, Prisma);

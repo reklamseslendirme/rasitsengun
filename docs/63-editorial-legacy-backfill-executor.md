@@ -81,3 +81,9 @@ PostgreSQL testi `pgvector/pgvector:pg17` disposable container kullanir, gercek 
 Gercek staging backfill write, gercek staging EditorialItem/revision/target/audit olusturma, avukat reapproval merkezi DB entegrasyonu, approval/publication creation, legacy dual-read bridge ve production editorial migration ayrica acik onay ister.
 
 Gercek rollout oncesinde taze rollback dump alinmali, checksum dogrulanmali ve kullanici tarafindan staging write icin ayrica acik onay verilmelidir.
+
+## Faz 7A-1B-4B-2 Staging Rollout Sonucu
+
+Ayrica acik kullanici onayiyla executor staging hedef modunda gercek `rasit-sengun-staging` veritabaninda calistirildi. Disposable-only davranis korunur; staging modu local DB URL'lerini reddeder ve yalniz `EDITORIAL_STAGING_BACKFILL_APPROVED=true` ile calisir.
+
+Gercek staging sonucu `68` created, replay sonucu `68` already-applied oldu. Approval/publication `0`, legacy content/score/sitemap/public serving ve security baseline degismezligi `pass` durumundadir. Detayli rollout raporu `docs/64-gercek-staging-editorial-legacy-backfill-rollout.md` dosyasindadir.

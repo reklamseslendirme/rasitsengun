@@ -51,11 +51,27 @@ const WRITE_APPROVAL_FLAGS = [
   "EDITORIAL_STAGING_LEGACY_LINK_APPROVED",
   "EDITORIAL_STAGING_APPROVAL_CREATION_APPROVED",
   "EDITORIAL_STAGING_PUBLICATION_APPROVED",
+  "EDITORIAL_STAGING_LEGACY_CONTENT_UPDATE_APPROVED",
+  "EDITORIAL_STAGING_AI_GENERATION_APPROVED",
+  "EDITORIAL_STAGING_MIGRATION_APPROVED",
+  "EDITORIAL_STAGING_SECURITY_HARDENING_APPROVED",
+  "EDITORIAL_PRODUCTION_BACKFILL_APPROVED",
+  "EDITORIAL_PRODUCTION_MIGRATION_APPROVED"
+] as const;
+const STAGING_FORBIDDEN_APPROVAL_FLAGS = [
+  "EDITORIAL_STAGING_LEGACY_LINK_APPROVED",
+  "EDITORIAL_STAGING_APPROVAL_CREATION_APPROVED",
+  "EDITORIAL_STAGING_PUBLICATION_APPROVED",
+  "EDITORIAL_STAGING_LEGACY_CONTENT_UPDATE_APPROVED",
+  "EDITORIAL_STAGING_AI_GENERATION_APPROVED",
+  "EDITORIAL_STAGING_MIGRATION_APPROVED",
+  "EDITORIAL_STAGING_SECURITY_HARDENING_APPROVED",
+  "EDITORIAL_PRODUCTION_BACKFILL_APPROVED",
   "EDITORIAL_PRODUCTION_MIGRATION_APPROVED"
 ] as const;
 
 export async function executeEditorialBackfill(client: Client, input: EditorialBackfillExecutorInput): Promise<EditorialBackfillExecutorResult> {
-  assertDisposableExecutorEnvironment();
+  assertExecutorEnvironment(input.target ?? "DISPOSABLE");
   assertManifestContract(input.manifest, input.expectedManifestChecksum, input.expectedSourceSnapshotFingerprint);
   const legacyBefore = await readLegacySnapshot(client);
   const inventory = await readEditorialBackfillSourceInventory(client, input.manifest);
@@ -255,10 +271,10 @@ async function applyBatch(client: Client, input: EditorialBackfillExecutorInput,
         }
         await assertNoApprovalOrPublication(tx, created.itemId);
       }
-    }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
+    }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable, maxWait: 10_000, timeout: 60_000 });
   } catch (error) {
     if (isEditorialBackfillExecutorError(error)) throw error;
-    throw backfillExecutorError("BATCH_TRANSACTION_FAILED", "Backfill batch transaction failed.", { cause: error, retryable: true });
+    throw backfillExecutorError("BATCH_TRANSACTION_FAILED", "Backfill batch transaction failed.", { cause: error, retryable: true, details: safeErrorDetails(error) });
   }
   const counts = await readEditorialCounts(client);
   return {
@@ -739,6 +755,19 @@ function joinMaterial(...parts: Array<string | number | boolean | null | undefin
   return parts.map((part) => part ?? "").join("|");
 }
 
+function safeErrorDetails(error: unknown): Record<string, string | number | boolean | null> {
+  if (!isRecord(error)) return {};
+  const result: Record<string, string | number | boolean | null> = {};
+  if (typeof error.name === "string") result.name = error.name;
+  if (typeof error.code === "string") result.code = error.code;
+  if (typeof error.clientVersion === "string") result.clientVersion = error.clientVersion;
+  return result;
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null;
+}
+
 function postgresTimestampText(value: Date | null | undefined) {
   if (!value) return "";
   const iso = value.toISOString();
@@ -767,6 +796,14 @@ function assertLegacyStable(before: EditorialBackfillLegacySnapshot, after: Edit
   }
 }
 
+function assertExecutorEnvironment(target: EditorialBackfillExecutorInput["target"]) {
+  if (target === "STAGING") {
+    assertStagingExecutorEnvironment();
+    return;
+  }
+  assertDisposableExecutorEnvironment();
+}
+
 function assertDisposableExecutorEnvironment() {
   if (process.env.EDITORIAL_DISPOSABLE_BACKFILL_EXECUTOR_APPROVED !== "true") {
     throw backfillExecutorError("ENVIRONMENT_NOT_DISPOSABLE", "Disposable backfill executor approval is required.");
@@ -783,6 +820,26 @@ function assertDisposableExecutorEnvironment() {
     }
     if (["3010", "3011"].includes(parsed.port)) {
       throw backfillExecutorError("ENVIRONMENT_NOT_DISPOSABLE", "Executor must not use protected presentation ports.");
+    }
+  }
+}
+
+function assertStagingExecutorEnvironment() {
+  if (process.env.EDITORIAL_STAGING_BACKFILL_APPROVED !== "true") {
+    throw backfillExecutorError("WRITE_APPROVAL_FORBIDDEN", "Staging backfill executor approval is required.");
+  }
+  for (const flag of STAGING_FORBIDDEN_APPROVAL_FLAGS) {
+    if (process.env[flag] === "true") throw backfillExecutorError("WRITE_APPROVAL_FORBIDDEN", "Forbidden approval flag is present.");
+  }
+  if (process.env.APP_ENV !== "staging") {
+    throw backfillExecutorError("ENVIRONMENT_NOT_DISPOSABLE", "Staging backfill executor requires APP_ENV=staging.");
+  }
+  for (const key of ["DATABASE_URL", "DIRECT_URL"] as const) {
+    const value = process.env[key];
+    if (!value || !/^postgres(?:ql)?:\/\//i.test(value)) continue;
+    const parsed = new URL(value);
+    if (["127.0.0.1", "localhost"].includes(parsed.hostname)) {
+      throw backfillExecutorError("ENVIRONMENT_NOT_DISPOSABLE", "Staging backfill executor rejects local database URLs.");
     }
   }
 }

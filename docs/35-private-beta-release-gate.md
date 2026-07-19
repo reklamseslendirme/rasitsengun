@@ -109,3 +109,9 @@ Bu gate backfill write izni vermez. EditorialItem, revision, target link, approv
 Deterministic backfill executor offline/disposable PostgreSQL 17 ortaminda `pass` durumundadir. Kabul; source snapshot validation, 7 batch transaction, rollback, full replay no-op, partial resume, concurrency duplicate engeli ve post-backfill dump/restore sonucunu kapsar.
 
 Bu gate yalniz executor kodunun hazir oldugunu gosterir. Gercek staging backfill write, real staging EditorialItem/revision/target/audit creation, legacy reapproval, approval/publication creation, dual-read bridge, public serving switch ve production editorial migration `blocked` kalir.
+
+## Faz 7A-1B-4B-2 Real Staging Backfill Gate
+
+Real staging legacy editorial backfill `pass` durumundadir. `68` legacy public kayit canonical editorial item/revision/target link yapisina `IN_REVIEW` + `IMPORT` olarak tasindi ve guvenli audit event'leri olustu.
+
+Legacy content, score, sitemap/index ve public serving degismedi; security baseline korundu; full replay no-op ve post-backfill dump/restore gecti. Avukat review UI, approval creation, publication creation, AI revision generation, public serving switch ve production editorial rollout `blocked` kalir.

@@ -171,3 +171,9 @@ Kabul sonucu:
 | Post-backfill dump/restore | `pass` |
 
 Bu sonuc gercek staging write yapildigi anlamina gelmez. Real staging backfill icin taze rollback dump ve ayrica acik write onayi gerekir.
+
+## Faz 7A-1B-4B-2 Manifest Kullanimi
+
+Bu manifest gercek staging rollout'ta exact checksum ve source snapshot kapisi olarak kullanildi. Entry count `68`, batch count `7` ve all-entry state fingerprint dogrulamalari gecmeden staging write baslamadi.
+
+Rollout sonucu manifest replay'i no-op verdi: `created=0`, `alreadyApplied=68`. Manifest hala raw ID, title, slug, URL, body, e-posta veya credential tasimaz.

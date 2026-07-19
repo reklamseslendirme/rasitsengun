@@ -229,3 +229,11 @@ Canonical workflow ve publication gate domain seviyesinde hazırdır; ancak Arti
 - Gercek staging write icin taze rollback dump, source snapshot tekrar dogrulamasi, bakim penceresi, rollback owner ve ayrica acik kullanici onayi gerekir.
 - Public serving hala legacy tablolardan gelir. Dual-read bridge, avukat onay merkezi DB entegrasyonu ve canonical publication entegrasyonu ayri faz olarak kalir.
 - Concurrency testi duplicate item olusturmadigini kanitlar; yine de gercek staging rollout tek kontrollu operator ve kilitli operasyon penceresiyle yapilmalidir.
+
+## Faz 7A-1B-4B-2 Backfill Rollout Sonrasi Riskler
+
+- Gercek staging backfill tamamlandi; bu canonical approval veya publication anlamina gelmez. `68` item yalniz `IN_REVIEW` reapproval queue temelidir.
+- Approval/publication `0` kaldi. Avukat onay merkezi UI/DB entegrasyonu olmadan canonical published serving'e gecilmemelidir.
+- Legacy public serving korunur; dual-read bridge kaldirma ve public route'u canonical publication'a baglama ayri fazdir.
+- Icerik kalite skorlari ve metinler degistirilmedi. Yuksek kalite AI revision taslaklari icin kaynakli pipeline, avukat incelemesi ve gercek kalite olcumu gerekir.
+- Production editorial rollout icin ayrica production backup/PITR, migration/backfill onayi ve restore kaniti gerekir.

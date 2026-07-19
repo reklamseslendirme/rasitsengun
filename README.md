@@ -162,6 +162,8 @@ Editorial persistence ve PostgreSQL-only hardening migration gercek staging'de a
 
 Deterministik legacy backfill executor yalniz offline/disposable PostgreSQL 17 kopyasinda kabul edildi. `68` item, `68` revision, `68` target link ve `68` guvenli audit event olustu; approval/publication `0` kaldi ve legacy public serving degismedi. Gercek staging backfill write halen ayri acik onay ve taze rollback dump gerektirir. Detay: [docs/63-editorial-legacy-backfill-executor.md](./docs/63-editorial-legacy-backfill-executor.md).
 
+Gercek staging legacy editorial backfill rollout tamamlandi. `68` legacy public kayit `IN_REVIEW` durumunda revision `1` / `IMPORT` olarak canonical item-revision-target queue'ya tasindi; approval/publication `0`, legacy content/score/sitemap/public serving degismezligi ve post-backfill dump/restore `pass` olarak dogrulandi. Detay: [docs/64-gercek-staging-editorial-legacy-backfill-rollout.md](./docs/64-gercek-staging-editorial-legacy-backfill-rollout.md).
+
 Local disposable smoke testi icin `docker-compose.pgvector-test.yml` ve `npm run test:pgvector` kullanilir. Bu test yalniz `127.0.0.1` uzerindeki project-scoped Docker container'a baglanir, production credential kullanmaz ve test sonunda container/network/volume temizler.
 
 ### Supabase PostgreSQL
