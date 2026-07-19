@@ -118,3 +118,9 @@ BLOCKED:
 - Production editorial migration
 - Broader server-only table ACL standardization
 - Production database/PITR
+
+## Sonraki Read-only Manifest Kaniti
+
+Faz 7A-1B-4A, bu hardening baseline'i uzerinde yalniz salt-okunur backfill manifest analizi calistirdi. Applied migration `6`, editorial row `0`, table/sequence privilege `0`, RLS `5/5`, policy `0` ve `96` out-of-scope default ACL warning degismedi.
+
+Backfill write, target link, approval, publication ve legacy status degisikligi yapilmadi. `68` public legacy aday icin deterministic manifest uretildi ve mevcut hardening kaniti pre/post metadata immutability ile korundu.

@@ -1,0 +1,103 @@
+{
+  "manifestVersion": "editorial-backfill-manifest-v1",
+  "generatedAt": "2026-07-19T00:00:00.000Z",
+  "environment": "staging",
+  "projectFingerprint": "synthetic-fingerprint",
+  "postgresMajor": 17,
+  "appliedMigrationCount": 6,
+  "sourceSnapshotFingerprint": "synthetic-source-snapshot-sha256",
+  "manifestChecksum": "synthetic-manifest-checksum-sha256",
+  "totalLegacyCandidates": 1,
+  "totalPublicCandidates": 1,
+  "totalManifestEntries": 1,
+  "batchSize": 10,
+  "batchCount": 1,
+  "plannerVersion": "editorial-backfill-planner-v1",
+  "editorialTablesExpectedEmpty": true,
+  "writeOperationsPerformed": 0,
+  "summary": {
+    "bySourceModel": {
+      "CityServiceLanding": 1,
+      "ServiceArea": 0,
+      "Article": 0,
+      "FAQ": 0,
+      "GlossaryTerm": 0,
+      "KnowledgeDocument": 0
+    },
+    "publicBySourceModel": {
+      "CityServiceLanding": 1,
+      "ServiceArea": 0,
+      "Article": 0,
+      "FAQ": 0,
+      "GlossaryTerm": 0,
+      "KnowledgeDocument": 0
+    },
+    "planActions": {
+      "CREATE_ITEM_AND_REVISION": 1,
+      "SKIP_ALREADY_LINKED": 0,
+      "BLOCK_DUPLICATE_TARGET": 0,
+      "BLOCK_ORPHAN": 0,
+      "BLOCK_FAMILY_MISMATCH": 0,
+      "BLOCK_MISSING_REQUIRED_SOURCE": 0,
+      "MANUAL_REVIEW_REQUIRED": 0,
+      "ARCHIVED_NO_PUBLICATION": 0,
+      "PRIVATE_INTERNAL_NOTE": 0
+    },
+    "reviewDispositions": {
+      "LEGACY_PUBLIC_REAPPROVAL_REQUIRED": 1,
+      "STANDARD_REVIEW_REQUIRED": 0,
+      "PRIVATE_REVIEW_REQUIRED": 0,
+      "NO_REVIEW_ARCHIVED": 0,
+      "BLOCKED": 0
+    },
+    "initialWorkflowStatuses": {
+      "IN_REVIEW": 1
+    },
+    "contentFamilies": {
+      "PROGRAMMATIC_LANDING": 1
+    },
+    "safeCreateCandidates": 1,
+    "reapprovalRequired": 1,
+    "manualReview": 0,
+    "duplicateBlockers": 0,
+    "orphanBlockers": 0,
+    "familyMismatchBlockers": 0,
+    "missingSourceBlockers": 0,
+    "privateInternalNotes": 0,
+    "approvalRecordsProposed": 0,
+    "publicationRecordsProposed": 0
+  },
+  "entries": [
+    {
+      "sourceModel": "CityServiceLanding",
+      "sourceIdentityFingerprint": "synthetic-identity-sha256",
+      "sourceStateFingerprint": "synthetic-state-sha256",
+      "proposedContentFamily": "PROGRAMMATIC_LANDING",
+      "targetKind": "cityServiceLandingId",
+      "planAction": "CREATE_ITEM_AND_REVISION",
+      "reviewDisposition": "LEGACY_PUBLIC_REAPPROVAL_REQUIRED",
+      "proposedInitialWorkflowStatus": "IN_REVIEW",
+      "proposedRevisionSourceType": "IMPORT",
+      "publicVisibilityAllowed": true,
+      "legacyServingMode": "PRESERVE_LEGACY_PUBLIC_UNTIL_REAPPROVED",
+      "legalReapprovalRequired": true,
+      "sourceRequirementsSatisfied": true,
+      "contentScorePresent": true,
+      "uniquenessScorePresent": true,
+      "contentScore": 80,
+      "uniquenessScore": 70,
+      "duplicateTargetDetected": false,
+      "orphanDetected": false,
+      "familyMismatchDetected": false,
+      "authorPresent": false,
+      "proposedActorResolution": "SYSTEM_IMPORT_WITHOUT_LEGAL_APPROVAL",
+      "blockers": [],
+      "warnings": [
+        "AUTHOR_SELECTION_REQUIRED",
+        "LEGAL_REAPPROVAL_REQUIRED"
+      ],
+      "batchNumber": 1,
+      "stableSequenceNumber": 1
+    }
+  ]
+}

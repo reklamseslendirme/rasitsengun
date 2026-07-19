@@ -424,3 +424,16 @@ Faz 7A-1B-3C-1 added a read-only staging privilege analyzer:
 The approved staging target is now at 5 applied migrations with 5 empty editorial tables. The blocked rollout was traced to `anon` and `authenticated` table privileges on all 5 editorial tables, not to effective `PUBLIC` pseudo-role table grants. RLS and policies are absent, sequence privileges are zero, schema CREATE is false, and default ACLs create future grant risk for `anon`/`authenticated`.
 
 No REVOKE/GRANT/RLS/migration/backfill write was performed. Editorial security hardening remains blocked until a separate explicit staging security migration approval is given. See [docs/59-gercek-staging-editorial-privilege-analizi.md](./docs/59-gercek-staging-editorial-privilege-analizi.md).
+
+# Real Staging Editorial Backfill Manifest
+
+Faz 7A-1B-4A adds a deterministic, sanitized legacy editorial backfill manifest contract and a guarded real staging read-only analyzer.
+
+- `npm run test:editorial:backfill-manifest`
+- `npm run test:staging:editorial:backfill-manifest`
+
+The staging analyzer requires `EDITORIAL_STAGING_BACKFILL_MANIFEST_APPROVED=true`, rejects all write approval flags, uses only read-only staging queries, and writes the ignored local manifest under `var/`.
+
+Real staging result: PostgreSQL `17`, applied migrations `6`, editorial tables `5`, editorial rows `0`, public legacy candidates `68`, safe create candidates `68`, reapproval required `68`, batch count `7`, manifest checksum `15d4c8253dc148172b90af770c9eeb3d853ba665d83c9ea2d43d805490ed0120`, writes `0`. The manifest does not contain raw IDs, titles, slugs, URLs, body text, e-mail addresses or user IDs.
+
+No backfill write, approval, publication, target link, migration, production action, deploy or push was performed. See [docs/62-gercek-staging-editorial-backfill-manifesti.md](./docs/62-gercek-staging-editorial-backfill-manifesti.md).

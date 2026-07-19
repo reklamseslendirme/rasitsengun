@@ -102,3 +102,9 @@ Target family eslesmesi servis katmaninda da fail-closed dogrulanir. `KnowledgeD
 Gercek staging snapshot'inda editable/public legacy aileleri salt-okunur sayildi: CityServiceLanding `3`, ServiceArea `52`, Article `3`, FAQ `4`, GlossaryTerm `6`, KnowledgeDocument `0`, ContentDraft `0`. Duplicate slug adayi ve orphan adayi `0` bulundu.
 
 Read-only planner yalniz disposable restore kopyasinda calisti ve toplam `68` legacy public kaydi `LEGACY_PUBLIC_REAPPROVAL_REQUIRED` saydi. Bu sonuc mevcut `isPublished`/`isActive` kayitlarin canonical approved kabul edilemeyecegini ve gercek backfill oncesi avukat reapproval politikasinin zorunlu oldugunu netlestirir.
+
+## Faz 7A-1B-4A Manifest Mapping Sonucu
+
+Gercek staging uzerinde salt-okunur manifest analizi family mapping'i ayni sozlesmeyle dogruladi. `68` public legacy aday icin canonical family dagilimi existing model dagilimiyla uyumludur: programmatic landing `3`, service area `52`, article `3`, FAQ `4`, glossary term `6`, knowledge document `0`.
+
+Manifest generic `targetType + targetId` uretmez. Her entry typed target kind kullanir ve raw ID, title, slug, URL, body, e-posta veya user ID tasimaz. Public legacy kayitlar `IN_REVIEW` + `IMPORT` initial revision onerisi alir; approval/publication onerisi `0` kalir ve legacy public serving avukat reapproval tamamlanana kadar korunur.

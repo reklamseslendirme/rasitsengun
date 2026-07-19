@@ -230,3 +230,19 @@ Bu satırlar mevcut staging PostgreSQL genel kabulünü geri almaz; yalnız yeni
 | Out-of-scope default ACL | `warning` | `96` grants outside exact editorial migration scope |
 | Real staging backfill/reapproval | `blocked` | Separate approval required |
 | Production editorial migration | `blocked` | Separate production backup/PITR and rollout approval required |
+
+## Faz 7A-1B-4A Gercek Staging Backfill Manifest Kapisi
+
+| Kontrol | Durum | Kanit |
+| --- | --- | --- |
+| Read-only staging legacy inventory | `pass` | Fingerprint matched, PostgreSQL 17, writes `0` |
+| Public candidate count | `pass` | Toplam `68` |
+| Model public counts | `pass` | `3 / 52 / 3 / 4 / 6 / 0` |
+| Editorial tables empty | `pass` | `5` tablo, row `0` |
+| Deterministic manifest | `pass` | Same snapshot same checksum |
+| Sanitized manifest | `pass` | Raw ID/title/slug/URL/body/email/user ID yok |
+| Batch plan | `pass` | Batch size `10`, batch count `7` |
+| Approval/publication proposal | `pass` | `0 / 0` |
+| Pre/post metadata immutability | `pass` | Migration, legacy, audit, ACL/RLS/default ACL stable |
+| Manifest file staging | `pass` | `var/` Git-ignore kapsaminda |
+| Backfill write | `blocked` | Ayri acik write onayi ve taze dump gerekir |

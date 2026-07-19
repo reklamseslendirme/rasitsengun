@@ -213,3 +213,11 @@ Canonical workflow ve publication gate domain seviyesinde hazırdır; ancak Arti
 - `96` adet out-of-scope default ACL grant'i tespit edildi. Bunlar current migration owner + public default privilege kapsami disinda, Supabase/platform owner veya farkli schema kaynakli metaveridir. Bu fazda manuel broad REVOKE/GRANT uygulanmadi.
 - Legacy server-only tablolar icin daha genis ACL standardizasyonu hala teknik borctur; mevcut faz yalniz editoryal persistence tablolarini kapatir.
 - Backfill, legacy reapproval, avukat onay merkezi DB entegrasyonu ve production editorial migration halen blocked kalir.
+
+## Faz 7A-1B-4A Backfill Manifest Sonrasi Riskler
+
+- Salt-okunur manifest `68` legacy public adayin tamamina `IN_REVIEW` ve `LEGACY_PUBLIC_REAPPROVAL_REQUIRED` stratejisi verir; bu canonical approval veya publication degildir.
+- Manifest checksum ve source snapshot fingerprint gelecek write fazi icin kapidir, ancak kaynak kayit degisirse entry stale kabul edilmeli ve batch rollback edilmelidir.
+- Backfill executor, approval/publication olusturma ve legacy dual-read bridge henuz yoktur.
+- Avukat onay merkezi DB entegrasyonu tamamlanmadan legacy public kayitlar canonical `APPROVED` veya `PUBLISHED` sayilamaz.
+- `96` out-of-scope default ACL warning bu fazda degistirilmedi; daha genis server-only ACL standardizasyonu ayri onayli faz olarak kalir.

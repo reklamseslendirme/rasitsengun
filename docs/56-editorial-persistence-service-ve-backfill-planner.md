@@ -124,3 +124,9 @@ Faz 7A-1B-3, gerçek staging migration ve salt-okunur backfill preflight planı 
 Gercek staging preflight yalniz read-only calisti; persistence service veya planner gercek staging'de write yuzeyiyle calistirilmadi. Dump disposable PostgreSQL 17 kopyasina restore edildi, pending migration yalniz bu kopyaya uygulandi ve planner `editorial_planner_ro` read-only rol ile calisti.
 
 Planner write-denial kontrolleri INSERT, UPDATE, DELETE ve DDL icin `denied` oldu. Planner `68` kaydi `LEGACY_PUBLIC_REAPPROVAL_REQUIRED` saydi, editorial tablolar bos kaldi ve legacy fingerprint/audit/sitemap sayilari degismedi. Detayli kabul: `docs/57-gercek-staging-editorial-preflight-ve-restore.md`.
+
+## Faz 7A-1B-4A Deterministic Manifest Notu
+
+Yeni manifest sozlesmesi coarse dry-run planner sonucunu ayri typed alanlara ayirir: `planAction`, `reviewDisposition`, `legacyServingMode`, initial workflow status, revision source ve batch atamasi. `LEGACY_PUBLIC_REAPPROVAL_REQUIRED` artik plan action degil, review disposition olarak raporlanir.
+
+Gercek staging read-only manifest runner `68` public legacy adayi deterministik sirayla `CREATE_ITEM_AND_REVISION` + `IN_REVIEW` + `IMPORT` olarak planladi. Approval ve publication kaydi onerilmedi. Manifest checksum `generatedAt` dislanarak hesaplanir ve `var/` altinda Git-ignore edilen dosya olarak tutulur.

@@ -191,3 +191,11 @@ Bu faz gercek staging'e baglanmaz ve migration'i gercek staging'e uygulamaz. Sir
 Exact hardening migration `rasit-sengun-staging` Supabase PostgreSQL 17 hedefinde uygulandi. Post-migration kabulde applied migration `6`, failed/pending `0`, editoryal row `0`, table/sequence privilege toplam `0`, RLS `5/5`, policy `0`, ikinci deploy no-op ve drift zero dogrulandi.
 
 Pre-hardening dump yalniz disposable PostgreSQL 17 kopyasinda restore edildi; riskli ara durum yeniden uretildi ve hardening tekrar kabul edildi. Gercek staging uzerinde backfill, legacy target linking, approval/publication kaydi veya seed calistirilmadi. Kalan guvenli sonraki faz, real staging'de salt-okunur editorial backfill planner sonucu uzerinden legacy reapproval stratejisinin kararlastirilmasidir; production editorial migration halen ayri onay ve production backup/PITR ister.
+
+## Faz 7A-1B-4A Gercek Staging Backfill Manifesti
+
+Real staging uzerinde yalniz salt-okunur legacy inventory ve deterministic manifest analizi tamamlandi. Applied migration `6`, failed/pending `0`, editorial row `0`, RLS `5/5`, table/sequence privilege `0` baseline'i korunarak `68` public legacy aday dogrulandi.
+
+Model dagilimi: CityServiceLanding `3`, ServiceArea `52`, Article `3`, FAQ `4`, GlossaryTerm `6`, KnowledgeDocument `0`. Manifest entries `68`, safe create `68`, reapproval required `68`, blocker `0`, batch size `10`, batch count `7`. Manifest `var/` altinda Git-ignore kapsaminda saklanir; source-controlled ornek yalniz sentetik veri icerir.
+
+Siradaki guvenli faz gercek backfill write degildir; once ayri acik write onayi, taze rollback dump ve avukat reapproval merkezi hazirligi gerekir.

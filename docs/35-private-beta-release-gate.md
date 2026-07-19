@@ -97,3 +97,9 @@ Bu gate gercek staging remediation'i acmaz. Real staging hardening deploy, post-
 Real staging editorial hardening deploy, post-migration privilege analysis, second deploy no-op, drift zero and full regression acceptance `pass` durumundadir. Editorial persistence tablolarinda public API rol privilege'lari sifirlandi ve RLS deny-by-default acildi.
 
 Backfill, legacy reapproval, avukat onay merkezi DB entegrasyonu, production editorial migration ve daha genis server-only ACL standardizasyonu `blocked` kalir. Out-of-scope Supabase/platform default ACL grant'leri `warning` olarak izlenmelidir.
+
+## Faz 7A-1B-4A Real Staging Backfill Manifest Gate
+
+Real staging salt-okunur legacy backfill manifest analizi `pass` durumundadir. `68` public legacy aday deterministic ve sanitized manifest ile `IN_REVIEW` + `LEGACY_PUBLIC_REAPPROVAL_REQUIRED` olarak planlandi; safe create `68`, blocker `0`, batch count `7`, approval/publication proposal `0`.
+
+Bu gate backfill write izni vermez. EditorialItem, revision, target link, approval, publication ve legacy status/index degisikligi `blocked` kalir. Gelecek write fazi icin ayri acik onay, taze rollback dump ve avukat reapproval merkezi gerekir.
