@@ -130,3 +130,9 @@ Planner write-denial kontrolleri INSERT, UPDATE, DELETE ve DDL icin `denied` old
 Yeni manifest sozlesmesi coarse dry-run planner sonucunu ayri typed alanlara ayirir: `planAction`, `reviewDisposition`, `legacyServingMode`, initial workflow status, revision source ve batch atamasi. `LEGACY_PUBLIC_REAPPROVAL_REQUIRED` artik plan action degil, review disposition olarak raporlanir.
 
 Gercek staging read-only manifest runner `68` public legacy adayi deterministik sirayla `CREATE_ITEM_AND_REVISION` + `IN_REVIEW` + `IMPORT` olarak planladi. Approval ve publication kaydi onerilmedi. Manifest checksum `generatedAt` dislanarak hesaplanir ve `var/` altinda Git-ignore edilen dosya olarak tutulur.
+
+## Faz 7A-1B-4B-1 Executor Notu
+
+Backfill executor persistence service'in approval/publish yuzeyini kullanmaz. Bunun nedeni legacy public kayitlari hukuki olarak onaylanmis saymamak ve yalniz reapproval queue icin canonical item/revision/target/audit iskeletini olusturmaktir.
+
+Executor manifestteki sanitized identity/state fingerprint alanlarini kullanir, legacy kaynaklari DB'den tekrar okuyarak stale-source kapisini uygular ve batch basina tek transaction yazar. Disposable PostgreSQL 17 kabulunde `68` create, tam replay'de `68` already-applied, partial resume'de `20 + 48`, audit rollback ve concurrency duplicate engeli dogrulandi. Gercek staging write hala ayrica onay bekler.

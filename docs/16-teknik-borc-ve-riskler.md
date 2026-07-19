@@ -221,3 +221,11 @@ Canonical workflow ve publication gate domain seviyesinde hazırdır; ancak Arti
 - Backfill executor, approval/publication olusturma ve legacy dual-read bridge henuz yoktur.
 - Avukat onay merkezi DB entegrasyonu tamamlanmadan legacy public kayitlar canonical `APPROVED` veya `PUBLISHED` sayilamaz.
 - `96` out-of-scope default ACL warning bu fazda degistirilmedi; daha genis server-only ACL standardizasyonu ayri onayli faz olarak kalir.
+
+## Faz 7A-1B-4B-1 Backfill Executor Sonrasi Riskler
+
+- Executor offline/disposable PostgreSQL 17 uzerinde `68/68/68/0/0` sonucuyla kabul edildi; bu gercek staging backfill write izni degildir.
+- Approval ve publication bilincli olarak olusturulmaz. Legacy public kayitlar avukat reapproval olmadan canonical approved/published sayilamaz.
+- Gercek staging write icin taze rollback dump, source snapshot tekrar dogrulamasi, bakim penceresi, rollback owner ve ayrica acik kullanici onayi gerekir.
+- Public serving hala legacy tablolardan gelir. Dual-read bridge, avukat onay merkezi DB entegrasyonu ve canonical publication entegrasyonu ayri faz olarak kalir.
+- Concurrency testi duplicate item olusturmadigini kanitlar; yine de gercek staging rollout tek kontrollu operator ve kilitli operasyon penceresiyle yapilmalidir.

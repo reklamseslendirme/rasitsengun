@@ -199,3 +199,11 @@ Real staging uzerinde yalniz salt-okunur legacy inventory ve deterministic manif
 Model dagilimi: CityServiceLanding `3`, ServiceArea `52`, Article `3`, FAQ `4`, GlossaryTerm `6`, KnowledgeDocument `0`. Manifest entries `68`, safe create `68`, reapproval required `68`, blocker `0`, batch size `10`, batch count `7`. Manifest `var/` altinda Git-ignore kapsaminda saklanir; source-controlled ornek yalniz sentetik veri icerir.
 
 Siradaki guvenli faz gercek backfill write degildir; once ayri acik write onayi, taze rollback dump ve avukat reapproval merkezi hazirligi gerekir.
+
+## Faz 7A-1B-4B-1 Disposable Backfill Executor
+
+Deterministik legacy backfill executor offline/disposable PostgreSQL 17 kopyasinda kabul edildi. Executor sanitized manifesti tuketir, legacy kaynaklari yeniden okuyup source state fingerprint ile dogrular ve yalniz `EditorialItem`, `EditorialRevision`, `EditorialTargetLink` ve guvenli `AuditLog` olusturur.
+
+Disposable sonuc `68` item, `68` revision, `68` target link, `68` audit event, `0` approval ve `0` publication olarak dogrulandi. Full replay no-op, partial resume, audit rollback, injected rollback, concurrency duplicate engeli ve post-backfill dump/restore gecti.
+
+Bu faz gercek staging write yapmadi. Siradaki guvenli faz, gercek staging backfill degil; once avukat reapproval merkezi/operasyon karari, taze rollback dump ve kullanicidan ayrica acik staging write onayi gerektirir.

@@ -22,6 +22,8 @@ Uygulama varsayılan olarak `http://localhost:3000` adresinde çalışır. Produ
 - `npm run test:editorial-workflow`: Canonical editoryal status, transition, rol yeteneği, revision onayı, publication gate, risk/source ve sitemap sözleşmelerini DB/network kullanmadan doğrular.
 - `npm run test:editorial:security-hardening:contract`: PostgreSQL-only editorial hardening migration'inin kapsam, siralama, default ACL ve secret-siz statik sozlesmesini dogrular.
 - `npm run test:editorial:security-hardening:postgres`: Preserved rollback dump kopyasini disposable PostgreSQL 17 uzerinde restore eder; editorial privilege hardening migration, no-op, drift, runtime smoke ve post-hardening restore kabulunu gercek staging'e baglanmadan dogrular.
+- `npm run test:editorial:backfill-executor:contract`: Deterministik legacy backfill executor sozlesmesini, approval/publication yazmama kapisini ve secret/PII sizdirmezlik kontrollerini DB/network kullanmadan dogrular.
+- `npm run test:editorial:backfill-executor:postgres`: Preserved rollback dump kopyasini disposable PostgreSQL 17 uzerinde restore eder; `68` legacy public adayi `IN_REVIEW` + `IMPORT` olarak item/revision/target/audit kayitlarina tasir, replay/resume/rollback/concurrency ve post-backfill dump/restore kabulunu gercek staging'e baglanmadan dogrular.
 - `npm run test:staging:editorial:security-hardening`: Yalniz acik staging hardening onayiyle exact migration/no-op, disposable replay, read-only post-check ve secret-safe kabul raporu calistirir.
 - `npm run test:production-readiness`: Staging/production env sözleşmesini statik olarak doğrular; remote DB, SMTP, S3/R2, OpenAI veya Vercel bağlantısı yapmaz.
 - `npm run test:rate-limit`: Provider-neutral rate-limit memory provider, HMAC key, client IP ve policy katalog testlerini remote servis kullanmadan çalıştırır.
@@ -157,6 +159,8 @@ SQLite migration geçmişi production veritabanına uygulanmaz. PostgreSQL için
 Semantic retrieval icin PostgreSQL tarafinda `prisma/postgresql/migrations/20260714010000_pgvector_semantic_shadow_storage/migration.sql` dosyasi hazirlandi. Dort migration onayli Supabase staging PostgreSQL 17 ortaminda uygulanmis, ikinci deploy no-op ve drift sifir olarak dogrulanmistir; production veritabanina uygulanmamistir.
 
 Editorial persistence ve PostgreSQL-only hardening migration gercek staging'de applied durumdadir. Editoryal tablolar bos kaldi; `PUBLIC`, `anon` ve `authenticated` table/sequence privilege toplam `0`, RLS `5/5`, ikinci deploy no-op ve drift zero olarak dogrulandi. Backfill, legacy reapproval ve production editorial migration ayri onay bekler. Detay: [docs/61-gercek-staging-editorial-security-hardening-rollout.md](./docs/61-gercek-staging-editorial-security-hardening-rollout.md).
+
+Deterministik legacy backfill executor yalniz offline/disposable PostgreSQL 17 kopyasinda kabul edildi. `68` item, `68` revision, `68` target link ve `68` guvenli audit event olustu; approval/publication `0` kaldi ve legacy public serving degismedi. Gercek staging backfill write halen ayri acik onay ve taze rollback dump gerektirir. Detay: [docs/63-editorial-legacy-backfill-executor.md](./docs/63-editorial-legacy-backfill-executor.md).
 
 Local disposable smoke testi icin `docker-compose.pgvector-test.yml` ve `npm run test:pgvector` kullanilir. Bu test yalniz `127.0.0.1` uzerindeki project-scoped Docker container'a baglanir, production credential kullanmaz ve test sonunda container/network/volume temizler.
 

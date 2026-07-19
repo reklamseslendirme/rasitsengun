@@ -103,3 +103,9 @@ Backfill, legacy reapproval, avukat onay merkezi DB entegrasyonu, production edi
 Real staging salt-okunur legacy backfill manifest analizi `pass` durumundadir. `68` public legacy aday deterministic ve sanitized manifest ile `IN_REVIEW` + `LEGACY_PUBLIC_REAPPROVAL_REQUIRED` olarak planlandi; safe create `68`, blocker `0`, batch count `7`, approval/publication proposal `0`.
 
 Bu gate backfill write izni vermez. EditorialItem, revision, target link, approval, publication ve legacy status/index degisikligi `blocked` kalir. Gelecek write fazi icin ayri acik onay, taze rollback dump ve avukat reapproval merkezi gerekir.
+
+## Faz 7A-1B-4B-1 Disposable Backfill Executor Gate
+
+Deterministic backfill executor offline/disposable PostgreSQL 17 ortaminda `pass` durumundadir. Kabul; source snapshot validation, 7 batch transaction, rollback, full replay no-op, partial resume, concurrency duplicate engeli ve post-backfill dump/restore sonucunu kapsar.
+
+Bu gate yalniz executor kodunun hazir oldugunu gosterir. Gercek staging backfill write, real staging EditorialItem/revision/target/audit creation, legacy reapproval, approval/publication creation, dual-read bridge, public serving switch ve production editorial migration `blocked` kalir.

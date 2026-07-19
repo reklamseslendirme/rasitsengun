@@ -246,3 +246,19 @@ Bu satırlar mevcut staging PostgreSQL genel kabulünü geri almaz; yalnız yeni
 | Pre/post metadata immutability | `pass` | Migration, legacy, audit, ACL/RLS/default ACL stable |
 | Manifest file staging | `pass` | `var/` Git-ignore kapsaminda |
 | Backfill write | `blocked` | Ayri acik write onayi ve taze dump gerekir |
+
+## Faz 7A-1B-4B-1 Disposable Backfill Executor Kapisi
+
+| Kontrol | Durum | Kanit |
+| --- | --- | --- |
+| Executor contract | `pass` | Manifest checksum, source snapshot, no approval/publication, no raw data logging |
+| Disposable PG17 restore baseline | `pass` | Source dump checksum/size korundu, applied migration `4`, public candidates `68` |
+| Disposable migration apply | `pass` | Applied migration `6`, editorial tables `5`, rows `0` |
+| Security baseline | `pass` | RLS `5/5`, policy `0`, PUBLIC/anon/authenticated privilege `0` |
+| Full executor apply | `pass` | Item/revision/target/audit `68`, approval/publication `0` |
+| Full replay | `pass` | New write `0`, already-applied `68` |
+| Partial resume | `pass` | First `20`, resumed `48`, final counts exact |
+| Rollback gates | `pass` | Audit failure and injected batch failure partial write birakmadi |
+| Concurrency | `pass` | Duplicate item yok, final counts exact |
+| Post-backfill dump/restore | `pass` | Restored copy replay no-op |
+| Real staging backfill write | `blocked` | Ayrica acik write onayi ve taze rollback dump gerekir |

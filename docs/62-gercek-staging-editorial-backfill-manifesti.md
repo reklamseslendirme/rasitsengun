@@ -150,3 +150,24 @@ Pre/post snapshot degismezligi passed: migration state, editorial row count, leg
 ## Sonraki Onay
 
 Gercek backfill write fazi hala blokludur. Bir sonraki write fazi icin ayrica acik kullanici onayi, backfill oncesi taze rollback dump ve checksum, batch transaction plani ve avukat reapproval merkezi hazirligi gerekir.
+
+## Faz 7A-1B-4B-1 Disposable Executor Sonucu
+
+Bu manifesti tuketen deterministic executor yalniz disposable PostgreSQL 17 restore kopyasinda kabul edildi. Source snapshot fingerprint exact match olmadan executor calismaz; entry state fingerprint stale ise fail-closed davranir.
+
+Kabul sonucu:
+
+| Alan | Sonuc |
+| --- | --- |
+| Batch size / count | `10 / 7` |
+| Created item / revision / target link | `68 / 68 / 68` |
+| Approval / publication | `0 / 0` |
+| Audit event | `68` |
+| Status | `IN_REVIEW=68` |
+| Revision source | `IMPORT=68` |
+| Full replay | `already-applied=68`, new write `0` |
+| Partial resume | `20 + 48`, final exact |
+| Concurrency | duplicate yok, final exact |
+| Post-backfill dump/restore | `pass` |
+
+Bu sonuc gercek staging write yapildigi anlamina gelmez. Real staging backfill icin taze rollback dump ve ayrica acik write onayi gerekir.
