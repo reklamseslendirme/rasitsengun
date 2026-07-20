@@ -89,6 +89,10 @@ Applied/failed/pending migration, editorial count, IN_REVIEW count, AuditLog cou
 
 Gercek staging uzerinde `CHANGES_REQUESTED + HUMAN Revision 2` rollout halen blocked durumdadir. Sonraki write fazi icin ayri acik kullanici onayi, exact manifest checksum dogrulamasi, optimistic concurrency tripwire ve islemden hemen once taze rollback dump gerekir. Approval, publication, AI generation ve production rollout bu onayin disindadir.
 
+## Rollout Tamamlama Notu
+
+Faz 7A-1C-2B-2 icin ayri acik onay verildi ve primary exact payload gercek staging'de basariyla uygulandi. Final Revision `2/HUMAN`, status `IN_REVIEW`, score `null/null`, quality `PENDING_REMEASUREMENT`; approval/publication `0/0` ve replay no-op olarak dogrulandi. Ayrintili kabul: `docs/68-gercek-staging-pilot-human-revision-rollout.md`.
+
 ## Komutlar
 
 - `npm run test:editorial:pilot-revision-manifest`

@@ -95,7 +95,7 @@ async function worker(env: Env) {
     assert.equal(first.total, 68, "review_center_total_mismatch");
     assert.equal(items.length, 68, "review_center_pagination_mismatch");
     assert.equal(new Set(items.map((item) => item.editorialItemId)).size, 68, "review_center_duplicate_item");
-    assert.ok(items.every((item) => item.revisionNumber === 1), "review_center_current_revision_missing");
+    assert.deepEqual(countBy(items.map((item) => String(item.revisionNumber))), { "1": 67, "2": 1 }, "review_center_revision_distribution_mismatch");
     assert.ok(items.every((item) => item.publicHref !== null), "review_center_target_link_missing");
     assert.ok(items.every((item) => item.legalReapprovalRequired), "review_center_approval_empty_state_mismatch");
     assert.ok(items.every((item) => !item.publicationGate.publishReady), "review_center_publish_ready_mismatch");
@@ -110,8 +110,16 @@ async function worker(env: Env) {
     assert.ok(searched.total >= 0, "review_center_search_failed");
     const sorted = await listReviewCenterItems(parseReviewCenterFilters({ sort: "contentFamily", direction: "asc", pageSize: "20" }), prisma);
     assert.equal(sorted.items.length, 20, "review_center_sort_failed");
-    const detail = await getReviewCenterDetail(items[0]?.editorialItemId ?? "", prisma);
-    assert.equal(detail.revisionNumber, 1, "review_center_detail_revision_mismatch");
+    const primaryItem = items.find((item) => item.revisionNumber === 2);
+    assert.ok(primaryItem, "review_center_primary_revision_missing");
+    assert.equal(primaryItem.revisionSource, "HUMAN", "review_center_primary_source_mismatch");
+    assert.equal(primaryItem.contentScore, null, "review_center_primary_content_score_mismatch");
+    assert.equal(primaryItem.uniquenessScore, null, "review_center_primary_uniqueness_score_mismatch");
+    assert.equal(primaryItem.contentQualityLabel, "Yeniden Ölçüm Gerekli", "review_center_primary_content_label_mismatch");
+    assert.equal(primaryItem.uniquenessQualityLabel, "Yeniden Ölçüm Gerekli", "review_center_primary_uniqueness_label_mismatch");
+    const detail = await getReviewCenterDetail(primaryItem.editorialItemId, prisma);
+    assert.equal(detail.revisionNumber, 2, "review_center_detail_revision_mismatch");
+    assert.equal(detail.revisions.length, 2, "review_center_detail_history_mismatch");
     assert.equal(detail.approvalCount, 0, "review_center_detail_approval_mismatch");
     assert.equal(detail.publicationCount, 0, "review_center_detail_publication_mismatch");
     assert.ok(detail.content.length > 0, "review_center_detail_content_missing");
@@ -223,10 +231,11 @@ function assertBaseline(snapshot: Snapshot) {
   assert.equal(snapshot.failedMigrations, 0, "staging_failed_migration_detected");
   assert.equal(snapshot.pendingMigrations, 0, "staging_pending_migration_detected");
   assert.equal(snapshot.editorialItems, 68, "staging_editorial_item_mismatch");
-  assert.equal(snapshot.editorialRevisions, 68, "staging_editorial_revision_mismatch");
+  assert.equal(snapshot.editorialRevisions, 69, "staging_editorial_revision_mismatch");
   assert.equal(snapshot.editorialTargetLinks, 68, "staging_editorial_target_mismatch");
   assert.equal(snapshot.editorialApprovals, 0, "staging_editorial_approval_mismatch");
   assert.equal(snapshot.editorialPublications, 0, "staging_editorial_publication_mismatch");
+  assert.equal(snapshot.auditLogs, 75, "staging_audit_log_mismatch");
   assert.equal(snapshot.defaultAclWarnings, 96, "staging_default_acl_warning_mismatch");
 }
 

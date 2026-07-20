@@ -326,3 +326,24 @@ Bu satırlar mevcut staging PostgreSQL genel kabulünü geri almaz; yalnız yeni
 | Pre/post immutability | `pass` | Migration/editorial/audit/legacy/sitemap/security fingerprint unchanged |
 | Real staging writes | `0` | Revision/status/AuditLog/approval/publication degismedi |
 | Pilot mutation | `blocked` | Ayri acik onay ve taze rollback dump gerekir |
+
+## Faz 7A-1C-2B-2 Pilot HUMAN Revision Rollout Kapisi
+
+| Kontrol | Durum | Kanit |
+| --- | --- | --- |
+| Exact approval/manifest | `pass` | SHA-256 `ee78931a2eede13b1d328c75494a278031a84de0334a44359c222ef135de37b3`, bytes `32578` |
+| Actor resolution | `pass` | Tek active authorized corporate actor fingerprint `3dc1104408de6749` |
+| Pre-write dump | `pass` | SHA-256 `f28e96ad8935915bb1424a89a07fa7eb4ed929ca77e467890548f21823f24d64`, bytes `396764`, retained |
+| Disposable restore | `pass` | PostgreSQL 17, baseline `68/68/68/0/0` |
+| Failure injection | `pass` | Transition/audit/revision/update/final invariant rollback |
+| Concurrency/idempotency | `pass` | Tek Revision 2, different payload conflict, replay no-op |
+| Staging transaction | `pass` | Serializable, atomic changes-request + HUMAN revision + resubmit |
+| Final counts | `pass` | `68/69/68/0/0`, AuditLog `75` |
+| Final status | `pass` | IN_REVIEW `68`, CHANGES_REQUESTED `0` |
+| Revision state | `pass` | Revision `2/HUMAN`, score `null/null`, `PENDING_REMEASUREMENT` |
+| Revision 1 / other 67 | `pass` | Aggregate fingerprints unchanged |
+| Legacy/public serving | `pass` | Content/status/slug/publishedAt/score/sitemap unchanged |
+| Approval/publication | `0/0` | No mutation path added |
+| Security | `pass` | RLS `5/5`, policies `0`, public API privileges `0`, staging default ACL warnings `96` |
+| Post-write dump/restore | `pass` | SHA-256 `a375dc689595116a190e80ecab13cdcb7e11b501e2fe7abda44f6d68ee32c4ab`, bytes `399407` |
+| Next revision/approval/publication | `blocked` | Separate explicit approval required |

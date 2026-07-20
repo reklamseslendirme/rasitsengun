@@ -71,3 +71,18 @@ Yeni komutlar:
 - `EDITORIAL_STAGING_PILOT_REVISION_ANALYSIS_APPROVED=true npm run test:staging:editorial:pilot-revision-analysis`
 
 Bu kabul gercek staging changes-request veya HUMAN revision write izni degildir.
+
+## Primary HUMAN Revision Sonrasi Read Kabul
+
+Faz 7A-1C-2B-2 sonrasinda Review Center read-only kabul yeniden calistirildi:
+
+- Item `68`, revision `69`, target `68`
+- Revision distribution: `67 x revision 1`, `1 x revision 2`
+- Primary source: `HUMAN`
+- Primary quality/uniqueness: `Yeniden Ölçüm Gerekli`
+- Approval/publication: `0/0`
+- Publication-ready: `0`
+- Legal reapproval required: `68`
+- Read acceptance write: `0`
+
+Source summary, manifestteki `sourceReferenceFingerprints` alanini guvenli kaynak kaniti olarak tanir. Raw body veya identifier liste sorgusuna eklenmez.

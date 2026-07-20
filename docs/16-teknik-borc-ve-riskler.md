@@ -261,3 +261,12 @@ Canonical workflow ve publication gate domain seviyesinde hazırdır; ancak Arti
 - Exact manifest real title/body icerdigi icin yalniz Git-ignore kapsamindaki `var/` altinda tutulur. Kayip veya checksum uyusmazliginda yeniden salt-okunur snapshot analizi gerekir.
 - Sonraki gercek `CHANGES_REQUESTED + HUMAN Revision 2` write'i optimistic concurrency, exact current-state fingerprint, ayrica acik onay ve islemden hemen once taze rollback dump olmadan yapilmamalidir.
 - Approval, publication, canonical public serving switch, toplu revision, OpenAI generation ve production rollout blocked kalir.
+
+## Faz 7A-1C-2B-2 Pilot HUMAN Revision Sonrasi Riskler
+
+- Primary Revision 2 gercek staging'de `HUMAN` ve `PENDING_REMEASUREMENT` olarak olusturuldu; content/uniqueness score alanlari bilincli olarak null kalir.
+- Provisional local kalite `93` gercek evaluator sonucu degildir ve DB score alanina yazilmamistir. Deterministic measurement foundation tamamlanmadan quality gate gecmis sayilamaz.
+- Actor mevcut aktif kurumsal SUPER_ADMIN hesabi fingerprint ile pinlenmistir. HUMAN actor hukuki approval anlamina gelmez; approval/publication `0` kalir.
+- Pre/post dump artifact'leri ignored `var/` altinda korunur. Retention ve ilerideki guvenli silme karari ayri operasyon politikasidir.
+- `pg_dump --no-acl` disposable restore'da Supabase default ACL warning'lerini tasimaz; real staging warning `96` ve editorial privilege baseline `0` olarak ayrica izlenmelidir.
+- Yeni revision, toplu rewrite, approval, publication, public serving switch ve production rollout icin ayrica acik onay gerekir.

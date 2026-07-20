@@ -55,7 +55,7 @@ export function createEditorialPilotRevisionManifest(input: EditorialPilotRevisi
   const sourceSnapshotFingerprint = hashParts([
     "editorial-pilot-source-snapshot-v1",
     ...input.inputs
-      .map((entry) => currentStateFingerprint(entry))
+      .map((entry) => createPilotCurrentStateFingerprint(entry))
       .sort()
   ]);
   const manifestWithoutChecksum: EditorialPilotRevisionManifest = {
@@ -127,9 +127,9 @@ function analyzeCandidate(input: PilotRevisionAnalysisInput): AnalyzedCandidate 
   const warnings = warningsFor(input, sourceAdequacy, legalRisk, structure);
   const priority = calculatePriority(input, structure, sourceAdequacyScore, legalRisk, blockers);
   const fingerprints = {
-    item: hashParts(["editorial-pilot-item-v1", input.rawItemId]),
-    target: hashParts(["editorial-pilot-target-v1", input.target.targetType, input.target.rawTargetId]),
-    current: currentStateFingerprint(input)
+    item: createPilotItemIdentityFingerprint(input.rawItemId),
+    target: createPilotTargetIdentityFingerprint(input.target.targetType, input.target.rawTargetId),
+    current: createPilotCurrentStateFingerprint(input)
   };
   const candidate: PilotRevisionManifestCandidate = {
     rank: 0,
@@ -608,7 +608,30 @@ function matchKnowledgeReferences(input: PilotRevisionAnalysisInput, text: strin
     .map((entry) => entry.reference);
 }
 
-function currentStateFingerprint(input: PilotRevisionAnalysisInput) {
+export function createPilotItemIdentityFingerprint(rawItemId: string) {
+  return hashParts(["editorial-pilot-item-v1", rawItemId]);
+}
+
+export function createPilotTargetIdentityFingerprint(targetType: string, rawTargetId: string) {
+  return hashParts(["editorial-pilot-target-v1", targetType, rawTargetId]);
+}
+
+export function createPilotCurrentStateFingerprint(input: Pick<
+  PilotRevisionAnalysisInput,
+  | "rawItemId"
+  | "rawRevisionId"
+  | "contentFamily"
+  | "workflowStatus"
+  | "itemVersion"
+  | "currentRevisionNumber"
+  | "revisionNumber"
+  | "revisionSource"
+  | "contentHash"
+  | "updatedAt"
+  | "approvalCount"
+  | "publicationCount"
+  | "target"
+>) {
   return hashParts([
     "editorial-pilot-current-state-v1",
     input.rawItemId,

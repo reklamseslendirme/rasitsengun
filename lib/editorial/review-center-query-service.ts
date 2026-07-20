@@ -353,6 +353,7 @@ function toListItem(row: ListRow): ReviewCenterListItem {
   const current = row.revisions[0] ?? null;
   const contentScore = current?.contentScore ?? null;
   const uniquenessScore = current?.uniquenessScore ?? null;
+  const pendingRemeasurement = requiresRemeasurement(current?.structuredMetadata ?? null);
   const gate = gateView(row, current);
   return {
     editorialItemId: row.id,
@@ -369,8 +370,8 @@ function toListItem(row: ListRow): ReviewCenterListItem {
     uniquenessScore,
     contentQualityBand: contentQualityBand(contentScore),
     uniquenessQualityBand: uniquenessQualityBand(uniquenessScore),
-    contentQualityLabel: contentQualityLabel(contentScore),
-    uniquenessQualityLabel: uniquenessQualityLabel(uniquenessScore),
+    contentQualityLabel: pendingRemeasurement ? "Yeniden Ölçüm Gerekli" : contentQualityLabel(contentScore),
+    uniquenessQualityLabel: pendingRemeasurement ? "Yeniden Ölçüm Gerekli" : uniquenessQualityLabel(uniquenessScore),
     legalReapprovalRequired: row._count.approvals === 0,
     sourceMissing: !sourceSummary(current?.structuredMetadata ?? null, row.contentFamily).satisfied,
     publicationGate: gate,
@@ -441,7 +442,11 @@ function sourceSummary(metadata: Prisma.JsonValue | null, family: PrismaEditoria
   const contract = getContentFamilyContract(family);
   const record = isRecord(metadata) ? metadata : {};
   const importedFor = typeof record.importedFor === "string" ? record.importedFor : "";
-  const sourceCount = Array.isArray(record.sources) ? record.sources.length : importedFor === "legal_reapproval" ? 1 : 0;
+  const sourceCount = Array.isArray(record.sources)
+    ? record.sources.length
+    : Array.isArray(record.sourceReferenceFingerprints)
+      ? record.sourceReferenceFingerprints.length
+      : importedFor === "legal_reapproval" ? 1 : 0;
   const satisfied = !contract.sourceRequired || sourceCount > 0;
   return {
     required: contract.sourceRequired,
@@ -613,6 +618,11 @@ function riskFlagsFromMetadata(metadata: Prisma.JsonValue | null): EditorialRisk
     if (isRiskType(type) && isRiskLevel(level)) risks.push({ type, level, resolved, note: typeof item.note === "string" ? item.note : null });
   }
   return risks;
+}
+
+function requiresRemeasurement(metadata: Prisma.JsonValue | null) {
+  if (!isRecord(metadata)) return false;
+  return metadata.qualityEvaluation === "PENDING_REMEASUREMENT" || metadata.scoreState === "PENDING_REMEASUREMENT";
 }
 
 function activeFilterCount(filters: ReviewCenterFilters) {

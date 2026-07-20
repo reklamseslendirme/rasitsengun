@@ -77,3 +77,18 @@ Gercek staging read-only kabul `npm run test:staging:editorial:review-center` il
 Faz 7A-1C-2B-1, bu mutation foundation'ini gercek staging'de etkinlestirmeden `68` IN_REVIEW item uzerinde read-only aday analizi yapti. Primary icin exact offline `REQUEST_CHANGES_THEN_CREATE_REVISION`, Revision `2`, `HUMAN`, final `IN_REVIEW`, score `null/null` ve `PENDING_REMEASUREMENT` payload'i hazirlandi. Bu payload DB'ye yazilmadi; feature gate kapali kaldi.
 
 Manifest checksum ve current-state fingerprint, sonraki acik onayli rollout'ta idempotency/optimistic concurrency tripwire olarak kullanilmalidir. Rollout oncesinde taze rollback dump zorunludur. Approval ve publication bu planin parcasi degildir.
+
+## Gercek Primary Rollout Sonucu
+
+Faz 7A-1C-2B-2 ile exact primary payload dedicated ops runner uzerinden tek Serializable transaction'da uygulandi. Iki ayri form service transaction'i kullanilmadi; ara `CHANGES_REQUESTED` durumu kalici birakilmadi.
+
+- Final revision: `2/HUMAN`
+- Final status: `IN_REVIEW`
+- Item version artisi: `+2`
+- Audit delta: `3`
+- Score state: `null/null`, `PENDING_REMEASUREMENT`
+- Approval/publication: `0/0`
+- Replay: no-op
+- Revision 1: immutable
+
+Feature gate yalniz process seviyesinde gecici acildi ve source/env/Vercel ayarina kalici yazilmadi.

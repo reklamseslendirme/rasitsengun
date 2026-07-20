@@ -106,6 +106,8 @@
     "test:staging:editorial:backfill-rollout": "tsx scripts/test-staging-editorial-backfill-rollout.ts",
     "test:staging:editorial:review-center": "tsx scripts/test-staging-editorial-review-center-read.ts",
     "test:staging:editorial:pilot-revision-analysis": "tsx scripts/test-staging-editorial-pilot-revision-analysis.ts",
+    "test:staging:editorial:pilot-revision-rollout:contract": "tsx scripts/test-staging-editorial-pilot-revision-rollout-contract.ts",
+    "test:staging:editorial:pilot-revision-rollout": "tsx scripts/test-staging-editorial-pilot-revision-rollout.ts",
     "test:editorial:privilege-analysis": "tsx scripts/test-editorial-privilege-analysis-contract.ts",
     "test:staging:admin-provisioning": "tsx scripts/test-staging-admin-provisioning.ts",
     "ops:staging:provision-admins": "node scripts/staging-admin-provision.cjs",
