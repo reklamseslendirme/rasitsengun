@@ -27,7 +27,9 @@ Uygulama varsayılan olarak `http://localhost:3000` adresinde çalışır. Produ
 - `npm run test:editorial:review-center`: Avukat Icerik Onay Merkezi read-only liste/detay, RBAC, filtre, no-mutation ve admin UI sozlesmesini DB/network kullanmadan dogrular.
 - `npm run test:editorial:revision-workflow`: Insan revision ve duzeltme talebi foundation sozlesmesini, feature gate, RBAC, CSRF/origin, idempotency, append-only ve no approval/publication kapilarini DB/network kullanmadan dogrular.
 - `npm run test:editorial:revision-workflow:postgres`: Preserved rollback dump kopyasini disposable PostgreSQL 17 uzerinde restore eder; `68/68/68/0/0` baseline'dan changes request ve HUMAN revision kabulunu `68/69/68/0/0` sonucuyla, concurrency ve dump/restore dahil dogrular.
+- `npm run test:editorial:pilot-revision-manifest`: Deterministik aday secimi, exact offline Revision 2 payload, source/legal risk kapilari, checksum ve PII/secret sanitization sozlesmesini sentetik veriyle dogrular.
 - `npm run test:staging:editorial:review-center`: Yalniz acik read-only staging onayiyle gercek staging queue sayimlarini, pagination/filter smoke'u, detail read'i ve metadata degismezligini secret/raw content yazdirmadan dogrular.
+- `npm run test:staging:editorial:pilot-revision-analysis`: Yalniz acik salt-okunur onayla gercek staging `68` item inventory'sini repeatable-read snapshot icinde analiz eder, ignored exact manifesti uretir ve pre/post write `0` kapisini dogrular.
 - `npm run test:staging:editorial:security-hardening`: Yalniz acik staging hardening onayiyle exact migration/no-op, disposable replay, read-only post-check ve secret-safe kabul raporu calistirir.
 - `npm run test:production-readiness`: Staging/production env sözleşmesini statik olarak doğrular; remote DB, SMTP, S3/R2, OpenAI veya Vercel bağlantısı yapmaz.
 - `npm run test:rate-limit`: Provider-neutral rate-limit memory provider, HMAC key, client IP ve policy katalog testlerini remote servis kullanmadan çalıştırır.
@@ -171,6 +173,8 @@ Gercek staging legacy editorial backfill rollout tamamlandi. `68` legacy public 
 Avukat Icerik Onay Merkezi read-only temeli eklendi. `/admin/icerik-onay-merkezi` queue liste/detay, kalite/source/publication gate ve legacy serving durumunu canonical editorial kayitlardan okur; staging kabulunde `68` item salt okunur goruldu, approval/publication `0`, publication-ready `0` ve yazma `0` olarak dogrulandi. Detay: [docs/65-avukat-icerik-onay-merkezi-read-only.md](./docs/65-avukat-icerik-onay-merkezi-read-only.md).
 
 Insan revision duzenleme ve duzeltme talebi foundation'i local/disposable PostgreSQL 17 uzerinde kabul edildi. Feature gate `EDITORIAL_REVISION_MUTATIONS_ENABLED` varsayilan kapali, gercek staging/production fail-closed, approval/publication `0` ve legacy public serving degismez kalir. Detay: [docs/66-editorial-revision-ve-duzeltme-talebi-foundation.md](./docs/66-editorial-revision-ve-duzeltme-talebi-foundation.md).
+
+Gercek staging salt-okunur pilot revision analizi tamamlandi. `68` IN_REVIEW item icinden `5` family'yi temsil eden `5` aday deterministik secildi; primary icin source-sufficient, medium-risk, exact offline Revision 2 / HUMAN / IN_REVIEW payload hazirlandi. Provisional kalite `93`, uniqueness risk `LOW`, real staging write `0`; manifest Git-ignore kapsamindadir. Detay: [docs/67-gercek-staging-pilot-revision-analizi.md](./docs/67-gercek-staging-pilot-revision-analizi.md).
 
 Local disposable smoke testi icin `docker-compose.pgvector-test.yml` ve `npm run test:pgvector` kullanilir. Bu test yalniz `127.0.0.1` uzerindeki project-scoped Docker container'a baglanir, production credential kullanmaz ve test sonunda container/network/volume temizler.
 

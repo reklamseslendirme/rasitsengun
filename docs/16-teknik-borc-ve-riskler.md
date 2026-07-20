@@ -252,3 +252,12 @@ Canonical workflow ve publication gate domain seviyesinde hazırdır; ancak Arti
 - Yeni HUMAN revision skorlarini null/pending birakir. Quality evaluator ve gercek olcum pipeline'i kurulmadan publication-ready kabul edilemez.
 - Approval, rejection, publication, canonical serving switch ve AI revision generation hala blocked kalir.
 - UI foundation mobil-first ve plain-text guvenli render saglar; tam browser E2E ve avukat operasyon denemesi sonraki rollout oncesi gerekir.
+
+## Faz 7A-1C-2B-1 Pilot Revision Analizi Sonrasi Riskler
+
+- Deterministik salt-okunur analiz `5` family'den `5` aday ve bir exact offline Revision 2 payload'i uretti; bu sonuc gercek staging mutation izni degildir.
+- Primary provisional quality `93` ve uniqueness risk `LOW` degerleri local kuralli analizdir. Gercek quality evaluator, lawyer review ve source verification olmadan DB skoru veya publication-ready karari sayilamaz.
+- Primary mevcut score bandi `MEDIUM / MEDIUM` ve hukuki risk `MEDIUM` durumundadir. Kaynaga bagli tum hukuki iddialar rollout ve approval oncesinde avukat tarafindan yeniden dogrulanmalidir.
+- Exact manifest real title/body icerdigi icin yalniz Git-ignore kapsamindaki `var/` altinda tutulur. Kayip veya checksum uyusmazliginda yeniden salt-okunur snapshot analizi gerekir.
+- Sonraki gercek `CHANGES_REQUESTED + HUMAN Revision 2` write'i optimistic concurrency, exact current-state fingerprint, ayrica acik onay ve islemden hemen once taze rollback dump olmadan yapilmamalidir.
+- Approval, publication, canonical public serving switch, toplu revision, OpenAI generation ve production rollout blocked kalir.

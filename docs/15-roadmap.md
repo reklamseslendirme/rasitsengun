@@ -225,3 +225,9 @@ Siradaki guvenli faz gercek staging write degildir; once avukat operasyon kabulu
 `/admin/icerik-onay-merkezi` route'u read-only queue ve detay merkezi olarak eklendi. Liste filtre/siralama/sayfalama, kalite bandi, kaynak durumu, legacy serving ve publication gate durumunu canonical editorial kayitlardan okur; detay sayfasi full revision content'i guvenli plain text olarak gosterir.
 
 Gercek staging kabulunde `68` item, `68` revision ve `68` target link salt okunur okundu; approval/publication `0`, publication-ready `0`, legal reapproval required `68`, pre/post metadata degismezligi ve write `0` dogrulandi. Approval creation, publication, AI revision generation ve production rollout ayri onay bekler.
+
+## Faz 7A-1C-2B-1 Gercek Staging Pilot Revision Analizi
+
+Gercek staging'deki `68` IN_REVIEW item repeatable-read ve read-only snapshot icinde deterministik olarak analiz edildi. `SERVICE_AREA`, `ARTICLE`, `PROGRAMMATIC_LANDING`, `FAQ` ve `GLOSSARY_TERM` ailelerinden birer aday secildi. Source-sufficient ve yonetilebilir riskli primary icin offline exact Revision `2`, source `HUMAN`, final status `IN_REVIEW`, score `null/null` ve `PENDING_REMEASUREMENT` payload'i hazirlandi.
+
+Primary provisional quality `93`, uniqueness risk `LOW`; manifest checksum `ee78931a2eede13b1d328c75494a278031a84de0334a44359c222ef135de37b3` ve byte size `32578` olarak dogrulandi. Gercek staging write `0`, revision/status/AuditLog/approval/publication degisikligi `0` oldu. Siradaki faz otomatik write degildir; primary uzerinde `CHANGES_REQUESTED + HUMAN Revision 2` rollout icin ayrica acik onay ve write oncesi taze rollback dump gerekir.

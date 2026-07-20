@@ -127,3 +127,9 @@ Approval creation, rejection/request changes, publication creation, canonical pu
 Insan revision ve duzeltme talebi foundation'i disposable PostgreSQL 17 kabulunde `pass` durumundadir. Append-only HUMAN revision, `IN_REVIEW -> CHANGES_REQUESTED -> IN_REVIEW`, optimistic concurrency, idempotency, CSRF/origin, server-side authorization, score pending davranisi, concurrency ve dump/restore dogrulandi.
 
 Gercek staging revision/changes-request mutation, lawyer approval, publication, AI revision generation, quality evaluator ve canonical public serving switch halen `blocked` kalir. Bu gate real staging write izni vermez.
+
+## Faz 7A-1C-2B-1 Pilot Revision Analysis Gate
+
+Gercek staging salt-okunur pilot revision analysis `pass` durumundadir. `68` IN_REVIEW item repeatable-read snapshot icinde analiz edildi; `5` family'den `5` aday, source-sufficient medium-risk primary ve exact offline Revision `2` / `HUMAN` / `IN_REVIEW` payload'i deterministik olarak hazirlandi. Primary provisional quality `93`, uniqueness risk `LOW`, manifest checksum `ee78931a2eede13b1d328c75494a278031a84de0334a44359c222ef135de37b3` ve real staging write `0` olarak dogrulandi.
+
+Bu gate `CHANGES_REQUESTED`, HUMAN revision, AuditLog, approval veya publication write izni vermez. Primary pilot mutation icin ayrica acik kullanici onayi, exact checksum/current-state tripwire ve islemden hemen once taze rollback dump gerekir. AI generation, toplu revision, canonical public serving switch ve production rollout blocked kalir.

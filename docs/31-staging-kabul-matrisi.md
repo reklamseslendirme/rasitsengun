@@ -305,3 +305,24 @@ Bu satırlar mevcut staging PostgreSQL genel kabulünü geri almaz; yalnız yeni
 | Dump/restore | `pass` | Mutation sonrasi restore ve RLS/privilege kontrolu gecti |
 | Real staging mutation | `blocked` | Feature gate production/staging/remote Supabase icin fail-closed |
 | Approval/publication | `blocked` | Ayrica avukat onay ve yayin fazi gerekir |
+
+## Faz 7A-1C-2B-1 Pilot Revision Manifest Kapisi
+
+| Kontrol | Durum | Kanit |
+| --- | --- | --- |
+| Runtime read-only approval | `pass` | Yalniz `EDITORIAL_STAGING_PILOT_REVISION_ANALYSIS_APPROVED=true` |
+| Mutation approval guard | `pass` | Revision/status/audit/approval/publication write flag'leri absent |
+| Staging identity | `pass` | Fingerprint matched, PostgreSQL 17, migration `6/0/0` |
+| Editorial baseline | `pass` | `68/68/68/0/0`, IN_REVIEW `68` |
+| Snapshot | `pass` | Repeatable-read ve transaction read-only dogrulandi |
+| Candidate selection | `pass` | `5` aday, `5` family, deterministik order |
+| Primary source/risk | `pass` | Source `SUFFICIENT`, legal risk `MEDIUM` |
+| Exact payload | `pass` | Revision `2`, source `HUMAN`, final `IN_REVIEW` |
+| Score state | `pass` | `contentScore=null`, `uniquenessScore=null`, `PENDING_REMEASUREMENT` |
+| Provisional evaluation | `pass` | Quality `93`, uniqueness risk `LOW`, lawyer review required |
+| Diff/blueprint | `pass` | Primary exact diff ve diger `4` aday blueprint hazir |
+| Manifest | `pass` | SHA-256 `ee78931a2eede13b1d328c75494a278031a84de0334a44359c222ef135de37b3`, bytes `32578`, ignored |
+| Sanitization | `pass` | Raw ID, e-posta, credential ve unsafe markup yok |
+| Pre/post immutability | `pass` | Migration/editorial/audit/legacy/sitemap/security fingerprint unchanged |
+| Real staging writes | `0` | Revision/status/AuditLog/approval/publication degismedi |
+| Pilot mutation | `blocked` | Ayri acik onay ve taze rollback dump gerekir |

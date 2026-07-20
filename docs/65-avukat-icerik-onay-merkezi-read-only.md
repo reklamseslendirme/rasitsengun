@@ -60,3 +60,14 @@ Staging test output raw ID, title, slug, body, email, database URL, host veya pr
 - `npm run test:editorial:revision-workflow:postgres`
 
 Staging komutu yalniz `EDITORIAL_STAGING_REVIEW_CENTER_READ_APPROVED=true` ile calisir ve forbidden write approval flag'leri aciksa fail-closed davranir.
+
+## Pilot Revision Analizi
+
+Faz 7A-1C-2B-1 ile queue'daki `68` IN_REVIEW item, UI mutation'i acilmadan ve gercek staging write yapilmadan analiz edildi. `5` family'den `5` aday secildi; primary icin source-sufficient, medium-risk exact offline Revision 2 payload'i ve diger `4` aday icin blueprint hazirlandi. Manifest ignored `var/` altindadir; read-only merkezde revision/status/approval/publication degismedi.
+
+Yeni komutlar:
+
+- `npm run test:editorial:pilot-revision-manifest`
+- `EDITORIAL_STAGING_PILOT_REVISION_ANALYSIS_APPROVED=true npm run test:staging:editorial:pilot-revision-analysis`
+
+Bu kabul gercek staging changes-request veya HUMAN revision write izni degildir.

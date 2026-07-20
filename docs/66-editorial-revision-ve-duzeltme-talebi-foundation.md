@@ -71,3 +71,9 @@ Gercek staging read-only kabul `npm run test:staging:editorial:review-center` il
 - Publication, schedule ve canonical public serving switch yoktur.
 - AI high-quality revision generation ve kalite olcum pipeline'i ayrica tasarlanmalidir.
 - Production editorial rollout icin production backup/PITR, migration/backfill onayi ve restore kaniti gerekir.
+
+## Salt Okunur Pilot Manifest Devami
+
+Faz 7A-1C-2B-1, bu mutation foundation'ini gercek staging'de etkinlestirmeden `68` IN_REVIEW item uzerinde read-only aday analizi yapti. Primary icin exact offline `REQUEST_CHANGES_THEN_CREATE_REVISION`, Revision `2`, `HUMAN`, final `IN_REVIEW`, score `null/null` ve `PENDING_REMEASUREMENT` payload'i hazirlandi. Bu payload DB'ye yazilmadi; feature gate kapali kaldi.
+
+Manifest checksum ve current-state fingerprint, sonraki acik onayli rollout'ta idempotency/optimistic concurrency tripwire olarak kullanilmalidir. Rollout oncesinde taze rollback dump zorunludur. Approval ve publication bu planin parcasi degildir.

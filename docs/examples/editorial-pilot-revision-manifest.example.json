@@ -1,0 +1,326 @@
+{
+  "manifestVersion": "editorial-pilot-revision-manifest-v1",
+  "generatedAt": "2026-07-20T00:00:00.000Z",
+  "environment": "staging",
+  "projectFingerprint": "synthetic-project-fingerprint",
+  "postgresMajor": 17,
+  "appliedMigrationCount": 6,
+  "editorialBaselineFingerprint": "synthetic-editorial-baseline-fingerprint",
+  "sourceSnapshotFingerprint": "synthetic-source-snapshot-fingerprint",
+  "candidateCount": 3,
+  "selectedPrimaryPilotFingerprint": "synthetic-primary-item-fingerprint",
+  "manifestChecksum": "synthetic-canonical-sha256-checksum",
+  "writeOperationsPerformed": 0,
+  "externalAICallsPerformed": 0,
+  "candidates": [
+    {
+      "rank": 1,
+      "itemIdentityFingerprint": "synthetic-primary-item-fingerprint",
+      "targetIdentityFingerprint": "synthetic-primary-target-fingerprint",
+      "currentStateFingerprint": "synthetic-primary-state-fingerprint",
+      "currentItemVersion": 1,
+      "currentRevisionNumber": 1,
+      "currentRevisionHash": "synthetic-current-revision-hash",
+      "contentFamily": "SERVICE_AREA",
+      "existingScoreState": {
+        "contentScore": null,
+        "uniquenessScore": null,
+        "contentBand": "UNMEASURED",
+        "uniquenessBand": "UNMEASURED"
+      },
+      "qualityGapSummary": [
+        "Current content quality score is unmeasured.",
+        "Section coverage requires revision."
+      ],
+      "sourceAdequacy": "SUFFICIENT",
+      "legalRiskLevel": "MEDIUM",
+      "technicalSeoGapSummary": [
+        "Heading coverage is incomplete."
+      ],
+      "selectionDisposition": "PRIMARY_PILOT",
+      "pilotPriorityComponents": {
+        "qualityGapScore": 78,
+        "uniquenessGapScore": 68,
+        "structuralGapScore": 75,
+        "sourceAdequacyScore": 84,
+        "legalRiskManageabilityScore": 78,
+        "seoOpportunityScore": 67,
+        "representativeValueScore": 100,
+        "revisionFeasibilityScore": 100,
+        "totalPilotPriorityScore": 82
+      },
+      "proposedRevisionStrategy": [
+        "Preserve the exact legacy target and public route.",
+        "Create an append-only HUMAN revision after a controlled changes request."
+      ],
+      "proposedQualityTarget": "95-100",
+      "blockers": [],
+      "warnings": [
+        "LAWYER_VERIFICATION_REQUIRED",
+        "PENDING_REMEASUREMENT"
+      ],
+      "revisionDiffPlan": {
+        "preserveSections": [
+          "section:synthetic-core"
+        ],
+        "rewriteSections": [
+          "opening-intent-answer"
+        ],
+        "addSections": [
+          "process-overview",
+          "document-checklist",
+          "general-information-disclaimer"
+        ],
+        "removeSections": [
+          "repetitive-introduction"
+        ],
+        "headingChanges": [
+          "Use one H1 and ordered H2 sections."
+        ],
+        "legalClarifications": [
+          "Avoid fixed outcome and duration claims."
+        ],
+        "sourceAdditions": [
+          "Attach source fingerprints."
+        ],
+        "seoChanges": [
+          "Answer user intent in the opening section."
+        ],
+        "internalLinkChanges": [
+          "Review relevant internal links."
+        ],
+        "riskDisclosures": [
+          "Lawyer review remains mandatory."
+        ],
+        "claimsRequiringLawyerVerification": [
+          "All source-dependent legal claims."
+        ]
+      },
+      "proposedRevision": {
+        "proposedRevisionNumber": 2,
+        "proposedRevisionSource": "HUMAN",
+        "proposedInitialAction": "REQUEST_CHANGES_THEN_CREATE_REVISION",
+        "proposedFinalStatus": "IN_REVIEW",
+        "title": "Sentetik Hizmet Alanı Başlığı",
+        "summary": "Bu alan yalnız sözleşme örneği için hazırlanmış sentetik bir özettir.",
+        "content": "# Sentetik Hizmet Alanı Başlığı\n\nBu alan yalnız sözleşme örneğidir.\n\n## Süreç\n\n1. Sentetik belge incelemesi\n2. Sentetik hukuki değerlendirme\n\n## Belgeler\n\n- Sentetik işlem belgesi\n\n## Riskler\n\nSomut dosya ayrıca değerlendirilmelidir.\n\n## Avukat Desteği\n\nAvukat incelemesi dosyaya özgüdür.\n\n## Genel Bilgilendirme\n\nBu metin genel bilgilendirme amacı taşır ve sonuç garantisi değildir.",
+        "structuredMetadata": {
+          "qualityEvaluation": "PENDING_REMEASUREMENT",
+          "legalReviewRequired": true,
+          "legacyServingPreserved": true,
+          "slugChangeRequired": false
+        },
+        "changeSummary": "Sentetik legacy materyal kaynak sınırları korunarak yeniden yapılandırıldı.",
+        "sourceReferences": [
+          {
+            "referenceFingerprint": "synthetic-source-reference-fingerprint",
+            "sourceType": "ServiceArea",
+            "authority": null,
+            "confidenceBand": "HIGH",
+            "usage": "TARGET_SNAPSHOT"
+          }
+        ],
+        "legalReviewNotes": [
+          "Sentetik taslak avukat onayı gerektirir."
+        ],
+        "technicalSeoPlan": [
+          "Mevcut route korunur."
+        ],
+        "internalLinkPlan": [
+          "Sentetik ilgili sayfalar onay öncesi incelenir."
+        ],
+        "qualityTarget": "95-100",
+        "uniquenessTarget": "90-100",
+        "contentScore": null,
+        "uniquenessScore": null,
+        "qualityEvaluation": "PENDING_REMEASUREMENT",
+        "provisionalEvaluation": {
+          "evaluationStatus": "PROVISIONAL_LOCAL_EVALUATION",
+          "provisionalContentQuality": 91,
+          "provisionalUniquenessRisk": "LOW",
+          "headingCoverage": 90,
+          "intentCoverage": 92,
+          "sourceCoverage": 86,
+          "legalSafetyCoverage": 94,
+          "technicalSeoCoverage": 88,
+          "readabilityCoverage": 96,
+          "duplicationRisk": "LOW",
+          "lawyerReviewRequired": true,
+          "controlledImprovementRounds": 0
+        }
+      },
+      "revisionBlueprint": {
+        "selectionReason": "Sentetik temsil değeri.",
+        "currentGaps": [
+          "Sentetik kalite boşluğu."
+        ],
+        "preserveSections": [
+          "section:synthetic-core"
+        ],
+        "rewriteSections": [
+          "opening answer"
+        ],
+        "missingSources": [],
+        "legalRisks": [
+          "Avukat doğrulaması gerekir."
+        ],
+        "proposedHeadingStructure": [
+          "H1: sentetik başlık",
+          "H2: süreç"
+        ],
+        "proposedDepthRange": "900-1500 words",
+        "seoOpportunities": [
+          "Sentetik heading iyileştirmesi."
+        ],
+        "targetQualityBand": "95-100",
+        "targetUniquenessBand": "90-100",
+        "proposedPilotOrder": 1
+      }
+    },
+    {
+      "rank": 2,
+      "itemIdentityFingerprint": "synthetic-secondary-item-fingerprint",
+      "targetIdentityFingerprint": "synthetic-secondary-target-fingerprint",
+      "currentStateFingerprint": "synthetic-secondary-state-fingerprint",
+      "currentItemVersion": 1,
+      "currentRevisionNumber": 1,
+      "currentRevisionHash": "synthetic-secondary-revision-hash",
+      "contentFamily": "ARTICLE",
+      "existingScoreState": {
+        "contentScore": null,
+        "uniquenessScore": null,
+        "contentBand": "UNMEASURED",
+        "uniquenessBand": "UNMEASURED"
+      },
+      "qualityGapSummary": [
+        "Section coverage requires revision."
+      ],
+      "sourceAdequacy": "LIMITED",
+      "legalRiskLevel": "MEDIUM",
+      "technicalSeoGapSummary": [
+        "Internal link plan requires review."
+      ],
+      "selectionDisposition": "SECONDARY_BLUEPRINT",
+      "pilotPriorityComponents": {
+        "qualityGapScore": 78,
+        "uniquenessGapScore": 68,
+        "structuralGapScore": 60,
+        "sourceAdequacyScore": 58,
+        "legalRiskManageabilityScore": 78,
+        "seoOpportunityScore": 67,
+        "representativeValueScore": 94,
+        "revisionFeasibilityScore": 100,
+        "totalPilotPriorityScore": 74
+      },
+      "proposedRevisionStrategy": [
+        "Augment sources before approval."
+      ],
+      "proposedQualityTarget": "85-94",
+      "blockers": [],
+      "warnings": [
+        "SOURCE_AUGMENTATION_REQUIRED"
+      ],
+      "revisionDiffPlan": null,
+      "proposedRevision": null,
+      "revisionBlueprint": {
+        "selectionReason": "Sentetik makale ailesini temsil eder.",
+        "currentGaps": [
+          "Kaynak kapsamı sınırlı."
+        ],
+        "preserveSections": [
+          "section:synthetic-article"
+        ],
+        "rewriteSections": [
+          "opening answer"
+        ],
+        "missingSources": [
+          "Resmi kaynak doğrulaması gerekir."
+        ],
+        "legalRisks": [
+          "Kaynağa bağlı iddialar doğrulanmalıdır."
+        ],
+        "proposedHeadingStructure": [
+          "H1: sentetik makale",
+          "H2: temel cevap"
+        ],
+        "proposedDepthRange": "900-1500 words",
+        "seoOpportunities": [
+          "Arama niyeti ilk bölümde yanıtlanır."
+        ],
+        "targetQualityBand": "85-94",
+        "targetUniquenessBand": "80-89",
+        "proposedPilotOrder": 2
+      }
+    },
+    {
+      "rank": 3,
+      "itemIdentityFingerprint": "synthetic-blocked-item-fingerprint",
+      "targetIdentityFingerprint": "synthetic-blocked-target-fingerprint",
+      "currentStateFingerprint": "synthetic-blocked-state-fingerprint",
+      "currentItemVersion": 1,
+      "currentRevisionNumber": 1,
+      "currentRevisionHash": "synthetic-blocked-revision-hash",
+      "contentFamily": "FAQ",
+      "existingScoreState": {
+        "contentScore": null,
+        "uniquenessScore": null,
+        "contentBand": "UNMEASURED",
+        "uniquenessBand": "UNMEASURED"
+      },
+      "qualityGapSummary": [
+        "Content is too thin for the pilot."
+      ],
+      "sourceAdequacy": "INSUFFICIENT",
+      "legalRiskLevel": "LOW",
+      "technicalSeoGapSummary": [],
+      "selectionDisposition": "BLOCKED_FOR_PILOT",
+      "pilotPriorityComponents": {
+        "qualityGapScore": 78,
+        "uniquenessGapScore": 68,
+        "structuralGapScore": 80,
+        "sourceAdequacyScore": 30,
+        "legalRiskManageabilityScore": 95,
+        "seoOpportunityScore": 45,
+        "representativeValueScore": 76,
+        "revisionFeasibilityScore": 56,
+        "totalPilotPriorityScore": 63
+      },
+      "proposedRevisionStrategy": [
+        "Augment sources before approval."
+      ],
+      "proposedQualityTarget": "85-94",
+      "blockers": [
+        "SOURCE_AUGMENTATION_REQUIRED"
+      ],
+      "warnings": [
+        "LAWYER_VERIFICATION_REQUIRED"
+      ],
+      "revisionDiffPlan": null,
+      "proposedRevision": null,
+      "revisionBlueprint": {
+        "selectionReason": "Sentetik blokaj örneği.",
+        "currentGaps": [
+          "Kaynak yetersiz."
+        ],
+        "preserveSections": [],
+        "rewriteSections": [
+          "full answer"
+        ],
+        "missingSources": [
+          "Kaynak artırımı gerekir."
+        ],
+        "legalRisks": [
+          "Avukat doğrulaması gerekir."
+        ],
+        "proposedHeadingStructure": [
+          "H1: sentetik soru"
+        ],
+        "proposedDepthRange": "500-900 words",
+        "seoOpportunities": [],
+        "targetQualityBand": "85-94",
+        "targetUniquenessBand": "80-89",
+        "proposedPilotOrder": 3
+      }
+    }
+  ]
+}
