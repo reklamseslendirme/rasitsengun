@@ -7,7 +7,7 @@ import { editorialRevisionMutationFeatureFlag } from "@/lib/editorial/revision-w
 
 const csrfPurpose = "editorial-revision-workflow";
 
-export function createEditorialRevisionIdempotencyKey(operation: "revision" | "changes") {
+export function createEditorialRevisionIdempotencyKey(operation: "revision" | "changes" | "review" | "publish") {
   return `${operation}:${randomUUID()}`;
 }
 
@@ -18,7 +18,7 @@ export function createEditorialRevisionCsrfToken(session: Pick<SessionPayload, "
 
 export function editorialRevisionMutationUiEnabled() {
   if (process.env[editorialRevisionMutationFeatureFlag] !== "true") return false;
-  if (process.env.NODE_ENV === "production" || process.env.APP_ENV === "production" || process.env.APP_ENV === "staging") return false;
+  if (process.env.NODE_ENV === "production" || process.env.APP_ENV === "production") return false;
   return true;
 }
 

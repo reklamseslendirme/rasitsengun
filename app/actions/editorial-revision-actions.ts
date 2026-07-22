@@ -8,7 +8,13 @@ import { auth } from "@/lib/auth/session";
 import { verifyEditorialRevisionCsrfToken } from "@/lib/editorial/revision-action-helpers";
 import { editorialRevisionWorkflowService } from "@/lib/editorial/revision-workflow-service";
 import { isEditorialRevisionWorkflowError } from "@/lib/editorial/revision-workflow-errors";
-import { createHumanEditorialRevisionSchema, formDataToRecord, requestEditorialChangesSchema } from "@/lib/validations/editorial-revision";
+import {
+  createHumanEditorialRevisionSchema,
+  formDataToRecord,
+  publishEditorialRevisionSchema,
+  requestEditorialChangesSchema,
+  reviewEditorialRevisionSchema
+} from "@/lib/validations/editorial-revision";
 
 export async function requestEditorialChangesAction(formData: FormData) {
   const session = await requireEditorialMutationSession();
@@ -65,6 +71,61 @@ export async function createHumanEditorialRevisionAction(formData: FormData) {
   revalidatePath(`/admin/icerik-onay-merkezi/${parsed.data.itemId}`);
   revalidatePath("/admin/icerik-onay-merkezi");
   redirect(`/admin/icerik-onay-merkezi/${parsed.data.itemId}?success=revision-created`);
+}
+
+export async function reviewEditorialRevisionAction(formData: FormData) {
+  const session = await requireEditorialMutationSession();
+  const parsed = reviewEditorialRevisionSchema.safeParse(formDataToRecord(formData));
+  if (!parsed.success) redirect(errorPath("/admin/icerik-onay-merkezi", "validation"));
+  const originVerified = await verifyOrigin();
+  const csrfVerified = verifyEditorialRevisionCsrfToken(parsed.data.csrfToken, session, parsed.data.itemId);
+  try {
+    await editorialRevisionWorkflowService.reviewEditorialRevision({
+      itemId: parsed.data.itemId,
+      expectedItemVersion: parsed.data.expectedItemVersion,
+      expectedCurrentRevisionNumber: parsed.data.expectedCurrentRevisionNumber,
+      decision: parsed.data.decision,
+      reason: parsed.data.reason || null,
+      idempotencyKey: parsed.data.idempotencyKey,
+      context: {
+        actor: { userId: session.sub, role: session.role },
+        originVerified,
+        csrfVerified
+      }
+    });
+  } catch (error) {
+    redirect(errorPath(`/admin/icerik-onay-merkezi/${parsed.data.itemId}`, errorCode(error)));
+  }
+  revalidatePath(`/admin/icerik-onay-merkezi/${parsed.data.itemId}`);
+  revalidatePath("/admin/icerik-onay-merkezi");
+  redirect(`/admin/icerik-onay-merkezi/${parsed.data.itemId}?success=reviewed`);
+}
+
+export async function publishEditorialRevisionAction(formData: FormData) {
+  const session = await requireEditorialMutationSession();
+  const parsed = publishEditorialRevisionSchema.safeParse(formDataToRecord(formData));
+  if (!parsed.success) redirect(errorPath("/admin/icerik-onay-merkezi", "validation"));
+  const originVerified = await verifyOrigin();
+  const csrfVerified = verifyEditorialRevisionCsrfToken(parsed.data.csrfToken, session, parsed.data.itemId);
+  try {
+    await editorialRevisionWorkflowService.publishEditorialRevision({
+      itemId: parsed.data.itemId,
+      expectedItemVersion: parsed.data.expectedItemVersion,
+      expectedCurrentRevisionNumber: parsed.data.expectedCurrentRevisionNumber,
+      idempotencyKey: parsed.data.idempotencyKey,
+      context: {
+        actor: { userId: session.sub, role: session.role },
+        originVerified,
+        csrfVerified
+      }
+    });
+  } catch (error) {
+    redirect(errorPath(`/admin/icerik-onay-merkezi/${parsed.data.itemId}`, errorCode(error)));
+  }
+  revalidatePath(`/admin/icerik-onay-merkezi/${parsed.data.itemId}`);
+  revalidatePath("/admin/icerik-onay-merkezi");
+  revalidatePath("/sitemap.xml");
+  redirect(`/admin/icerik-onay-merkezi/${parsed.data.itemId}?success=published`);
 }
 
 async function requireEditorialMutationSession() {

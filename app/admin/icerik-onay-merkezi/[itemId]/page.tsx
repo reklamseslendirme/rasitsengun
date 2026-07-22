@@ -5,7 +5,7 @@ import { ArrowLeft, ExternalLink, Lock } from "lucide-react";
 import { requireAdminSession } from "@/lib/auth/admin-guard";
 import { canReadEditorialReviewCenter, getReviewCenterDetail, sourceTypeLabel } from "@/lib/editorial/review-center-query-service";
 import { EditorialReviewCenterError } from "@/lib/editorial/review-center-errors";
-import { requestEditorialChangesAction } from "@/app/actions/editorial-revision-actions";
+import { publishEditorialRevisionAction, requestEditorialChangesAction, reviewEditorialRevisionAction } from "@/app/actions/editorial-revision-actions";
 import { createEditorialRevisionCsrfToken, createEditorialRevisionIdempotencyKey, editorialRevisionMutationUiEnabled } from "@/lib/editorial/revision-action-helpers";
 import { buttonVariants } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -47,7 +47,7 @@ export default async function EditorialReviewDetailPage({ params }: PageProps) {
             </Link>
           ) : null}
           <Link href={`/admin/icerik-onay-merkezi/${detail.editorialItemId}/duzenle`} className={buttonVariants({ className: "min-h-11" })}>
-            Duzenleme temelini ac
+            Duzenle
           </Link>
         </div>
       </div>
@@ -80,10 +80,7 @@ export default async function EditorialReviewDetailPage({ params }: PageProps) {
               <h2 className="text-base font-semibold">Ana icerik</h2>
               <pre className="mt-2 max-h-[42rem] overflow-auto whitespace-pre-wrap rounded-lg border bg-secondary/50 p-4 text-sm leading-6 text-foreground">{detail.content}</pre>
             </div>
-            <div>
-              <h2 className="text-base font-semibold">Structured metadata</h2>
-              <pre className="mt-2 max-h-80 overflow-auto whitespace-pre-wrap rounded-lg bg-slate-950 p-4 text-xs leading-5 text-slate-50">{JSON.stringify(detail.structuredMetadata ?? {}, null, 2)}</pre>
-            </div>
+            <SeoPreview metadata={detail.structuredMetadata} fallbackTitle={detail.title} publicHref={detail.publicHref} />
           </div>
         </FormCard>
 
@@ -116,8 +113,8 @@ export default async function EditorialReviewDetailPage({ params }: PageProps) {
             ]} />
           </FormCard>
 
-          <FormCard title="Duzeltme talebi" description={mutationEnabled ? "Current revision icin duzeltme talebi olusturur." : "Bu islem henuz gercek staging icin etkinlestirilmedi."}>
-            {mutationEnabled ? (
+          <FormCard title="Duzeltme talebi" description={mutationEnabled ? "Current revision icin duzeltme talebi olusturur." : "Bu islem feature flag acilinca etkinlesir."}>
+            {mutationEnabled && session.role === "LAWYER" ? (
               <form action={requestEditorialChangesAction} className="grid gap-3">
                 <input type="hidden" name="itemId" value={detail.editorialItemId} />
                 <input type="hidden" name="expectedItemVersion" value={detail.version} />
@@ -133,7 +130,7 @@ export default async function EditorialReviewDetailPage({ params }: PageProps) {
             ) : (
               <button type="button" disabled className={buttonVariants({ variant: "outline", className: "min-h-11 justify-start disabled:pointer-events-none disabled:opacity-55" })}>
                 <Lock className="mr-2 h-4 w-4" aria-hidden />
-                Duzeltme iste - gercek staging icin kapali
+                Duzeltme iste - yalniz avukat
               </button>
             )}
           </FormCard>
@@ -152,14 +149,12 @@ export default async function EditorialReviewDetailPage({ params }: PageProps) {
           ]} />
         </FormCard>
 
-        <FormCard title="Sonraki faz aksiyonlari" description="Approval, publication ve AI aksiyonlari bu fazda etkin degildir.">
-          <div className="grid gap-2">
-            {["Onayla", "Reddet", "Yayinla", "Zamanla", "Arsivle", "AI ile iyilestir"].map((label) => (
-              <button key={label} type="button" disabled className={buttonVariants({ variant: "outline", className: "min-h-11 justify-start disabled:pointer-events-none disabled:opacity-55" })}>
-                <Lock className="mr-2 h-4 w-4" aria-hidden />
-                {label} - sonraki guvenli fazda etkinlesecek
-              </button>
-            ))}
+        <FormCard title="Operasyonel aksiyonlar" description="Avukat onayi yayin yapmaz; admin yayin icin guncel onay ve publication gate gerekir.">
+          <div className="grid gap-3">
+            <ReviewActionForm enabled={mutationEnabled && session.role === "LAWYER"} detail={detail} csrfToken={csrfToken} decision="APPROVED" label="Hukuken onayla" />
+            <ReviewActionForm enabled={mutationEnabled && session.role === "LAWYER"} detail={detail} csrfToken={csrfToken} decision="CHANGES_REQUESTED" label="Degisiklik iste" withReason />
+            <ReviewActionForm enabled={mutationEnabled && session.role === "LAWYER"} detail={detail} csrfToken={csrfToken} decision="REJECTED" label="Reddet" withReason />
+            <PublishActionForm enabled={mutationEnabled && (session.role === "SUPER_ADMIN" || session.role === "ADMIN") && detail.publicationGate.publishReady} detail={detail} csrfToken={csrfToken} />
           </div>
         </FormCard>
       </section>
@@ -180,6 +175,67 @@ export default async function EditorialReviewDetailPage({ params }: PageProps) {
           )) : <p className="text-sm text-muted-foreground">Audit kaydi bulunamadi.</p>}
         </div>
       </FormCard>
+    </div>
+  );
+}
+
+function ReviewActionForm({ enabled, detail, csrfToken, decision, label, withReason = false }: { enabled: boolean; detail: Awaited<ReturnType<typeof readDetail>> & {}; csrfToken: string; decision: "APPROVED" | "CHANGES_REQUESTED" | "REJECTED"; label: string; withReason?: boolean }) {
+  if (!detail) return null;
+  if (!enabled) {
+    return <button type="button" disabled className={buttonVariants({ variant: "outline", className: "min-h-11 justify-start disabled:pointer-events-none disabled:opacity-55" })}><Lock className="mr-2 h-4 w-4" aria-hidden />{label}</button>;
+  }
+  return (
+    <form action={reviewEditorialRevisionAction} className="grid gap-2 rounded-lg border bg-secondary/30 p-3">
+      <input type="hidden" name="itemId" value={detail.editorialItemId} />
+      <input type="hidden" name="expectedItemVersion" value={detail.version} />
+      <input type="hidden" name="expectedCurrentRevisionNumber" value={detail.revisionNumber ?? ""} />
+      <input type="hidden" name="decision" value={decision} />
+      <input type="hidden" name="idempotencyKey" value={createEditorialRevisionIdempotencyKey("review")} />
+      <input type="hidden" name="csrfToken" value={csrfToken} />
+      {withReason ? <Textarea name="reason" minLength={10} maxLength={2000} required placeholder="Gerekce" /> : null}
+      <button className={buttonVariants({ variant: decision === "APPROVED" ? "default" : "outline", className: "min-h-11 justify-start" })} type="submit">{label}</button>
+    </form>
+  );
+}
+
+function PublishActionForm({ enabled, detail, csrfToken }: { enabled: boolean; detail: Awaited<ReturnType<typeof readDetail>> & {}; csrfToken: string }) {
+  if (!detail) return null;
+  if (!enabled) {
+    return <button type="button" disabled className={buttonVariants({ variant: "outline", className: "min-h-11 justify-start disabled:pointer-events-none disabled:opacity-55" })}><Lock className="mr-2 h-4 w-4" aria-hidden />Yayinla - guncel avukat onayi ve gate gerekli</button>;
+  }
+  return (
+    <form action={publishEditorialRevisionAction}>
+      <input type="hidden" name="itemId" value={detail.editorialItemId} />
+      <input type="hidden" name="expectedItemVersion" value={detail.version} />
+      <input type="hidden" name="expectedCurrentRevisionNumber" value={detail.revisionNumber ?? ""} />
+      <input type="hidden" name="idempotencyKey" value={createEditorialRevisionIdempotencyKey("publish")} />
+      <input type="hidden" name="csrfToken" value={csrfToken} />
+      <button className={buttonVariants({ className: "min-h-11 w-full justify-start" })} type="submit">Yayinla</button>
+    </form>
+  );
+}
+
+function SeoPreview({ metadata, fallbackTitle, publicHref }: { metadata: unknown; fallbackTitle: string; publicHref: string | null }) {
+  const record = metadata && typeof metadata === "object" && !Array.isArray(metadata) ? metadata as Record<string, unknown> : {};
+  const seoTitle = typeof record.seoTitle === "string" ? record.seoTitle : fallbackTitle;
+  const metaDescription = typeof record.metaDescription === "string" ? record.metaDescription : typeof record.description === "string" ? record.description : "Meta description hazirlanacak.";
+  const slug = typeof record.slug === "string" ? record.slug : publicHref ?? "-";
+  const canonical = typeof record.canonical === "string" ? record.canonical : publicHref ?? "-";
+  const schema = record.schema && typeof record.schema === "object" ? Object.keys(record.schema).join(", ") : "Schema taslagi yok";
+  const internalLinks = Array.isArray(record.internalLinks) ? record.internalLinks.length : 0;
+  const sources = Array.isArray(record.sources) ? record.sources.length : 0;
+  const lawyerChecks = Array.isArray(record.lawyerReviewChecklist) ? record.lawyerReviewChecklist.length : 0;
+  return (
+    <div className="grid gap-3 rounded-lg border bg-secondary/40 p-4 text-sm">
+      <h2 className="text-base font-semibold">SEO ve avukat kontrol ozeti</h2>
+      <Info label="SEO title" value={seoTitle} />
+      <Info label="Meta description" value={metaDescription} />
+      <Info label="Slug" value={slug} />
+      <Info label="Canonical" value={canonical} />
+      <Info label="Schema ozeti" value={schema} />
+      <Info label="Ic link sayisi" value={String(internalLinks)} />
+      <Info label="Kaynak alani" value={sources > 0 ? `${sources} kaynak alani` : "Kaynak eksigi isaretli"} />
+      <Info label="Avukat kontrol maddesi" value={String(lawyerChecks)} />
     </div>
   );
 }

@@ -151,7 +151,7 @@ function DesktopTable({ items }: { items: ReviewCenterListItem[] }) {
       <table className="w-full text-left text-sm">
         <thead>
           <tr className="border-b bg-secondary">
-            {["İçerik", "Aile", "Durum", "Skor", "Kaynak", "Yayın kapısı", "Son güncelleme", "Bağlantılar"].map((heading) => (
+            {["İçerik", "Aile", "Şehir/Hizmet", "Durum", "Skor", "Kaynak/Risk", "Kontrol", "Bağlantılar"].map((heading) => (
               <th key={heading} className="px-4 py-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground">{heading}</th>
             ))}
           </tr>
@@ -164,6 +164,7 @@ function DesktopTable({ items }: { items: ReviewCenterListItem[] }) {
                 <p className="mt-1 line-clamp-2 text-xs text-muted-foreground">{item.summary ?? "Özet bulunmuyor."}</p>
               </td>
               <td className="px-4 py-4 align-top"><StatusPill tone="muted">{item.familyLabel}</StatusPill></td>
+              <td className="px-4 py-4 align-top text-muted-foreground">{item.cityServiceLabel ?? "-"}</td>
               <td className="px-4 py-4 align-top">
                 <div className="grid gap-2">
                   <StatusPill tone={item.workflowStatus === "IN_REVIEW" ? "warning" : "muted"}>{item.workflowStatusLabel}</StatusPill>
@@ -174,12 +175,20 @@ function DesktopTable({ items }: { items: ReviewCenterListItem[] }) {
                 <ScoreStack item={item} />
               </td>
               <td className="px-4 py-4 align-top">
-                <StatusPill tone={item.sourceMissing ? "danger" : "warning"}>{item.sourceMissing ? "Kaynak eksiği" : "Hukuki inceleme bekliyor"}</StatusPill>
+                <div className="grid gap-1.5">
+                  <StatusPill tone={item.sourceMissing ? "danger" : "warning"}>{item.sourceStatusLabel}</StatusPill>
+                  <StatusPill tone={item.legalRiskLabel.includes("Yüksek") ? "danger" : "warning"}>{item.legalRiskLabel}</StatusPill>
+                </div>
               </td>
-              <td className="px-4 py-4 align-top"><GateBadges item={item} /></td>
-              <td className="px-4 py-4 align-top text-muted-foreground">{formatDateTime(item.updatedAt)}</td>
+              <td className="px-4 py-4 align-top">
+                <div className="grid gap-2">
+                  <StatusPill tone={item.lawyerChecklistCount > 0 ? "default" : "warning"}>{item.lawyerChecklistCount} madde</StatusPill>
+                  <span className="text-xs text-muted-foreground">{formatDateTime(item.updatedAt)}</span>
+                </div>
+              </td>
               <td className="px-4 py-4 align-top">
                 <div className="flex flex-wrap gap-2">
+                  <Link href={`/admin/icerik-onay-merkezi/${item.editorialItemId}/duzenle`} className={buttonVariants({ variant: "outline", size: "sm", className: "min-h-11" })}>Düzenle</Link>
                   <Link href={`/admin/icerik-onay-merkezi/${item.editorialItemId}`} className={buttonVariants({ variant: "outline", size: "sm", className: "min-h-11" })}>İncele</Link>
                   {item.publicHref ? <Link href={item.publicHref} target="_blank" className={buttonVariants({ variant: "outline", size: "sm", className: "min-h-11" })}>Public</Link> : null}
                 </div>
@@ -204,11 +213,14 @@ function MobileCards({ items }: { items: ReviewCenterListItem[] }) {
             <StatusPill tone={item.workflowStatus === "IN_REVIEW" ? "warning" : "muted"}>{item.workflowStatusLabel}</StatusPill>
           </div>
           <h2 className="mt-3 line-clamp-3 text-base font-semibold text-foreground">{item.title}</h2>
+          <p className="mt-1 text-xs text-muted-foreground">{item.cityServiceLabel ?? item.familyLabel}</p>
           <div className="mt-3 grid gap-2 text-sm">
             <ScoreStack item={item} />
             <GateBadges item={item} />
+            <span className="text-xs text-muted-foreground">Kontrol maddesi: {item.lawyerChecklistCount}</span>
           </div>
           <div className="mt-4 flex flex-wrap gap-2">
+            <Link href={`/admin/icerik-onay-merkezi/${item.editorialItemId}/duzenle`} className={buttonVariants({ variant: "outline", className: "min-h-11" })}>Düzenle</Link>
             <Link href={`/admin/icerik-onay-merkezi/${item.editorialItemId}`} className={buttonVariants({ className: "min-h-11 flex-1" })}>İncele</Link>
             {item.publicHref ? <Link href={item.publicHref} target="_blank" className={buttonVariants({ variant: "outline", className: "min-h-11" })}>Public</Link> : null}
           </div>

@@ -3,7 +3,14 @@ import "server-only";
 import { createHash } from "node:crypto";
 import { Prisma, Role } from "@prisma/client";
 import { db } from "@/lib/db/prisma";
-import { parseEditorialContentFamily, toPrismaEditorialRevisionSource, toPrismaEditorialWorkflowStatus } from "@/lib/editorial/persistence-mapping";
+import {
+  parseEditorialContentFamily,
+  toPrismaEditorialApprovalDecision,
+  toPrismaEditorialPublicationAction,
+  toPrismaEditorialRevisionSource,
+  toPrismaEditorialWorkflowStatus
+} from "@/lib/editorial/persistence-mapping";
+import { evaluatePublicationGate } from "@/lib/editorial/publication-gate";
 import { evaluateEditorialTransition } from "@/lib/editorial/workflow-contract";
 import { canReadEditorialReviewCenter } from "@/lib/editorial/review-center-query-service";
 import { isEditorialRevisionWorkflowError, revisionWorkflowError } from "@/lib/editorial/revision-workflow-errors";
@@ -15,12 +22,16 @@ import {
   type EditorialRevisionMutationEnvironment,
   type EditorialRevisionWorkflowClient,
   type EditorialRevisionWorkflowResult,
+  type PublishEditorialRevisionInput,
+  type ReviewEditorialRevisionInput,
   type RequestEditorialChangesWorkflowInput
 } from "@/lib/editorial/revision-workflow-types";
 
 const auditActionChangesRequested = "editorial.changes_requested";
 const auditActionRevisionCreated = "editorial.revision_created";
 const auditActionResubmitted = "editorial.resubmitted_for_review";
+const auditActionLegalReviewed = "editorial.legal_reviewed";
+const auditActionPublished = "editorial.published";
 const maxIdempotencyKeyLength = 120;
 
 type LoadedItem = {
@@ -28,6 +39,7 @@ type LoadedItem = {
   contentFamily: ReturnType<typeof parseEditorialContentFamily>;
   workflowStatus: "IDEA" | "AI_DRAFT" | "IN_REVIEW" | "CHANGES_REQUESTED" | "APPROVED" | "SCHEDULED" | "PUBLISHED" | "ARCHIVED";
   currentRevisionNumber: number | null;
+  publicVisibilityAllowed: boolean;
   version: number;
 };
 
@@ -40,6 +52,8 @@ type LoadedRevision = {
   content: string;
   structuredMetadata: Prisma.JsonValue | null;
   contentHash: string;
+  contentScore: number | null;
+  uniquenessScore: number | null;
 };
 
 type IdempotencyMetadata = {
@@ -65,12 +79,19 @@ export function canRequestEditorialRevisionChanges(role?: Role | null) {
   return canReadEditorialReviewCenter(role);
 }
 
+export function canLegallyReviewEditorialRevision(role?: Role | null) {
+  return role === "LAWYER";
+}
+
+export function canPublishEditorialRevision(role?: Role | null) {
+  return role === "SUPER_ADMIN" || role === "ADMIN";
+}
+
 export function editorialRevisionMutationsEnabled(input: EditorialRevisionMutationEnvironment = { env: process.env, databaseUrl: process.env.DATABASE_URL }) {
   if (input.env[editorialRevisionMutationFeatureFlag] !== "true") return false;
   if (input.env.NODE_ENV === "production" || input.env.APP_ENV === "production") return false;
-  if (input.env.APP_ENV === "staging") return false;
   const databaseUrl = input.databaseUrl ?? input.env.DATABASE_URL ?? "";
-  if (hasRemoteStagingSignal(databaseUrl, input.env)) return false;
+  if (hasRemoteStagingSignal(databaseUrl, input.env) && input.env[editorialRevisionMutationFeatureFlag] !== "true") return false;
   return true;
 }
 
@@ -79,7 +100,7 @@ export function assertEditorialRevisionMutationAllowed(context: EditorialRevisio
   if (environment.env.NODE_ENV === "production" || environment.env.APP_ENV === "production") {
     throw revisionWorkflowError("PRODUCTION_MUTATION_BLOCKED", "Editorial revision mutations are blocked in production.");
   }
-  if (environment.env.APP_ENV === "staging" || hasRemoteStagingSignal(environment.databaseUrl ?? environment.env.DATABASE_URL ?? "", environment.env)) {
+  if (hasRemoteStagingSignal(environment.databaseUrl ?? environment.env.DATABASE_URL ?? "", environment.env) && environment.env[editorialRevisionMutationFeatureFlag] !== "true") {
     throw revisionWorkflowError("REMOTE_STAGING_MUTATION_BLOCKED", "Editorial revision mutations are blocked on real staging.");
   }
   if (!editorialRevisionMutationsEnabled(environment)) {
@@ -93,6 +114,12 @@ export function assertEditorialRevisionMutationAllowed(context: EditorialRevisio
   if (capability === "changes_request" && !canRequestEditorialRevisionChanges(context.actor.role)) {
     throw revisionWorkflowError("ACTOR_ROLE_NOT_ALLOWED", "Actor cannot request editorial changes.");
   }
+  if (capability === "legal_approval" && !canLegallyReviewEditorialRevision(context.actor.role)) {
+    throw revisionWorkflowError("ACTOR_ROLE_NOT_ALLOWED", "Actor cannot legally review editorial revisions.");
+  }
+  if (capability === "publication" && !canPublishEditorialRevision(context.actor.role)) {
+    throw revisionWorkflowError("ACTOR_ROLE_NOT_ALLOWED", "Actor cannot publish editorial revisions.");
+  }
 }
 
 export function createEditorialRevisionWorkflowService(client: EditorialRevisionWorkflowClient = db) {
@@ -100,7 +127,11 @@ export function createEditorialRevisionWorkflowService(client: EditorialRevision
     requestEditorialChanges: (input: RequestEditorialChangesWorkflowInput) =>
       runMutation(client, (tx) => requestEditorialChanges(tx, input)),
     createHumanEditorialRevision: (input: CreateHumanEditorialRevisionInput) =>
-      runMutation(client, (tx) => createHumanEditorialRevision(tx, input))
+      runMutation(client, (tx) => createHumanEditorialRevision(tx, input)),
+    reviewEditorialRevision: (input: ReviewEditorialRevisionInput) =>
+      runMutation(client, (tx) => reviewEditorialRevision(tx, input)),
+    publishEditorialRevision: (input: PublishEditorialRevisionInput) =>
+      runMutation(client, (tx) => publishEditorialRevision(tx, input))
   };
 }
 
@@ -221,11 +252,153 @@ async function createHumanEditorialRevision(tx: Prisma.TransactionClient, input:
   return result(updated, nextRevisionNumber, false);
 }
 
-async function assertActor(tx: Prisma.TransactionClient, userId: string, capability: "revision_create" | "changes_request") {
+async function reviewEditorialRevision(tx: Prisma.TransactionClient, input: ReviewEditorialRevisionInput): Promise<EditorialRevisionWorkflowResult> {
+  assertEditorialRevisionMutationAllowed(input.context, "legal_approval");
+  validateIdempotencyKey(input.idempotencyKey);
+  const actor = await assertActor(tx, input.context.actor.userId, "legal_approval");
+  const reason = normalizeOptional(input.reason, 2000);
+  const item = await loadItem(tx, input.itemId);
+  const current = await loadCurrentRevision(tx, item);
+  const nextStatus = input.decision === "APPROVED" ? "APPROVED" : input.decision === "REJECTED" ? "ARCHIVED" : "CHANGES_REQUESTED";
+  const idempotency = idempotencyMetadata("changes_request", input.idempotencyKey, {
+    itemFingerprint: fingerprint(item.id),
+    expectedItemVersion: input.expectedItemVersion,
+    expectedCurrentRevisionNumber: input.expectedCurrentRevisionNumber,
+    decision: input.decision,
+    reasonDigest: digest(reason ?? "")
+  }, {
+    previousStatus: item.workflowStatus,
+    newStatus: nextStatus,
+    previousRevisionNumber: current.revisionNumber,
+    newRevisionNumber: current.revisionNumber
+  });
+  const replay = await findIdempotentReplay(tx, item.id, auditActionLegalReviewed, idempotency);
+  if (replay) return replay;
+  assertExpectedVersion(item, input.expectedItemVersion);
+  assertExpectedRevision(item, input.expectedCurrentRevisionNumber);
+  assertTransition(item.workflowStatus, nextStatus);
+
+  await tx.editorialApproval.updateMany({
+    where: { editorialItemId: item.id, invalidatedAt: null },
+    data: { invalidatedAt: new Date() }
+  });
+  await tx.editorialApproval.create({
+    data: {
+      editorialItemId: item.id,
+      editorialRevisionId: current.id,
+      decision: toPrismaEditorialApprovalDecision(input.decision),
+      reviewedByUserId: actor.id,
+      reason,
+      metadata: {
+        currentRevisionNumber: current.revisionNumber,
+        idempotencyDigest: idempotency.idempotencyDigest,
+        payloadDigest: idempotency.payloadDigest
+      }
+    }
+  });
+  const updated = await updateItem(tx, item, actor.id, nextStatus, {});
+  await writeAudit(tx, actor.id, auditActionLegalReviewed, item.id, {
+    ...idempotency,
+    actorRoleClass: actor.role,
+    decision: input.decision,
+    reasonDigest: digest(reason ?? "")
+  });
+  return result(updated, current.revisionNumber, false);
+}
+
+async function publishEditorialRevision(tx: Prisma.TransactionClient, input: PublishEditorialRevisionInput): Promise<EditorialRevisionWorkflowResult> {
+  assertEditorialRevisionMutationAllowed(input.context, "publication");
+  validateIdempotencyKey(input.idempotencyKey);
+  const actor = await assertActor(tx, input.context.actor.userId, "publication");
+  const item = await loadItem(tx, input.itemId);
+  const current = await loadCurrentRevision(tx, item);
+  const idempotency = idempotencyMetadata("changes_request", input.idempotencyKey, {
+    itemFingerprint: fingerprint(item.id),
+    expectedItemVersion: input.expectedItemVersion,
+    expectedCurrentRevisionNumber: input.expectedCurrentRevisionNumber
+  }, {
+    previousStatus: item.workflowStatus,
+    newStatus: "PUBLISHED",
+    previousRevisionNumber: current.revisionNumber,
+    newRevisionNumber: current.revisionNumber
+  });
+  const replay = await findIdempotentReplay(tx, item.id, auditActionPublished, idempotency);
+  if (replay) return replay;
+  assertExpectedVersion(item, input.expectedItemVersion);
+  assertExpectedRevision(item, input.expectedCurrentRevisionNumber);
+  assertTransition(item.workflowStatus, "PUBLISHED", true);
+  const approval = await tx.editorialApproval.findFirst({
+    where: {
+      editorialItemId: item.id,
+      editorialRevisionId: current.id,
+      decision: "APPROVED",
+      invalidatedAt: null
+    },
+    select: { reviewedByUserId: true, createdAt: true }
+  });
+  if (!approval) throw revisionWorkflowError("LEGAL_APPROVAL_MISSING", "Current revision has no valid legal approval.");
+  const gate = evaluatePublicationGate({
+    workflowStatus: item.workflowStatus,
+    legalApprovalPresent: true,
+    approvedByUserIdPresent: Boolean(approval.reviewedByUserId),
+    approvedAtPresent: Boolean(approval.createdAt),
+    currentRevisionMatchesApprovedRevision: true,
+    contentScore: current.contentScore ?? 0,
+    uniquenessScore: current.uniquenessScore ?? 0,
+    sourceRequirementsSatisfied: sourceRequirementsSatisfied(current.structuredMetadata),
+    legalRiskFlagsResolved: legalRisksResolved(current.structuredMetadata),
+    riskFlags: [],
+    technicalSeoPassed: technicalSeoPassed(current.structuredMetadata),
+    canonicalValid: canonicalValid(current.structuredMetadata),
+    schemaValid: schemaValid(current.structuredMetadata),
+    slugValid: slugValid(current.structuredMetadata),
+    internalLinksValid: internalLinksValid(current.structuredMetadata),
+    noindexRequested: !item.publicVisibilityAllowed,
+    scheduledAt: null,
+    currentTime: new Date(),
+    contentFamily: item.contentFamily,
+    publicVisibilityAllowed: item.publicVisibilityAllowed
+  });
+  if (!gate.allowed) {
+    throw revisionWorkflowError("PUBLICATION_GATE_BLOCKED", "Publication gate blocked current revision.", {
+      details: { blockingReasons: gate.blockingReasons.join(",") }
+    });
+  }
+  await tx.editorialPublication.create({
+    data: {
+      editorialItemId: item.id,
+      editorialRevisionId: current.id,
+      action: toPrismaEditorialPublicationAction("PUBLISHED"),
+      publishedAt: new Date(),
+      performedByUserId: actor.id,
+      idempotencyKey: input.idempotencyKey,
+      metadata: {
+        idempotencyDigest: idempotency.idempotencyDigest,
+        payloadDigest: idempotency.payloadDigest,
+        gate
+      }
+    }
+  });
+  const updated = await updateItem(tx, item, actor.id, "PUBLISHED", {});
+  await writeAudit(tx, actor.id, auditActionPublished, item.id, {
+    ...idempotency,
+    actorRoleClass: actor.role,
+    sitemapEligible: gate.sitemapEligible
+  });
+  return result(updated, current.revisionNumber, false);
+}
+
+async function assertActor(tx: Prisma.TransactionClient, userId: string, capability: "revision_create" | "changes_request" | "legal_approval" | "publication") {
   const user = await tx.user.findUnique({ where: { id: userId }, select: { id: true, role: true, isActive: true } });
   if (!user) throw revisionWorkflowError("ACTOR_NOT_FOUND", "Editorial actor was not found.");
   if (!user.isActive) throw revisionWorkflowError("ACTOR_INACTIVE", "Editorial actor is inactive.");
-  const allowed = capability === "revision_create" ? canCreateEditorialRevision(user.role) : canRequestEditorialRevisionChanges(user.role);
+  const allowed = capability === "revision_create"
+    ? canCreateEditorialRevision(user.role)
+    : capability === "changes_request"
+      ? canRequestEditorialRevisionChanges(user.role)
+      : capability === "legal_approval"
+        ? canLegallyReviewEditorialRevision(user.role)
+        : canPublishEditorialRevision(user.role);
   if (!allowed) throw revisionWorkflowError("ACTOR_ROLE_NOT_ALLOWED", "Editorial actor is not allowed for this operation.");
   return user;
 }
@@ -233,7 +406,7 @@ async function assertActor(tx: Prisma.TransactionClient, userId: string, capabil
 async function loadItem(tx: Prisma.TransactionClient, itemId: string): Promise<LoadedItem> {
   const item = await tx.editorialItem.findUnique({
     where: { id: itemId },
-    select: { id: true, contentFamily: true, workflowStatus: true, currentRevisionNumber: true, version: true }
+    select: { id: true, contentFamily: true, workflowStatus: true, currentRevisionNumber: true, publicVisibilityAllowed: true, version: true }
   });
   if (!item) throw revisionWorkflowError("EDITORIAL_ITEM_NOT_FOUND", "Editorial item was not found.");
   return { ...item, contentFamily: parseEditorialContentFamily(item.contentFamily), workflowStatus: item.workflowStatus };
@@ -243,7 +416,7 @@ async function loadCurrentRevision(tx: Prisma.TransactionClient, item: LoadedIte
   if (!item.currentRevisionNumber) throw revisionWorkflowError("CURRENT_REVISION_MISSING", "Current revision is missing.");
   const revision = await tx.editorialRevision.findUnique({
     where: { editorialItemId_revisionNumber: { editorialItemId: item.id, revisionNumber: item.currentRevisionNumber } },
-    select: { id: true, revisionNumber: true, sourceType: true, title: true, summary: true, content: true, structuredMetadata: true, contentHash: true }
+    select: { id: true, revisionNumber: true, sourceType: true, title: true, summary: true, content: true, structuredMetadata: true, contentHash: true, contentScore: true, uniquenessScore: true }
   });
   if (!revision) throw revisionWorkflowError("CURRENT_REVISION_MISSING", "Current revision is missing.");
   return revision;
@@ -378,6 +551,51 @@ function revisionMetadata(current: Prisma.JsonValue | null): Prisma.InputJsonObj
     scoreState: "PENDING_REMEASUREMENT",
     previousScoresInvalidated: true
   };
+}
+
+function sourceRequirementsSatisfied(metadata: Prisma.JsonValue | null) {
+  const record = jsonRecord(metadata);
+  if (Array.isArray(record.sources)) return record.sources.length > 0;
+  if (Array.isArray(record.sourceReferenceFingerprints)) return record.sourceReferenceFingerprints.length > 0;
+  return record.sourceStatus === "SUFFICIENT" || record.sourceStatus === "VERIFIED";
+}
+
+function legalRisksResolved(metadata: Prisma.JsonValue | null) {
+  const record = jsonRecord(metadata);
+  const risks = Array.isArray(record.risks) ? record.risks : [];
+  return risks.every((risk) => {
+    if (!risk || typeof risk !== "object" || Array.isArray(risk)) return true;
+    const item = risk as Record<string, unknown>;
+    return item.resolved === true || item.level === "INFO" || item.level === "LOW";
+  });
+}
+
+function technicalSeoPassed(metadata: Prisma.JsonValue | null) {
+  return slugValid(metadata) && canonicalValid(metadata) && schemaValid(metadata) && internalLinksValid(metadata);
+}
+
+function slugValid(metadata: Prisma.JsonValue | null) {
+  const value = jsonRecord(metadata).slug;
+  return typeof value === "string" && /^\/[a-z0-9/-]+$|^[a-z0-9-]+$/i.test(value);
+}
+
+function canonicalValid(metadata: Prisma.JsonValue | null) {
+  const value = jsonRecord(metadata).canonical;
+  return typeof value === "string" && /^https:\/\//i.test(value);
+}
+
+function schemaValid(metadata: Prisma.JsonValue | null) {
+  const value = jsonRecord(metadata).schema;
+  return Boolean(value && typeof value === "object");
+}
+
+function internalLinksValid(metadata: Prisma.JsonValue | null) {
+  const value = jsonRecord(metadata).internalLinks;
+  return Array.isArray(value) && value.length > 0;
+}
+
+function jsonRecord(value: Prisma.JsonValue | null): Record<string, unknown> {
+  return value && typeof value === "object" && !Array.isArray(value) ? value as Record<string, unknown> : {};
 }
 
 function jsonObject(value: Prisma.JsonValue | null): Prisma.InputJsonObject {

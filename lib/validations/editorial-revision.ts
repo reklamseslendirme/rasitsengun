@@ -23,6 +23,24 @@ export const requestEditorialChangesSchema = z.object({
   csrfToken: z.string().min(32).max(256)
 }).strict();
 
+export const reviewEditorialRevisionSchema = z.object({
+  itemId: z.string().min(8).max(128),
+  expectedItemVersion: z.coerce.number().int().min(1).max(100000),
+  expectedCurrentRevisionNumber: z.coerce.number().int().min(1).max(100000),
+  decision: z.enum(["APPROVED", "CHANGES_REQUESTED", "REJECTED"]),
+  reason: z.string().max(2000).optional().or(z.literal("")),
+  idempotencyKey,
+  csrfToken: z.string().min(32).max(256)
+}).strict();
+
+export const publishEditorialRevisionSchema = z.object({
+  itemId: z.string().min(8).max(128),
+  expectedItemVersion: z.coerce.number().int().min(1).max(100000),
+  expectedCurrentRevisionNumber: z.coerce.number().int().min(1).max(100000),
+  idempotencyKey,
+  csrfToken: z.string().min(32).max(256)
+}).strict();
+
 export function formDataToRecord(formData: FormData) {
   return Object.fromEntries(formData.entries());
 }

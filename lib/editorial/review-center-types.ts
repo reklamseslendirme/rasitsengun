@@ -104,6 +104,10 @@ export type ReviewCenterListItem = {
   uniquenessQualityLabel: string;
   legalReapprovalRequired: boolean;
   sourceMissing: boolean;
+  sourceStatusLabel: string;
+  legalRiskLabel: string;
+  lawyerChecklistCount: number;
+  cityServiceLabel: string | null;
   publicationGate: ReviewCenterGateView;
   legacyServingActive: boolean;
   publicHref: string | null;

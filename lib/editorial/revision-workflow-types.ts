@@ -3,7 +3,12 @@ import type { EditorialWorkflowStatus } from "@/lib/editorial/workflow-contract"
 
 export const editorialRevisionMutationFeatureFlag = "EDITORIAL_REVISION_MUTATIONS_ENABLED";
 
-export type EditorialRevisionMutationCapability = "review_center_read" | "revision_create" | "changes_request";
+export type EditorialRevisionMutationCapability =
+  | "review_center_read"
+  | "revision_create"
+  | "changes_request"
+  | "legal_approval"
+  | "publication";
 
 export type EditorialRevisionActor = {
   userId: string;
@@ -39,6 +44,26 @@ export type CreateHumanEditorialRevisionInput = {
   summary: string | null;
   content: string;
   changeSummary: string;
+  idempotencyKey: string;
+  context: EditorialRevisionMutationContext;
+};
+
+export type ReviewEditorialRevisionDecision = "APPROVED" | "CHANGES_REQUESTED" | "REJECTED";
+
+export type ReviewEditorialRevisionInput = {
+  itemId: string;
+  expectedItemVersion: number;
+  expectedCurrentRevisionNumber: number;
+  decision: ReviewEditorialRevisionDecision;
+  reason: string | null;
+  idempotencyKey: string;
+  context: EditorialRevisionMutationContext;
+};
+
+export type PublishEditorialRevisionInput = {
+  itemId: string;
+  expectedItemVersion: number;
+  expectedCurrentRevisionNumber: number;
   idempotencyKey: string;
   context: EditorialRevisionMutationContext;
 };

@@ -36,8 +36,8 @@ const scoreSortOrderBy: Prisma.EditorialItemOrderByWithRelationInput[] = [{ upda
 type SearchParamsInput = Record<string, string | string[] | undefined>;
 const reviewTargetSelect = {
   contentFamily: true,
-  cityServiceLanding: { select: { slug: true, isActive: true, indexMode: true, canonicalUrl: true, city: { select: { slug: true } } } },
-  serviceArea: { select: { slug: true, isPublished: true } },
+  cityServiceLanding: { select: { slug: true, isActive: true, indexMode: true, canonicalUrl: true, city: { select: { name: true, slug: true } }, serviceArea: { select: { title: true, slug: true } } } },
+  serviceArea: { select: { title: true, slug: true, isPublished: true } },
   article: { select: { slug: true, isPublished: true, publishedAt: true } },
   faq: { select: { isPublished: true } },
   glossaryTerm: { select: { slug: true, isPublished: true } },
@@ -56,6 +56,7 @@ const reviewListSelect = {
     orderBy: { revisionNumber: "desc" },
     take: 1,
     select: {
+      id: true,
       revisionNumber: true,
       sourceType: true,
       title: true,
@@ -65,6 +66,11 @@ const reviewListSelect = {
       structuredMetadata: true,
       createdAt: true
     }
+  },
+  approvals: {
+    orderBy: { createdAt: "desc" },
+    take: 10,
+    select: { editorialRevisionId: true, decision: true, invalidatedAt: true, createdAt: true, reviewedByUserId: true }
   },
   _count: { select: { approvals: true, publications: true } }
 } as const satisfies Prisma.EditorialItemSelect;
@@ -80,6 +86,7 @@ const reviewDetailSelect = {
   revisions: {
     orderBy: { revisionNumber: "desc" },
     select: {
+      id: true,
       revisionNumber: true,
       sourceType: true,
       title: true,
@@ -95,7 +102,7 @@ const reviewDetailSelect = {
   },
   approvals: {
     orderBy: { createdAt: "desc" },
-    select: { decision: true, reason: true, createdAt: true, reviewedByUser: { select: { name: true, email: true } } }
+    select: { editorialRevisionId: true, decision: true, invalidatedAt: true, reviewedByUserId: true, reason: true, createdAt: true, reviewedByUser: { select: { name: true, email: true } } }
   },
   publications: {
     orderBy: { createdAt: "desc" },
@@ -189,11 +196,11 @@ export async function getReviewCenterDetail(editorialItemId: string, client: Rev
   if (!row) throw reviewCenterError("ITEM_NOT_FOUND", "İçerik bulunamadı.");
   const current = row.revisions[0];
   if (!current) throw reviewCenterError("CURRENT_REVISION_MISSING", "Güncel revision bulunamadı.");
-  if (!row.target) throw reviewCenterError("TARGET_LINK_MISSING", "Target link bulunamadı.");
   const listItem = toListItem({
     ...row,
     revisions: [{
       revisionNumber: current.revisionNumber,
+      id: current.id,
       sourceType: current.sourceType,
       title: current.title,
       summary: current.summary,
@@ -355,6 +362,8 @@ function toListItem(row: ListRow): ReviewCenterListItem {
   const uniquenessScore = current?.uniquenessScore ?? null;
   const pendingRemeasurement = requiresRemeasurement(current?.structuredMetadata ?? null);
   const gate = gateView(row, current);
+  const source = sourceSummary(current?.structuredMetadata ?? null, row.contentFamily);
+  const risks = riskFlagsFromMetadata(current?.structuredMetadata ?? null);
   return {
     editorialItemId: row.id,
     version: row.version,
@@ -372,8 +381,12 @@ function toListItem(row: ListRow): ReviewCenterListItem {
     uniquenessQualityBand: uniquenessQualityBand(uniquenessScore),
     contentQualityLabel: pendingRemeasurement ? "Yeniden Ölçüm Gerekli" : contentQualityLabel(contentScore),
     uniquenessQualityLabel: pendingRemeasurement ? "Yeniden Ölçüm Gerekli" : uniquenessQualityLabel(uniquenessScore),
-    legalReapprovalRequired: row._count.approvals === 0,
-    sourceMissing: !sourceSummary(current?.structuredMetadata ?? null, row.contentFamily).satisfied,
+    legalReapprovalRequired: !gate.checklist.legalApproval,
+    sourceMissing: !source.satisfied,
+    sourceStatusLabel: source.satisfied ? source.sourceTypeSummary : "Kaynak eksiği var",
+    legalRiskLabel: risks.some((risk) => !risk.resolved && (risk.level === "HIGH" || risk.level === "CRITICAL")) ? "Yüksek risk kontrolü" : source.legalRiskLabel,
+    lawyerChecklistCount: lawyerChecklistCount(current?.structuredMetadata ?? null),
+    cityServiceLabel: cityServiceLabel(row.target),
     publicationGate: gate,
     legacyServingActive: legacyServingActive(row.target),
     publicHref: publicHref(row.target),
@@ -389,12 +402,13 @@ function gateView(row: ListRow, revision: RevisionListSelect | null): ReviewCent
   const source = sourceSummary(metadata, row.contentFamily);
   const technical = technicalSeo(metadata, row.target, publicHref(row.target), legacyServingActive(row.target));
   const riskFlags = riskFlagsFromMetadata(metadata);
+  const currentApproval = currentLegalApproval(row, revision);
   const result = evaluatePublicationGate({
     workflowStatus: row.workflowStatus,
-    legalApprovalPresent: row._count.approvals > 0,
-    approvedByUserIdPresent: row._count.approvals > 0,
-    approvedAtPresent: row._count.approvals > 0,
-    currentRevisionMatchesApprovedRevision: false,
+    legalApprovalPresent: Boolean(currentApproval),
+    approvedByUserIdPresent: Boolean(currentApproval?.reviewedByUserId),
+    approvedAtPresent: Boolean(currentApproval?.createdAt),
+    currentRevisionMatchesApprovedRevision: Boolean(currentApproval),
     contentScore,
     uniquenessScore,
     sourceRequirementsSatisfied: source.satisfied,
@@ -423,7 +437,7 @@ function gateView(row: ListRow, revision: RevisionListSelect | null): ReviewCent
     slug: technical.slugReady,
     internalLinks: technical.internalLinksReady,
     publicVisibility: row.publicVisibilityAllowed && legacyServingActive(row.target),
-    legalApproval: row._count.approvals > 0,
+    legalApproval: Boolean(currentApproval),
     publicationCondition: row._count.publications > 0 || row.workflowStatus === "APPROVED" || row.workflowStatus === "SCHEDULED"
   };
   return {
@@ -436,6 +450,15 @@ function gateView(row: ListRow, revision: RevisionListSelect | null): ReviewCent
     technicalMissing: !checklist.technicalSeo || !checklist.canonical || !checklist.schema || !checklist.slug || !checklist.internalLinks,
     publishReady: result.allowed && checklist.legalApproval
   };
+}
+
+function currentLegalApproval(row: ListRow, revision: RevisionListSelect | null) {
+  if (!revision) return null;
+  return row.approvals.find((approval) =>
+    approval.decision === "APPROVED" &&
+    approval.invalidatedAt === null &&
+    approval.editorialRevisionId === revision.id
+  ) ?? null;
 }
 
 function sourceSummary(metadata: Prisma.JsonValue | null, family: PrismaEditorialContentFamily) {
@@ -479,6 +502,14 @@ function publicHref(target: TargetLinkWithRelations | null) {
   return null;
 }
 
+function cityServiceLabel(target: TargetLinkWithRelations | null) {
+  if (target?.cityServiceLanding?.city?.name && target.cityServiceLanding.serviceArea?.title) {
+    return `${target.cityServiceLanding.city.name} / ${target.cityServiceLanding.serviceArea.title}`;
+  }
+  if (target?.serviceArea?.title) return target.serviceArea.title;
+  return null;
+}
+
 function legacyServingActive(target: TargetLinkWithRelations | null) {
   if (!target) return false;
   if (target.cityServiceLanding) return target.cityServiceLanding.isActive && target.cityServiceLanding.indexMode === "INDEX";
@@ -490,8 +521,8 @@ function legacyServingActive(target: TargetLinkWithRelations | null) {
   return false;
 }
 
-function targetExists(target: TargetLinkWithRelations) {
-  return Boolean(target.cityServiceLanding || target.serviceArea || target.article || target.faq || target.glossaryTerm || target.knowledgeDocument);
+function targetExists(target: TargetLinkWithRelations | null) {
+  return Boolean(target && (target.cityServiceLanding || target.serviceArea || target.article || target.faq || target.glossaryTerm || target.knowledgeDocument));
 }
 
 function postFilters(item: ReviewCenterListItem, filters: ReviewCenterFilters) {
@@ -623,6 +654,12 @@ function riskFlagsFromMetadata(metadata: Prisma.JsonValue | null): EditorialRisk
 function requiresRemeasurement(metadata: Prisma.JsonValue | null) {
   if (!isRecord(metadata)) return false;
   return metadata.qualityEvaluation === "PENDING_REMEASUREMENT" || metadata.scoreState === "PENDING_REMEASUREMENT";
+}
+
+function lawyerChecklistCount(metadata: Prisma.JsonValue | null) {
+  if (!isRecord(metadata)) return 0;
+  const checklist = metadata.lawyerReviewChecklist ?? metadata.lawyerChecklist ?? metadata.avukatKontrolMaddeleri;
+  return Array.isArray(checklist) ? checklist.length : 0;
 }
 
 function activeFilterCount(filters: ReviewCenterFilters) {
